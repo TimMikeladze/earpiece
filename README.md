@@ -1,5 +1,10 @@
 # agentic-voice-relay
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/cover-dark.svg">
+  <img src="assets/cover-light.svg" width="100%" alt="You talk to Claude on your phone or Mac. Claude calls a relay tool. Claude Desktop on your Mac passes the call to agentic-voice-relay over MCP stdio. The relay runs Orca, tmux, Claude Code or Codex, and their agents work in your project worktrees. Output comes back the same way and Claude reads it to you.">
+</picture>
+
 Run your coding agents by talking to Claude. Agentic Voice Relay is a local MCP server for macOS. Claude Desktop runs it on your Mac, and when you talk to Claude it calls the relay's tools to start agents, send them follow-ups and read back what they did. Agents run in Orca worktrees, or in tmux with Claude Code, Codex or any CLI agent.
 
 ## What you can do with it
@@ -37,19 +42,6 @@ One 25-minute call from a phone, nothing typed:
 The last three are recipes from [config.example.yaml](config.example.yaml). Copy them into your config. "Brief me" needs `gh` logged in.
 
 ## How it works
-
-```mermaid
-flowchart LR
-  you["You, talking to Claude<br/>(phone or Mac)"] --> claude["Claude Desktop on your Mac"]
-  claude -- "MCP tool calls" --> relay["Agentic Voice Relay"]
-  relay --> orca["Orca: a worktree and branch per task"]
-  relay --> tmux["tmux: Claude Code, Codex, any CLI agent"]
-  orca --> agents["Agents working in each project"]
-  tmux --> agents
-  agents -- "state and recent output" --> relay
-  relay -- "tool results" --> claude
-  claude -- "spoken reply" --> you
-```
 
 The relay only sees tool calls. Claude does the listening and talking, and chooses tools from their descriptions and the relay's instructions. Each task you start is recorded in `~/.agentic-voice-relay/tasks.yaml`, so `tasks` and `check_in` can find it later. Orca and tmux own the sessions themselves.
 

@@ -15,6 +15,7 @@
     "setup": "bun run build && node dist/cli.js setup",
     "install:desktop": "bun run build && node dist/cli.js setup",
     "check-config": "node dist/cli.js check",
+    "cover": "node assets/cover.mjs",
     "test": "bun run build && bun test"
   },
   "devDependencies": {
