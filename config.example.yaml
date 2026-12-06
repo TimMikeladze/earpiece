@@ -19,11 +19,11 @@ projects:
     # <name> is replaced with the task's slug
     worktreeRoot: ~/workspace/my-app-wt-<name>
 
-# Appended to Earpiece's built-in instructions for Claude Desktop.
+# Appended to Earpiece's built-in instructions for the assistant.
 instructions: |
   Keep spoken replies to one sentence.
 
-# Each command becomes a tool. Claude calls it when you say a trigger phrase.
+# Each command becomes a tool. The assistant calls it when you say a trigger phrase.
 commands:
   brief-me:
     description: Spoken briefing across every project with agent work.

@@ -1,11 +1,11 @@
 ---
 name: earpiece
-description: Set up, configure and troubleshoot Earpiece, the local MCP server that lets Claude Desktop drive coding agents (Orca, Claude Code, Codex, tmux) by voice. Use when installing or updating Earpiece, adding or changing a voice command, trigger phrase or Earpiece's custom instructions, changing a project's default agent, launcher or worktree path, or when Earpiece's tools are missing from Claude Desktop.
+description: Set up, configure and troubleshoot Earpiece, the local MCP server that lets a voice assistant (Claude through Claude Desktop by default) drive coding agents and CLI apps on a Mac, with built-in adapters for Orca, Claude Code, Codex and tmux. Use when installing or updating Earpiece, adding or changing a voice command, trigger phrase or Earpiece's custom instructions, changing a project's default agent, launcher or worktree path, or when Earpiece's tools are missing from Claude Desktop.
 ---
 
 # Earpiece
 
-Earpiece runs on macOS. Claude Desktop starts it; nothing else needs to stay running.
+Earpiece runs on macOS. An MCP host starts it (setup registers Claude Desktop); nothing else needs to stay running.
 
 The CLI is `npx github:TimMikeladze/earpiece <command>` with `setup` (default), `check [path]` and `serve`. Once installed, `node <install>/dist/cli.js` is the same CLI without a download. The install is the directory named by the `# yaml-language-server: $schema=` line at the top of the config, minus `config.schema.json`: `~/.earpiece/app`, or a git checkout for a development install.
 

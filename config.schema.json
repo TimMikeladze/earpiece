@@ -70,7 +70,7 @@
       }
     },
     "instructions": {
-      "description": "Text added to the instructions Claude Desktop receives.",
+      "description": "Text added to the instructions the assistant receives.",
       "type": "string",
       "pattern": "\\S"
     },
@@ -95,7 +95,7 @@
           "description": {
             "type": "string",
             "pattern": "\\S",
-            "description": "What the command does. Shown to Claude as the tool description."
+            "description": "What the command does. Shown to the assistant as the tool description."
           },
           "triggers": {
             "description": "Phrases that should call this command.",
@@ -138,7 +138,7 @@
             }
           },
           "prompt": {
-            "description": "Text returned to Claude to follow. Appended to the tool output when tool is set.",
+            "description": "Text returned to the assistant to follow. Appended to the tool output when tool is set.",
             "type": "string",
             "pattern": "\\S"
           },

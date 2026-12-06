@@ -4,7 +4,7 @@ Rules the JSON Schema can't express. The server refuses to start when one is bro
 
 ## instructions
 
-`instructions` is appended to Earpiece's built-in instructions, which Claude Desktop reads when it connects. `instructionsMode: replace` drops the built-in text, which covers approvals, explicit targets and tool choice. Use it only when the user asks, and carry over the rules they still want.
+`instructions` is appended to Earpiece's built-in instructions, which the MCP host reads when it connects. `instructionsMode: replace` drops the built-in text, which covers approvals, explicit targets and tool choice. Use it only when the user asks, and carry over the rules they still want.
 
 ## commands
 
@@ -12,7 +12,7 @@ Each key is a tool name (letters, digits, `_`, `-`) and can't match an existing 
 
 ```yaml
 commands:
-  standup:                        # prompt only: Claude follows the returned text
+  standup:                        # prompt only: the assistant follows the returned text
     description: Summarize every running task.
     triggers: ["standup", "what's everyone doing"]
     prompt: Call tasks, then check_in on anything waiting on me. One sentence per task.

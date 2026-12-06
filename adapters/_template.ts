@@ -2,7 +2,7 @@
 // Every action becomes an MCP tool named <name>_<action>.
 //
 // Fields per action:
-//   description   what it does (Claude reads this to pick the tool)
+//   description   what it does (the assistant reads this to pick the tool)
 //   params        JSON-schema properties for the tool's arguments
 //   required      required argument names
 //   args(a)       returns the argv array for `bin` (no shell: each item is one argument)

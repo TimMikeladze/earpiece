@@ -78,9 +78,9 @@ function vArrow(x, y1, y2, kind) {
 // Column geometry. Boxes share a top and bottom so the arrows line up.
 const TOP = 160, BOTTOM = 440, REQ = 270, RES = 330;
 const A = { x: 28, w: 132 };    // you
-const B = { x: 232, w: 136 };   // Claude
-const C = { x: 446, w: 156 };   // Claude Desktop
-const D = { x: 680, w: 266 };   // relay
+const B = { x: 232, w: 136 };   // voice assistant
+const C = { x: 446, w: 156 };   // MCP host
+const D = { x: 680, w: 266 };   // Earpiece
 const E = { x: 1016, w: 164 };  // runtimes
 const MAC = { x: 414, y: 108, w: 786, h: 548 };
 
@@ -95,7 +95,7 @@ function phone() {
   return rect(x, y, w, h, "phone", 20) +
     rect(x + 6, y + 6, w - 12, h - 12, "screen", 15) +
     rect(cx - 18, y + 14, 36, 7, "notch", 3.5) +
-    text(cx, y + 48, "Claude", { size: 14, weight: 600, anchor: "middle" }) +
+    text(cx, y + 48, "Assistant", { size: 14, weight: 600, anchor: "middle" }) +
     text(cx, y + 66, "voice mode", { size: 12, cls: "m", anchor: "middle" }) +
     rect(x + 14, y + 86, w - 28, 54, "bubble", 10) +
     lines(cx, y + 108, ["Check in on", "the audit."], { size: 12.5, anchor: "middle", step: 17 }) +
@@ -135,7 +135,7 @@ function render(p) {
   const parts = [];
   parts.push(rect(0, 0, W, H, "bg", 0, ' fill="' + p.bg + '"'));
   parts.push(text(28, 50, "earpiece", { size: 26, weight: 700 }));
-  parts.push(text(28, 78, "How a spoken request reaches a coding agent on your Mac, and how the answer gets back to you.", { size: 15, cls: "m" }));
+  parts.push(text(28, 78, "How a spoken request reaches an app on your Mac, and how the answer gets back to you.", { size: 15, cls: "m" }));
 
   // Your Mac
   parts.push(rect(MAC.x, MAC.y, MAC.w, MAC.h, "mac", 16));
@@ -146,18 +146,18 @@ function render(p) {
   parts.push(text(A.x + 66, BOTTOM + 30, "You", { size: 17, weight: 600, anchor: "middle" }));
   parts.push(text(A.x + 66, BOTTOM + 50, "on your phone or Mac", { size: 12.5, cls: "m", anchor: "middle" }));
 
-  // Claude
-  parts.push(box(B, "Claude", "Anthropic", lines(B.x + 16, TOP + 84, [
+  // Voice assistant
+  parts.push(box(B, "Assistant", "e.g. Claude", lines(B.x + 16, TOP + 84, [
     "Hears you and", "picks a tool from", "its description", "and Earpiece's", "instructions.",
   ], { size: 14 }) + lines(B.x + 16, TOP + 196, ["Speaks the", "result back."], { size: 14 })));
 
-  // Claude Desktop
-  parts.push(box(C, "Claude Desktop", "must be open", lines(C.x + 16, TOP + 84, [
-    "Starts Earpiece", "as a local MCP", "server and runs", "its tool calls.",
+  // MCP host
+  parts.push(box(C, "MCP host", "Claude Desktop", lines(C.x + 16, TOP + 84, [
+    "Starts Earpiece", "as a local MCP", "server and runs", "its tool calls.", "Must stay open.",
   ], { size: 14 }) + text(C.x + 16, TOP + 186, "registered in", { size: 12.5, cls: "m" }) +
     lines(C.x + 16, TOP + 206, ["claude_desktop_", "config.json"], { size: 12, mono: true, step: 16 })));
 
-  // Relay
+  // Earpiece
   const g = chip(D.x + 16, TOP + 220, "confirmed: true", { cls: "gate", tcls: "gateText" });
   parts.push(box(D, "earpiece", "server.ts, JSON-RPC over stdio",
     chipRow(D.x + 16, TOP + 66, ["initialize", "tools/list", "tools/call"]) +
@@ -171,6 +171,7 @@ function render(p) {
     g.svg + text(D.x + 16, TOP + 266, "needed to stop, close or move", { size: 12.5, cls: "m" })));
 
   // Runtimes
+  parts.push(text(E.x, TOP - 12, "built-in adapters", { size: 12.5, cls: "m" }));
   parts.push(runtime(TOP, 112, "Orca", "orca CLI", ["Worktree and branch", "per task. Agent runs", "in an Orca terminal."]));
   parts.push(runtime(TOP + 120, 84, "tmux", "tmux sessions", ["Claude Code, Codex,", "any CLI agent."]));
   parts.push(runtime(TOP + 212, 68, "Questions", "claude -p", ["codex exec"], { size: 12, cls: "m", mono: true, step: 16 }));
@@ -216,8 +217,8 @@ function render(p) {
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H +
     '" role="img" aria-labelledby="title desc">' +
     '<title id="title">earpiece data flow</title>' +
-    '<desc id="desc">You talk to Claude on your phone or Mac. Claude calls a tool, Claude Desktop on your Mac passes it to Earpiece over MCP stdio, ' +
-    "and Earpiece runs Orca, tmux, Claude Code or Codex, whose agents work in your project worktrees. Output returns the same way and Claude speaks it.</desc>" +
+    '<desc id="desc">You talk to a voice assistant on your phone or Mac. It calls a tool, an MCP host on your Mac such as Claude Desktop passes it to Earpiece over MCP stdio, ' +
+    "and Earpiece runs its adapters: Orca, tmux, Claude Code, Codex or one you add. Output returns the same way and the assistant speaks it.</desc>" +
     style + parts.join("") + "</svg>\n";
 }
 

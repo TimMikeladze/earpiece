@@ -10,7 +10,7 @@ const usage = `Usage: earpiece [command] [options]
 Commands:
   setup          Install tools, write the config, and register with Claude Desktop (default)
   check [path]   Start Earpiece against a config file and report errors
-  serve          Run the MCP server on stdio (what Claude Desktop runs)
+  serve          Run the MCP server on stdio (what the MCP host runs)
 
 Setup options:
   --yes          Accept every default and install missing tools without asking

@@ -2,10 +2,14 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/cover-dark.svg">
-  <img src="assets/cover-light.svg" width="100%" alt="You talk to Claude on your phone or Mac. Claude calls an Earpiece tool. Claude Desktop on your Mac passes the call to Earpiece over MCP stdio. Earpiece runs Orca, tmux, Claude Code or Codex, and their agents work in your project worktrees. Output comes back the same way and Claude reads it to you.">
+  <img src="assets/cover-light.svg" width="100%" alt="You talk to a voice assistant on your phone or Mac. The assistant calls an Earpiece tool. An MCP host on your Mac, Claude Desktop by default, passes the call to Earpiece over MCP stdio. Earpiece runs its adapters: Orca, tmux, Claude Code, Codex or one you add. Output comes back the same way and the assistant reads it to you.">
 </picture>
 
-Run your coding agents by talking to Claude. Earpiece is a local MCP server for macOS. Claude Desktop runs it on your Mac, and when you talk to Claude it calls Earpiece's tools to start agents, send them follow-ups and read back what they did. Agents run in Orca worktrees, or in tmux with Claude Code, Codex or any CLI agent.
+Control your Mac by talking to a voice assistant. Earpiece is a local MCP server for macOS. The assistant calls its tools to start coding agents, send them follow-ups, run command-line tools and read back what happened.
+
+It ships adapters for Orca, Claude Code, Codex and any CLI in tmux. They're examples as much as features. An adapter for another app is one file that maps actions to that app's CLI, and a voice command turns a phrase into a multi-step workflow. Your coding agent can write both, so the set of things you can do by voice grows as you use it.
+
+The assistant keeps its other tools during the call. If it can already reach Slack, your browser or your calendar, one spoken request can use those and Earpiece together.
 
 ## What you can do with it
 
@@ -14,16 +18,27 @@ Run your coding agents by talking to Claude. Earpiece is a local MCP server for 
 - Check in on one agent and hear its recent output, then tell it what to do next.
 - Ask questions about a codebase. `claude_ask` runs Claude Code in plan mode and doesn't edit anything.
 - Add your own phrases, like "brief me" or "wrap up", that run a plan across all your projects.
+- Add an adapter for any app with a CLI. Its actions become tools the assistant can call.
 
-Claude keeps its other tools during the call, so code work and the rest of your day go through one conversation.
+## Which assistants work
+
+Earpiece speaks MCP over stdio, so the assistant's app has to run local MCP servers. Setup registers Earpiece with Claude Desktop. Claude's voice mode reaches it on the Mac, and on your phone while Claude Desktop is open on the Mac.
+
+Any other MCP host that starts a local command can run it too. Point the host at the installed server:
+
+```json
+{ "command": "node", "args": ["/Users/<you>/.earpiece/app/dist/server.js"] }
+```
+
+ChatGPT only connects to remote MCP servers over SSE or streamable HTTP ([OpenAI developer mode](https://developers.openai.com/api/docs/guides/developer-mode)). Earpiece doesn't serve HTTP yet, so ChatGPT can't reach it.
 
 ## Example
 
 One 25-minute call from a phone, nothing typed:
 
-- "What's overdue?" Claude reads the to-do list, closes what's done and moves the rest.
+- "What's overdue?" The assistant reads the to-do list, closes what's done and moves the rest.
 - "What blocks launching my-app?" `claude_ask` reads the docs and code and lists the blockers.
-- "Keep replies short and send all code work through Orca." An agent adds that to Earpiece's `instructions`. It applies after Claude Desktop restarts.
+- "Keep replies short and send all code work through Orca." An agent adds that to Earpiece's `instructions`. It applies after the MCP host restarts.
 - "Audit my-app for production, add landing page sections to my-site, and port my-web to Expo with Codex." Three agents start, each on its own worktree and branch.
 - "What's running?" Agents waiting on you are read out first.
 
@@ -36,20 +51,20 @@ One 25-minute call from a phone, nothing typed:
 | "Check in on the audit." | `check_in` reads the agent's state and last 60 lines of output. |
 | "Stop the Expo agent." | Closes its terminal after you say yes. |
 | "Brief me" | Tasks waiting on you, red CI, PRs to review, across every project. |
-| "Build dark mode in my-app" | An agent writes a spec and opens a draft PR, then Claude offers to build independent pieces in parallel. |
+| "Build dark mode in my-app" | An agent writes a spec and opens a draft PR, then the assistant offers to build independent pieces in parallel. |
 | "Wrap up" | One line per finished task with its PR link, then asks which sessions to stop. |
 
 The last three are recipes from [config.example.yaml](config.example.yaml). Copy them into your config. "Brief me" needs `gh` logged in.
 
 ## How it works
 
-Earpiece only sees tool calls. Claude does the listening and talking, and chooses tools from their descriptions and Earpiece's instructions. Each task you start is recorded in `~/.earpiece/tasks.yaml`, so `tasks` and `check_in` can find it later. Orca and tmux own the sessions themselves.
+Earpiece only sees tool calls. The assistant does the listening and talking, and chooses tools from their descriptions and Earpiece's instructions. Each task you start is recorded in `~/.earpiece/tasks.yaml`, so `tasks` and `check_in` can find it later. Orca and tmux own the sessions themselves.
 
-Stopping an agent, closing a tab and moving a worktree need your yes. Orca tools need an explicit project, worktree or terminal, and Claude asks when it's unclear.
+Stopping an agent, closing a tab and moving a worktree need your yes. Orca tools need an explicit project, worktree or terminal, and the assistant asks when it's unclear.
 
 ## Setup
 
-You need macOS, Node.js 18 or newer, Claude Desktop, and Orca or tmux.
+You need macOS, Node.js 18 or newer, and Claude Desktop or another MCP host that runs local servers. The built-in adapters use Orca or tmux.
 
 ```bash
 npx github:TimMikeladze/earpiece
@@ -75,7 +90,7 @@ Then ask it to "set up Earpiece". The same skill edits your config and voice com
 
 ## Configure
 
-Edit `~/.earpiece/config.yaml`, then quit and reopen Claude Desktop. All settings are optional. Paths can start with `~/` or be relative to the YAML file. Every key, with its default:
+Edit `~/.earpiece/config.yaml`, then restart the MCP host (quit and reopen Claude Desktop). All settings are optional. Paths can start with `~/` or be relative to the YAML file. Every key, with its default:
 
 ```yaml
 # Agent Orca starts for a new task: claude, codex, opencode, ...
@@ -85,7 +100,7 @@ defaultAgent: claude
 # Base folder for plain project names in the Claude Code, Codex and tmux tools.
 projectsRoot: ~/workspace
 
-# Maximum characters of tool output returned to Claude.
+# Maximum characters of tool output returned to the assistant.
 maxOutput: 20000
 
 # Task registry used by tasks and check_in.
@@ -108,18 +123,18 @@ projects:
     # Parent directory for new worktrees. <name> or {name} places the task's slug
     worktreeRoot: ~/workspace/my-app-wt-<name>
 
-# Added to the instructions Claude Desktop receives.
+# Added to the instructions the assistant receives.
 instructions: |
   Keep spoken replies to one sentence.
 # append (default) or replace
 instructionsMode: append
 
-# Voice commands. Each one becomes a tool Claude calls when you say a trigger.
+# Voice commands. Each one becomes a tool the assistant calls when you say a trigger.
 commands:
   standup:
     description: Summarize every running task.
     triggers: ["standup", "what's everyone doing"]
-    # Returned to Claude, which follows it. Use tool + args instead to run an existing tool
+    # Returned to the assistant, which follows it. Use tool + args instead to run an existing tool
     prompt: Call tasks, then check_in on anything waiting on me. One sentence per task.
 ```
 
@@ -131,7 +146,9 @@ npx github:TimMikeladze/earpiece check   # validate the config and name any bad 
 
 [Configuration](docs/configuration.md) covers launch commands, instructions, voice commands, environment overrides, and the recipes in [config.example.yaml](config.example.yaml).
 
-## Tools
+## Adapters
+
+These ship with Earpiece:
 
 | Adapter | What it runs |
 |---|---|
@@ -140,7 +157,9 @@ npx github:TimMikeladze/earpiece check   # validate the config and name any bad 
 | `codex` | Codex tasks in tmux and read-only questions in exec mode |
 | `term` | Any command-line agent in tmux |
 
-`tasks`, `check_in` and `bridge_adapters` come from Earpiece itself. [Orca tools](docs/orca-tools.md) lists each Orca tool and its arguments. [Adapter authoring](docs/adapter-authoring.md) shows how to add another app.
+`tasks`, `check_in` and `bridge_adapters` come from Earpiece itself. [Orca tools](docs/orca-tools.md) lists each Orca tool and its arguments.
+
+To drive another app, copy `adapters/_template.ts`, set `bin` to the app's executable and map each action to its arguments. Each action becomes a tool named `<app>_<action>`. Load adapters from outside this repo with `adaptersDir`. [Adapter authoring](docs/adapter-authoring.md) has the details, and a coding agent can follow it to write one for you.
 
 ## Develop
 
@@ -149,4 +168,4 @@ bun install
 bun run setup   # the same wizard, registering this checkout in place
 ```
 
-After a code change, run `bun run build` and restart Claude Desktop. The build also regenerates `config.schema.json` from the zod schema in `config.ts`. `bun run test` runs the suite against fake CLIs, temporary Git repositories and an isolated tmux socket. `bun run typecheck` checks types without building. [The implementation plan](docs/PLAN.md) documents the runtime and tool contracts.
+After a code change, run `bun run build` and restart the MCP host. The build also regenerates `config.schema.json` from the zod schema in `config.ts`. `bun run test` runs the suite against fake CLIs, temporary Git repositories and an isolated tmux socket. `bun run typecheck` checks types without building. [The implementation plan](docs/PLAN.md) documents the runtime and tool contracts.

@@ -26,11 +26,11 @@ export const commandParamSchema = z.union([
 ]);
 
 export const commandSchema = z.strictObject({
-  description: nonblank.describe("What the command does. Shown to Claude as the tool description."),
+  description: nonblank.describe("What the command does. Shown to the assistant as the tool description."),
   triggers: z.array(nonblank).optional().describe("Phrases that should call this command."),
   params: z.record(z.string().regex(/^[A-Za-z_][\w-]*$/, "Expected a param name"), commandParamSchema).optional()
     .describe("String params filled into {name} placeholders. Required unless optional: true."),
-  prompt: nonblank.optional().describe("Text returned to Claude to follow. Appended to the tool output when tool is set."),
+  prompt: nonblank.optional().describe("Text returned to the assistant to follow. Appended to the tool output when tool is set."),
   tool: nonblank.optional().describe("Existing built-in or adapter tool to run."),
   args: z.record(z.string(), z.unknown()).optional().describe("Arguments for tool. confirmed can't be preset."),
 }).superRefine((command, ctx) => {
@@ -66,7 +66,7 @@ export const bridgeConfigSchema = z.strictObject({
   binaries: z.record(nonblank, nonblank).optional().describe("Executable name to path."),
   stateFile: nonblank.optional().describe("Task registry file."),
   projects: z.record(nonblank, orcaProjectSchema).optional().describe("Settings per Orca repo name, ID, or path."),
-  instructions: nonblank.optional().describe("Text added to the instructions Claude Desktop receives."),
+  instructions: nonblank.optional().describe("Text added to the instructions the assistant receives."),
   instructionsMode: z.enum(["append", "replace"]).optional().describe("replace drops the built-in instructions. Defaults to append."),
   commands: z.record(z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/, "Expected a tool name of letters, digits, _ or -"), commandSchema).optional()
     .describe("Voice commands. Each key becomes a tool name."),

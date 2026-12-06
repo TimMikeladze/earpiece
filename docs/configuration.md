@@ -1,12 +1,12 @@
 # Configuration
 
-The config lives at `~/.earpiece/config.yaml`. It's read when Claude Desktop starts Earpiece, so quit and reopen Claude Desktop after an edit.
+The config lives at `~/.earpiece/config.yaml`. It's read when the MCP host (Claude Desktop by default) starts Earpiece, so restart the host after an edit.
 
 Every key, with its default, is in the [README](../README.md#configure).
 
 `EARPIECE_HOME` moves the whole directory (config, task registry and copied app). To register a config file somewhere else, run setup with `EARPIECE_CONFIG=/path/to/config.yaml` set. The `EARPIECE_DEFAULT_AGENT`, `EARPIECE_PROJECTS_ROOT`, `EARPIECE_ADAPTERS`, `EARPIECE_MAX_OUTPUT` and adapter `*_BIN` environment overrides still work.
 
-To check a config without restarting Desktop:
+To check a config without restarting the host:
 
 ```bash
 npx github:TimMikeladze/earpiece check   # or bun run check-config in a clone. Pass a path to check another file
@@ -37,7 +37,7 @@ Asking for a different agent than the project's uses Orca's launcher instead. [L
 
 ## Custom instructions
 
-Earpiece doesn't hear you. Claude picks tools from Earpiece's instructions and tool descriptions, so that's where customization goes.
+Earpiece doesn't hear you. The assistant picks tools from Earpiece's instructions and tool descriptions, so that's where customization goes.
 
 `instructions` is appended to Earpiece's built-in instructions:
 
@@ -54,11 +54,11 @@ The built-in text covers tool choice, approval and target rules. With `instructi
 
 ## Voice commands
 
-`commands` adds tools of your own. The key is the tool name. Claude calls the tool when you say one of its `triggers`.
+`commands` adds tools of your own. The key is the tool name. The assistant calls the tool when you say one of its `triggers`. A command can be one tool call with preset arguments or a whole workflow written as a prompt.
 
 ```yaml
 commands:
-  # Returns the prompt to Claude, which follows it
+  # Returns the prompt to the assistant, which follows it
   standup:
     description: Summarize every running task.
     triggers: ["standup", "what's everyone doing"]
@@ -85,13 +85,13 @@ A command keeps its tool's approval rule, so one built on an approval-gated tool
 
 ### Command recipes
 
-[config.example.yaml](../config.example.yaml) has these commands. Copy the ones you want into your config. Each one returns a plan that Claude carries out with Earpiece's tools.
+[config.example.yaml](../config.example.yaml) has these commands. Copy the ones you want into your config. Each one returns a plan that the assistant carries out with Earpiece's tools.
 
-| Say | What Claude does |
+| Say | What the assistant does |
 |---|---|
 | "brief me" | Gives a spoken briefing across your projects, most urgent first: tasks waiting on you, red CI on main, PRs to review, what's still running. |
 | "catch me up on my-app" | Summarizes what changed in the last few days, what's in flight and what's blocked, in five sentences or fewer. |
-| "build dark mode in my-app" | Starts an agent that writes a spec, opens a draft PR and builds it. When the pieces are large and independent, the agent stops after the spec and Claude asks whether to build them in parallel. Say "with codex" to pick the agent. |
+| "build dark mode in my-app" | Starts an agent that writes a spec, opens a draft PR and builds it. When the pieces are large and independent, the agent stops after the spec and the assistant asks whether to build them in parallel. Say "with codex" to pick the agent. |
 | "wrap up" | Reads one sentence per finished or idle task with its PR link, then asks which sessions to stop. |
 
 "brief me" and "catch me up" need `gh` logged in. `claude_ask` runs Claude Code in plan mode, which can run `gh` and `git` but edits nothing.
