@@ -3,14 +3,14 @@
 One command sets up Earpiece, asks before installing anything, and leaves Claude Desktop ready to use.
 
 ```bash
-npx github:TimMikeladze/earpiece      # installs from GitHub
-npx earpiece            # after an npm release (not published)
+npx earpiece                       # the npm release
+npx github:TimMikeladze/earpiece   # the latest main
 ```
 
 ## Distribution
 
 - The package has an `earpiece` bin with `setup` (default), `check`, and `serve`. `prepare` builds with `tsc` and `node`, so a git install works without Bun.
-- `private: true` in `package.json` blocks npm publishing until a release is decided. `earpiece` is free on npm as of 2026-12-06.
+- Published to npm as `earpiece` under the MIT license. `bun run release` bumps the version, commits, tags and pushes; `npm publish` then runs the typecheck and tests (`prepublishOnly`), builds (`prepare`) and uploads. The README's Release section has the commands.
 - One skill, `skills/earpiece`, covers setup, config edits and troubleshooting. It ships inside the package, the wizard links it for Claude Code, and `npx skills add TimMikeladze/earpiece` installs it for any agent the skills CLI supports. An agent shell has no TTY, so the skill runs setup with `--no-install` and asks the user before each install command.
 - A Claude Desktop extension bundle (`.mcpb`) is a possible later one-click option. Not built.
 

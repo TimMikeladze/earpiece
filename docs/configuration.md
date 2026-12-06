@@ -9,7 +9,7 @@ Every key, with its default, is in the [README](../README.md#configure).
 To check a config without restarting the host:
 
 ```bash
-npx github:TimMikeladze/earpiece check   # or bun run check-config in a clone. Pass a path to check another file
+npx earpiece check   # or bun run check-config in a clone. Pass a path to check another file
 ```
 
 The server refuses to start on a config error such as an unknown tool or an undeclared placeholder, and `check` names the field.

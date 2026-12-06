@@ -1,8 +1,8 @@
 # earpiece
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/cover-dark.svg">
-  <img src="assets/cover-light.svg" width="100%" alt="You talk to a voice assistant on your phone or Mac. The assistant calls an Earpiece tool. An MCP host on your Mac, Claude Desktop by default, passes the call to Earpiece over MCP stdio. Earpiece runs its adapters: Orca, tmux, Claude Code, Codex or one you add. Output comes back the same way and the assistant reads it to you.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-dark.svg">
+  <img src="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-light.svg" width="100%" alt="You talk to a voice assistant on your phone or Mac. The assistant calls an Earpiece tool. An MCP host on your Mac, Claude Desktop by default, passes the call to Earpiece over MCP stdio. Earpiece runs its adapters: Orca, tmux, Claude Code, Codex or one you add. Output comes back the same way and the assistant reads it to you.">
 </picture>
 
 Control your Mac by talking to a voice assistant. Earpiece is a local MCP server for macOS. The assistant calls its tools to start coding agents, send them follow-ups, run command-line tools and read back what happened.
@@ -19,6 +19,40 @@ The assistant keeps its other tools during the call. If it can already reach Sla
 - Ask questions about a codebase. `claude_ask` runs Claude Code in plan mode and doesn't edit anything.
 - Add your own phrases, like "brief me" or "wrap up", that run a plan across all your projects.
 - Add an adapter for any app with a CLI. Its actions become tools the assistant can call.
+
+## Getting started
+
+You need macOS, Node.js 18 or newer, and Claude Desktop or another MCP host that runs local servers. The built-in adapters use Orca or tmux.
+
+1. Run the installer:
+
+   ```bash
+   npx earpiece
+   ```
+
+   It asks before installing anything missing with Homebrew, writes `~/.earpiece/config.yaml`, registers Earpiece with Claude Desktop (after backing up its config), checks that Earpiece starts, and offers to restart Claude Desktop.
+
+2. Quit and reopen Claude Desktop if setup didn't restart it. It has to stay open for Earpiece to answer.
+3. Start a voice conversation with Claude, on the Mac or on your phone, and say "What's running?". On a first run nothing is running yet.
+4. Start a task in one of your projects: "Find why checkout returns 500 in my-app. Don't change code yet." Then ask "Check in on my-app" to hear what the agent is doing.
+5. Add your own phrases. Copy a recipe such as "brief me" from [config.example.yaml](config.example.yaml) into `~/.earpiece/config.yaml`, run `npx earpiece check`, and restart Claude Desktop.
+
+Run the installer again to update. Your config edits are kept. Earpiece used to be called agentic-voice-relay. Setup moves an old install to `~/.earpiece` and replaces its Claude Desktop entry. [Onboarding](docs/onboarding.md) lists each step.
+
+```bash
+npx earpiece --yes                # accept every default and install missing tools
+npx earpiece --no-install         # never run installers
+npx earpiece check                # start Earpiece against your config and report errors
+npx github:TimMikeladze/earpiece  # run the latest main instead of the npm release
+```
+
+To have your coding agent do the setup instead, install the skill:
+
+```bash
+npx skills add TimMikeladze/earpiece -g
+```
+
+Then ask it to "set up Earpiece". The same skill adds voice commands and edits your config later, so you can ask it for a new phrase instead of writing the YAML.
 
 ## Which assistants work
 
@@ -61,32 +95,6 @@ The last three are recipes from [config.example.yaml](config.example.yaml). Copy
 Earpiece only sees tool calls. The assistant does the listening and talking, and chooses tools from their descriptions and Earpiece's instructions. Each task you start is recorded in `~/.earpiece/tasks.yaml`, so `tasks` and `check_in` can find it later. Orca and tmux own the sessions themselves.
 
 Stopping an agent, closing a tab and moving a worktree need your yes. Orca tools need an explicit project, worktree or terminal, and the assistant asks when it's unclear.
-
-## Setup
-
-You need macOS, Node.js 18 or newer, and Claude Desktop or another MCP host that runs local servers. The built-in adapters use Orca or tmux.
-
-```bash
-npx github:TimMikeladze/earpiece
-```
-
-The wizard asks before installing anything missing with Homebrew, writes `~/.earpiece/config.yaml`, registers Earpiece with Claude Desktop (after backing up its config), checks that Earpiece starts, and offers to restart Claude Desktop. Then say "What's running?".
-
-Run it again to update. Your config edits are kept. Earpiece used to be called agentic-voice-relay. Setup moves an old install to `~/.earpiece` and replaces its Claude Desktop entry. [Onboarding](docs/onboarding.md) lists each step.
-
-```bash
-npx github:TimMikeladze/earpiece --yes          # accept every default and install missing tools
-npx github:TimMikeladze/earpiece --no-install   # never run installers
-npx github:TimMikeladze/earpiece check          # start Earpiece against your config and report errors
-```
-
-To have your coding agent do the setup instead:
-
-```bash
-npx skills add TimMikeladze/earpiece -g
-```
-
-Then ask it to "set up Earpiece". The same skill edits your config and voice commands later.
 
 ## Configure
 
@@ -141,7 +149,7 @@ commands:
 A requested agent takes precedence over the project's agent, the global agent, and Orca's default. The installer adds a `$schema` line pointing at [config.schema.json](config.schema.json), so editors with the YAML language server autocomplete keys and flag type errors.
 
 ```bash
-npx github:TimMikeladze/earpiece check   # validate the config and name any bad field
+npx earpiece check   # validate the config and name any bad field
 ```
 
 [Configuration](docs/configuration.md) covers launch commands, instructions, voice commands, environment overrides, and the recipes in [config.example.yaml](config.example.yaml).
@@ -169,3 +177,12 @@ bun run setup   # the same wizard, registering this checkout in place
 ```
 
 After a code change, run `bun run build` and restart the MCP host. The build also regenerates `config.schema.json` from the zod schema in `config.ts`. `bun run test` runs the suite against fake CLIs, temporary Git repositories and an isolated tmux socket. `bun run typecheck` checks types without building. [The implementation plan](docs/PLAN.md) documents the runtime and tool contracts.
+
+### Release
+
+```bash
+bun run release   # pick the next version, then commit "chore: release vX.Y.Z", tag and push
+npm publish       # typecheck, test, build and publish earpiece (prompts for OTP)
+```
+
+Run both from `main`. `prepublishOnly` runs the typecheck and the test suite, and `prepare` builds `dist` and `config.schema.json` before npm packs them.

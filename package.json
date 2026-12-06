@@ -1,11 +1,41 @@
 {
   "name": "earpiece",
   "version": "0.1.0",
-  "private": true,
+  "description": "Voice control for your Mac. A local MCP server your voice assistant calls to run coding agents, CLI tools and your own voice workflows.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "voice",
+    "voice-control",
+    "claude",
+    "claude-desktop",
+    "coding-agents",
+    "claude-code",
+    "codex",
+    "orca",
+    "tmux",
+    "macos"
+  ],
+  "homepage": "https://github.com/TimMikeladze/earpiece#readme",
+  "bugs": {
+    "url": "https://github.com/TimMikeladze/earpiece/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Tim Mikeladze",
+    "url": "https://github.com/TimMikeladze"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TimMikeladze/earpiece.git"
+  },
   "type": "module",
   "packageManager": "bun@1.4.5",
   "engines": {
     "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node dist/config-schema.js",
@@ -16,11 +46,14 @@
     "install:desktop": "bun run build && node dist/cli.js setup",
     "check-config": "node dist/cli.js check",
     "cover": "node assets/cover.mjs",
-    "test": "bun run build && bun test"
+    "test": "bun run build && bun test",
+    "prepublishOnly": "bun run typecheck && bun run test",
+    "release": "bumpp --commit --push --tag"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
     "@types/node": "18.19.130",
+    "bumpp": "12.3.0",
     "typescript": "5.9.3"
   },
   "dependencies": {
@@ -36,6 +69,7 @@
     "config.schema.json",
     "config.example.yaml",
     "skills",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ]
 }
