@@ -174,6 +174,7 @@ function render(p) {
   parts.push(runtime(TOP, 112, "Orca", "orca CLI", ["Worktree and branch", "per task. Agent runs", "in an Orca terminal."]));
   parts.push(runtime(TOP + 120, 84, "tmux", "tmux sessions", ["Claude Code, Codex,", "any CLI agent."]));
   parts.push(runtime(TOP + 212, 68, "Questions", "claude -p", ["codex exec"], { size: 12, cls: "m", mono: true, step: 16 }));
+  parts.push(text(E.x + E.w - 14, TOP + 236, "read-only", { size: 12, cls: "m", anchor: "end" }));
 
   // Request and result arrows between columns
   const gap = (l, r) => [l.x + l.w + (l === A ? -6 : 0), r.x];
@@ -198,7 +199,7 @@ function render(p) {
 
   parts.push(rect(E.x, FS, E.w, FSH, "panel"));
   parts.push(text(E.x + 14, FS + 28, "Your projects", { size: 15, weight: 600 }));
-  parts.push(lines(E.x + 14, FS + 54, ["Agents read and edit", "code in their own", "worktree, run tests,", "open PRs."], { size: 13, step: 18 }));
+  parts.push(lines(E.x + 14, FS + 54, ["Agents read and edit", "code in the project", "folder, or in its", "Orca worktree."], { size: 13, step: 18 }));
   parts.push(vArrow(E.x + E.w / 2, BOTTOM, FS, "fs"));
 
   // Legend
