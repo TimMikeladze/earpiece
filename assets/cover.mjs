@@ -134,7 +134,7 @@ function render(p) {
 
   const parts = [];
   parts.push(rect(0, 0, W, H, "bg", 0, ' fill="' + p.bg + '"'));
-  parts.push(text(28, 50, "agentic-voice-relay", { size: 26, weight: 700 }));
+  parts.push(text(28, 50, "earpiece", { size: 26, weight: 700 }));
   parts.push(text(28, 78, "How a spoken request reaches a coding agent on your Mac, and how the answer gets back to you.", { size: 15, cls: "m" }));
 
   // Your Mac
@@ -148,18 +148,18 @@ function render(p) {
 
   // Claude
   parts.push(box(B, "Claude", "Anthropic", lines(B.x + 16, TOP + 84, [
-    "Hears you and", "picks a tool from", "its description", "and the relay's", "instructions.",
+    "Hears you and", "picks a tool from", "its description", "and Earpiece's", "instructions.",
   ], { size: 14 }) + lines(B.x + 16, TOP + 196, ["Speaks the", "result back."], { size: 14 })));
 
   // Claude Desktop
   parts.push(box(C, "Claude Desktop", "must be open", lines(C.x + 16, TOP + 84, [
-    "Starts the relay", "as a local MCP", "server and runs", "its tool calls.",
+    "Starts Earpiece", "as a local MCP", "server and runs", "its tool calls.",
   ], { size: 14 }) + text(C.x + 16, TOP + 186, "registered in", { size: 12.5, cls: "m" }) +
     lines(C.x + 16, TOP + 206, ["claude_desktop_", "config.json"], { size: 12, mono: true, step: 16 })));
 
   // Relay
   const g = chip(D.x + 16, TOP + 220, "confirmed: true", { cls: "gate", tcls: "gateText" });
-  parts.push(box(D, "agentic-voice-relay", "server.ts, JSON-RPC over stdio",
+  parts.push(box(D, "earpiece", "server.ts, JSON-RPC over stdio",
     chipRow(D.x + 16, TOP + 66, ["initialize", "tools/list", "tools/call"]) +
     lines(D.x + 16, TOP + 118, [
       "tasks, check_in",
@@ -191,7 +191,7 @@ function render(p) {
   // File system row
   const FS = 500, FSH = 132;
   parts.push(rect(D.x, FS, D.w, FSH, "panel"));
-  parts.push(text(D.x + 16, FS + 28, "~/.agentic-voice-relay", { size: 14, weight: 600, mono: true }));
+  parts.push(text(D.x + 16, FS + 28, "~/.earpiece", { size: 14, weight: 600, mono: true }));
   parts.push(lines(D.x + 16, FS + 56, ["config.yaml", "tasks.yaml"], { size: 13, mono: true, step: 22 }));
   parts.push(lines(D.x + 132, FS + 56, ["read at start", "task registry"], { size: 13, cls: "m", step: 22 }));
   parts.push(text(D.x + 16, FS + 112, "tasks and check_in look tasks up here", { size: 12.5, cls: "m" }));
@@ -215,9 +215,9 @@ function render(p) {
 
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H +
     '" role="img" aria-labelledby="title desc">' +
-    '<title id="title">agentic-voice-relay data flow</title>' +
-    '<desc id="desc">You talk to Claude on your phone or Mac. Claude calls a tool, Claude Desktop on your Mac passes it to the relay over MCP stdio, ' +
-    "and the relay runs Orca, tmux, Claude Code or Codex, whose agents work in your project worktrees. Output returns the same way and Claude speaks it.</desc>" +
+    '<title id="title">earpiece data flow</title>' +
+    '<desc id="desc">You talk to Claude on your phone or Mac. Claude calls a tool, Claude Desktop on your Mac passes it to Earpiece over MCP stdio, ' +
+    "and Earpiece runs Orca, tmux, Claude Code or Codex, whose agents work in your project worktrees. Output returns the same way and Claude speaks it.</desc>" +
     style + parts.join("") + "</svg>\n";
 }
 

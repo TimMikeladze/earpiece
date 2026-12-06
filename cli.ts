@@ -5,11 +5,11 @@ import { bridgeConfigPath, readBridgeConfig } from "./config.js";
 import { probeServer, serverPath } from "./check-config.js";
 import { packageRoot, setup } from "./setup.js";
 
-const usage = `Usage: agentic-voice-relay [command] [options]
+const usage = `Usage: earpiece [command] [options]
 
 Commands:
   setup          Install tools, write the config, and register with Claude Desktop (default)
-  check [path]   Start the bridge against a config file and report errors
+  check [path]   Start Earpiece against a config file and report errors
   serve          Run the MCP server on stdio (what Claude Desktop runs)
 
 Setup options:
@@ -22,7 +22,7 @@ const flags = new Set(argv.filter((arg) => arg.startsWith("-")));
 const [command = "setup", ...rest] = argv.filter((arg) => !arg.startsWith("-"));
 
 function check(path: string) {
-  const result = probeServer(process.execPath, [serverPath], { ...process.env, AGENTIC_VOICE_RELAY_CONFIG: path });
+  const result = probeServer(process.execPath, [serverPath], { ...process.env, EARPIECE_CONFIG: path });
   if (!result.ok) {
     console.error(`Config check failed for ${path}\n${result.error}`);
     return 1;

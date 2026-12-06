@@ -18,9 +18,9 @@ beforeAll(() => {
   env = {
     CLAUDE_BIN: agent,
     CODEX_BIN: agent,
-    AGENTIC_VOICE_RELAY_PROJECTS_ROOT: join(directory, "projects"),
+    EARPIECE_PROJECTS_ROOT: join(directory, "projects"),
     TMUX_TMPDIR: directory,
-    AGENTIC_VOICE_RELAY_HOME: directory,
+    EARPIECE_HOME: directory,
     TMUX: undefined,
     TMUX_PANE: undefined,
     TMUX_BIN: undefined,

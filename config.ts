@@ -31,7 +31,7 @@ export const commandSchema = z.strictObject({
   params: z.record(z.string().regex(/^[A-Za-z_][\w-]*$/, "Expected a param name"), commandParamSchema).optional()
     .describe("String params filled into {name} placeholders. Required unless optional: true."),
   prompt: nonblank.optional().describe("Text returned to Claude to follow. Appended to the tool output when tool is set."),
-  tool: nonblank.optional().describe("Existing bridge or adapter tool to run."),
+  tool: nonblank.optional().describe("Existing built-in or adapter tool to run."),
   args: z.record(z.string(), z.unknown()).optional().describe("Arguments for tool. confirmed can't be preset."),
 }).superRefine((command, ctx) => {
   if (!command.prompt && !command.tool) {
@@ -75,10 +75,10 @@ export const bridgeConfigSchema = z.strictObject({
 export type BridgeConfig = z.infer<typeof bridgeConfigSchema>;
 
 const envSettings = {
-  defaultAgent: "AGENTIC_VOICE_RELAY_DEFAULT_AGENT",
-  projectsRoot: "AGENTIC_VOICE_RELAY_PROJECTS_ROOT",
-  adaptersDir: "AGENTIC_VOICE_RELAY_ADAPTERS",
-  maxOutput: "AGENTIC_VOICE_RELAY_MAX_OUTPUT",
+  defaultAgent: "EARPIECE_DEFAULT_AGENT",
+  projectsRoot: "EARPIECE_PROJECTS_ROOT",
+  adaptersDir: "EARPIECE_ADAPTERS",
+  maxOutput: "EARPIECE_MAX_OUTPUT",
 } as const satisfies Partial<Record<keyof BridgeConfig, string>>;
 
 const envBinaries = {
@@ -96,19 +96,19 @@ function validateConfig(value: unknown, source: string): BridgeConfig {
   const details = result.error.issues
     .map(({ path, message }) => `${path.length ? path.join(".") + ": " : ""}${message}`)
     .join("; ");
-  throw new Error(`Invalid bridge config in ${source}: ${details}`);
+  throw new Error(`Invalid config in ${source}: ${details}`);
 }
 
 function expandHome(path: string) {
   return path.startsWith("~/") ? join(homedir(), path.slice(2)) : path;
 }
 
-// Config, task registry and the copied app live here. AGENTIC_VOICE_RELAY_HOME moves all three.
+// Config, task registry and the copied app live here. EARPIECE_HOME moves all three.
 export function bridgeHome() {
-  return resolve(expandHome(process.env.AGENTIC_VOICE_RELAY_HOME || join(homedir(), ".agentic-voice-relay")));
+  return resolve(expandHome(process.env.EARPIECE_HOME || join(homedir(), ".earpiece")));
 }
 
-export function bridgeConfigPath(override = process.env.AGENTIC_VOICE_RELAY_CONFIG) {
+export function bridgeConfigPath(override = process.env.EARPIECE_CONFIG) {
   return resolve(expandHome(override || join(bridgeHome(), "config.yaml")));
 }
 
@@ -189,7 +189,7 @@ let runtimeConfig: RuntimeConfig | undefined;
 export function getBridgeConfig(): RuntimeConfig {
   if (runtimeConfig) return runtimeConfig;
   const path = bridgeConfigPath();
-  const { config } = readBridgeConfig(path, Boolean(process.env.AGENTIC_VOICE_RELAY_CONFIG));
+  const { config } = readBridgeConfig(path, Boolean(process.env.EARPIECE_CONFIG));
   const file = resolveConfigPaths(config, dirname(path));
   const env = resolveConfigPaths(configFromEnvironment(process.env), process.cwd());
   runtimeConfig = {

@@ -16,17 +16,17 @@ test("migrates bridge settings to YAML and preserves the rest of Claude's regist
     const otherServer = { command: "/usr/bin/true", args: [] };
     const previous = JSON.stringify({ mcpServers: {
       other: otherServer,
-      "agentic-voice-relay": { command: "/old/node", args: ["/old/server.mjs"], env: {
-        AGENTIC_VOICE_RELAY_DEFAULT_AGENT: "claude", AGENTIC_VOICE_RELAY_PROJECTS_ROOT: "/projects",
+      "earpiece": { command: "/old/node", args: ["/old/server.mjs"], env: {
+        EARPIECE_DEFAULT_AGENT: "claude", EARPIECE_PROJECTS_ROOT: "/projects",
         CLAUDE_BIN: "/old/claude", CUSTOM_SETTING: "keep",
       } },
     } });
     writeFileSync(config, previous);
     const orca = executableFixture("fake-orca", home);
     const env = {
-      ...process.env, HOME: home, AGENTIC_VOICE_RELAY_HOME: undefined, ORCA_BIN: orca,
-      AGENTIC_VOICE_RELAY_CONFIG: undefined, AGENTIC_VOICE_RELAY_DEFAULT_AGENT: undefined,
-      AGENTIC_VOICE_RELAY_PROJECTS_ROOT: undefined, CLAUDE_BIN: undefined,
+      ...process.env, HOME: home, EARPIECE_HOME: undefined, ORCA_BIN: orca,
+      EARPIECE_CONFIG: undefined, EARPIECE_DEFAULT_AGENT: undefined,
+      EARPIECE_PROJECTS_ROOT: undefined, CLAUDE_BIN: undefined,
     };
     const install = (environment: NodeJS.ProcessEnv) => execFileSync("node", [join(root, "dist", "cli.js"), "setup"], {
       encoding: "utf8", env: environment, timeout: 4_000,
@@ -34,13 +34,13 @@ test("migrates bridge settings to YAML and preserves the rest of Claude's regist
     const output = install(env);
     const registered = JSON.parse(readFileSync(config, "utf8")).mcpServers;
     expect(registered.other).toEqual(otherServer);
-    const bridge = registered["agentic-voice-relay"];
+    const bridge = registered["earpiece"];
     expect(realpathSync(bridge.command)).toBe(realpathSync(execFileSync("node", ["-p", "process.execPath"], {
       encoding: "utf8",
     }).trim()));
     expect(bridge.args).toEqual([server]);
-    const yamlPath = join(home, ".agentic-voice-relay", "config.yaml");
-    expect(bridge.env).toEqual({ AGENTIC_VOICE_RELAY_CONFIG: yamlPath, CUSTOM_SETTING: "keep" });
+    const yamlPath = join(home, ".earpiece", "config.yaml");
+    expect(bridge.env).toEqual({ EARPIECE_CONFIG: yamlPath, CUSTOM_SETTING: "keep" });
     const modeline = `# yaml-language-server: $schema=${pathToFileURL(join(root, "config.schema.json")).href}\n`;
     expect(readFileSync(yamlPath, "utf8")).toStartWith(modeline);
     expect(parse(readFileSync(yamlPath, "utf8"))).toEqual({
@@ -58,7 +58,7 @@ test("migrates bridge settings to YAML and preserves the rest of Claude's regist
     install(env);
     expect(parse(readFileSync(yamlPath, "utf8")).defaultAgent).toBe("opencode");
 
-    install({ ...env, AGENTIC_VOICE_RELAY_DEFAULT_AGENT: "codex" });
+    install({ ...env, EARPIECE_DEFAULT_AGENT: "codex" });
     const updated = readFileSync(yamlPath, "utf8");
     expect(updated).toStartWith(modeline);
     expect(updated.split("yaml-language-server").length).toBe(2);
@@ -83,7 +83,7 @@ test("rejects a malformed desktop registration before writing files", () => {
     const original = '{"mcpServers":[]}';
     writeFileSync(config, original);
     const result = spawnSync("node", [join(root, "dist", "cli.js"), "setup"], {
-      env: { ...process.env, HOME: home, AGENTIC_VOICE_RELAY_HOME: undefined, AGENTIC_VOICE_RELAY_CONFIG: undefined },
+      env: { ...process.env, HOME: home, EARPIECE_HOME: undefined, EARPIECE_CONFIG: undefined },
       encoding: "utf8",
       timeout: 4_000,
     });

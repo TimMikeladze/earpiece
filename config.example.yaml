@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=./config.schema.json
-# Save only the settings you want to change in ~/.agentic-voice-relay/config.yaml.
-# With no configured agent, the bridge uses the default reported by Orca.
+# Save only the settings you want to change in ~/.earpiece/config.yaml.
+# With no configured agent, Earpiece uses the default reported by Orca.
 # defaultAgent: claude
 # projectsRoot: ~/workspace
-# stateFile: ~/.agentic-voice-relay/tasks.yaml
+# stateFile: ~/.earpiece/tasks.yaml
 # maxOutput: 20000
 # adaptersDir: ./adapters
 # binaries:
@@ -19,7 +19,7 @@ projects:
     # <name> is replaced with the task's slug
     worktreeRoot: ~/workspace/my-app-wt-<name>
 
-# Appended to the bridge's built-in instructions for Claude Desktop.
+# Appended to Earpiece's built-in instructions for Claude Desktop.
 instructions: |
   Keep spoken replies to one sentence.
 

@@ -1,11 +1,11 @@
-# agentic-voice-relay
+# earpiece
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/cover-dark.svg">
-  <img src="assets/cover-light.svg" width="100%" alt="You talk to Claude on your phone or Mac. Claude calls a relay tool. Claude Desktop on your Mac passes the call to agentic-voice-relay over MCP stdio. The relay runs Orca, tmux, Claude Code or Codex, and their agents work in your project worktrees. Output comes back the same way and Claude reads it to you.">
+  <img src="assets/cover-light.svg" width="100%" alt="You talk to Claude on your phone or Mac. Claude calls an Earpiece tool. Claude Desktop on your Mac passes the call to Earpiece over MCP stdio. Earpiece runs Orca, tmux, Claude Code or Codex, and their agents work in your project worktrees. Output comes back the same way and Claude reads it to you.">
 </picture>
 
-Run your coding agents by talking to Claude. Agentic Voice Relay is a local MCP server for macOS. Claude Desktop runs it on your Mac, and when you talk to Claude it calls the relay's tools to start agents, send them follow-ups and read back what they did. Agents run in Orca worktrees, or in tmux with Claude Code, Codex or any CLI agent.
+Run your coding agents by talking to Claude. Earpiece is a local MCP server for macOS. Claude Desktop runs it on your Mac, and when you talk to Claude it calls Earpiece's tools to start agents, send them follow-ups and read back what they did. Agents run in Orca worktrees, or in tmux with Claude Code, Codex or any CLI agent.
 
 ## What you can do with it
 
@@ -23,7 +23,7 @@ One 25-minute call from a phone, nothing typed:
 
 - "What's overdue?" Claude reads the to-do list, closes what's done and moves the rest.
 - "What blocks launching my-app?" `claude_ask` reads the docs and code and lists the blockers.
-- "Keep replies short and send all code work through Orca." An agent adds that to the relay's `instructions`. It applies after Claude Desktop restarts.
+- "Keep replies short and send all code work through Orca." An agent adds that to Earpiece's `instructions`. It applies after Claude Desktop restarts.
 - "Audit my-app for production, add landing page sections to my-site, and port my-web to Expo with Codex." Three agents start, each on its own worktree and branch.
 - "What's running?" Agents waiting on you are read out first.
 
@@ -43,39 +43,39 @@ The last three are recipes from [config.example.yaml](config.example.yaml). Copy
 
 ## How it works
 
-The relay only sees tool calls. Claude does the listening and talking, and chooses tools from their descriptions and the relay's instructions. Each task you start is recorded in `~/.agentic-voice-relay/tasks.yaml`, so `tasks` and `check_in` can find it later. Orca and tmux own the sessions themselves.
+Earpiece only sees tool calls. Claude does the listening and talking, and chooses tools from their descriptions and Earpiece's instructions. Each task you start is recorded in `~/.earpiece/tasks.yaml`, so `tasks` and `check_in` can find it later. Orca and tmux own the sessions themselves.
 
 Stopping an agent, closing a tab and moving a worktree need your yes. Orca tools need an explicit project, worktree or terminal, and Claude asks when it's unclear.
 
 ## Setup
 
-You need macOS, Node.js 18 or newer, Claude Desktop, and Orca or tmux. The repo is private for now, so you need GitHub access to it.
+You need macOS, Node.js 18 or newer, Claude Desktop, and Orca or tmux.
 
 ```bash
-npx github:TimMikeladze/agentic-voice-relay
+npx github:TimMikeladze/earpiece
 ```
 
-The wizard asks before installing anything missing with Homebrew, writes `~/.agentic-voice-relay/config.yaml`, registers the relay with Claude Desktop (after backing up its config), checks that the relay starts, and offers to restart Claude Desktop. Then say "What's running?".
+The wizard asks before installing anything missing with Homebrew, writes `~/.earpiece/config.yaml`, registers Earpiece with Claude Desktop (after backing up its config), checks that Earpiece starts, and offers to restart Claude Desktop. Then say "What's running?".
 
-Run it again to update. Your config edits are kept. [Onboarding](docs/onboarding.md) lists each step.
+Run it again to update. Your config edits are kept. Earpiece used to be called agentic-voice-relay. Setup moves an old install to `~/.earpiece` and replaces its Claude Desktop entry. [Onboarding](docs/onboarding.md) lists each step.
 
 ```bash
-npx github:TimMikeladze/agentic-voice-relay --yes          # accept every default and install missing tools
-npx github:TimMikeladze/agentic-voice-relay --no-install   # never run installers
-npx github:TimMikeladze/agentic-voice-relay check          # start the relay against your config and report errors
+npx github:TimMikeladze/earpiece --yes          # accept every default and install missing tools
+npx github:TimMikeladze/earpiece --no-install   # never run installers
+npx github:TimMikeladze/earpiece check          # start Earpiece against your config and report errors
 ```
 
 To have your coding agent do the setup instead:
 
 ```bash
-npx skills add TimMikeladze/agentic-voice-relay -g
+npx skills add TimMikeladze/earpiece -g
 ```
 
-Then ask it to "set up Agentic Voice Relay". The same skill edits your config and voice commands later.
+Then ask it to "set up Earpiece". The same skill edits your config and voice commands later.
 
 ## Configure
 
-Edit `~/.agentic-voice-relay/config.yaml`, then quit and reopen Claude Desktop. All settings are optional. Paths can start with `~/` or be relative to the YAML file. Every key, with its default:
+Edit `~/.earpiece/config.yaml`, then quit and reopen Claude Desktop. All settings are optional. Paths can start with `~/` or be relative to the YAML file. Every key, with its default:
 
 ```yaml
 # Agent Orca starts for a new task: claude, codex, opencode, ...
@@ -89,12 +89,12 @@ projectsRoot: ~/workspace
 maxOutput: 20000
 
 # Task registry used by tasks and check_in.
-stateFile: ~/.agentic-voice-relay/tasks.yaml
+stateFile: ~/.earpiece/tasks.yaml
 
 # Folder of compiled adapters to load next to the built-in ones.
 adaptersDir: ./adapters
 
-# Executable paths. Without one, the relay searches PATH, Homebrew and your login shell.
+# Executable paths. Without one, Earpiece searches PATH, Homebrew and your login shell.
 binaries:
   orca: /usr/local/bin/orca
   claude: ~/.local/bin/claude
@@ -126,7 +126,7 @@ commands:
 A requested agent takes precedence over the project's agent, the global agent, and Orca's default. The installer adds a `$schema` line pointing at [config.schema.json](config.schema.json), so editors with the YAML language server autocomplete keys and flag type errors.
 
 ```bash
-npx github:TimMikeladze/agentic-voice-relay check   # validate the config and name any bad field
+npx github:TimMikeladze/earpiece check   # validate the config and name any bad field
 ```
 
 [Configuration](docs/configuration.md) covers launch commands, instructions, voice commands, environment overrides, and the recipes in [config.example.yaml](config.example.yaml).
@@ -140,7 +140,7 @@ npx github:TimMikeladze/agentic-voice-relay check   # validate the config and na
 | `codex` | Codex tasks in tmux and read-only questions in exec mode |
 | `term` | Any command-line agent in tmux |
 
-`tasks`, `check_in` and `bridge_adapters` come from the relay itself. [Orca tools](docs/orca-tools.md) lists each Orca tool and its arguments. [Adapter authoring](docs/adapter-authoring.md) shows how to add another app.
+`tasks`, `check_in` and `bridge_adapters` come from Earpiece itself. [Orca tools](docs/orca-tools.md) lists each Orca tool and its arguments. [Adapter authoring](docs/adapter-authoring.md) shows how to add another app.
 
 ## Develop
 

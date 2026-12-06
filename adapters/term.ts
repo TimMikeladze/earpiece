@@ -1,6 +1,6 @@
 // Generic terminal adapter: run ANY command-line agent in a background tmux session.
 // Use this for agents that have no adapter of their own yet (aider, opencode, gemini, cursor-agent, ...).
-// It also shows every session the bridge started, whatever adapter started it.
+// It also shows every session Earpiece started, whatever adapter started it.
 import { trackTask } from "../task-recording.js";
 import { statusLines, capture, findSession, sendText, startInTmux, projectDir } from "./_lib.js";
 
@@ -14,7 +14,7 @@ export default {
   actions: {
     status: {
       readOnly: true,
-      description: "Every session the bridge started (Claude Code, Codex, others): name, project, running / waiting on you / exited, last line.",
+      description: "Every session Earpiece started (Claude Code, Codex, others): name, project, running / waiting on you / exited, last line.",
       run: (ctx) => statusLines(ctx.exec),
     },
     start: {
@@ -43,13 +43,13 @@ export default {
     },
     peek: {
       readOnly: true,
-      description: "Show the last lines of any bridge session's screen.",
+      description: "Show the last lines of any Earpiece session's screen.",
       params: { session: { type: "string" }, lines: { type: "integer" } },
       required: ["session"],
       run: async (ctx, a: { session: string; lines?: number }) => capture(ctx.exec, await findSession(ctx.exec, undefined, a.session), a.lines || 30, true),
     },
     send: {
-      description: "Type a message into any bridge session and press Enter.",
+      description: "Type a message into any Earpiece session and press Enter.",
       params: { session: { type: "string" }, text: { type: "string" } },
       required: ["session", "text"],
       run: async (ctx, a: { session: string; text: string }) => sendText(ctx.exec, await findSession(ctx.exec, undefined, a.session), a.text),

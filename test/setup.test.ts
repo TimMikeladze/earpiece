@@ -21,7 +21,7 @@ function runSetup(home: string, args: string[], env: NodeJS.ProcessEnv = {}) {
     timeout: 20_000,
     env: {
       HOME: home, PATH: `${join(home, "bin")}:/usr/bin:/bin`, XDG_CONFIG_HOME: undefined, XDG_STATE_HOME: undefined,
-      AGENTIC_VOICE_RELAY_HOME: undefined, ...env,
+      EARPIECE_HOME: undefined, ...env,
     },
   });
 }
@@ -31,15 +31,15 @@ const desktopConfig = (home: string) => join(home, "Library", "Application Suppo
 test("copies the app out of the package and registers a server that starts under a bare environment", () => {
   const { home } = sandbox();
   try {
-    const result = runSetup(home, ["--no-install"], { AGENTIC_VOICE_RELAY_INSTALL_MODE: "copy", PATH: `${process.env.PATH}` });
+    const result = runSetup(home, ["--no-install"], { EARPIECE_INSTALL_MODE: "copy", PATH: `${process.env.PATH}` });
     expect(result.status).toBe(0);
-    const app = join(home, ".agentic-voice-relay", "app");
+    const app = join(home, ".earpiece", "app");
     expect(readdirSync(app).sort()).toEqual(["README.md", "config.example.yaml", "config.schema.json", "dist", "node_modules", "package.json", "skills"]);
     expect(existsSync(join(app, "dist", "test"))).toBe(false);
-    expect(readFileSync(join(home, ".agentic-voice-relay", "config.yaml"), "utf8"))
+    expect(readFileSync(join(home, ".earpiece", "config.yaml"), "utf8"))
       .toStartWith(`# yaml-language-server: $schema=file://${app}/config.schema.json\n`);
 
-    const { command, args, env } = JSON.parse(readFileSync(desktopConfig(home), "utf8")).mcpServers["agentic-voice-relay"];
+    const { command, args, env } = JSON.parse(readFileSync(desktopConfig(home), "utf8")).mcpServers["earpiece"];
     expect(args).toEqual([join(app, "dist", "server.js")]);
     const probe = spawnSync(command, args, {
       env: { HOME: home, PATH: "/usr/bin:/bin", ...env },
@@ -47,12 +47,12 @@ test("copies the app out of the package and registers a server that starts under
       encoding: "utf8",
     });
     expect(JSON.parse(probe.stdout).result.tools.map(({ name }: { name: string }) => name)).toContain("check_in");
-    expect(readFileSync(join(home, ".claude", "skills", "agentic-voice-relay", "SKILL.md"), "utf8")).toContain("name: agentic-voice-relay");
+    expect(readFileSync(join(home, ".claude", "skills", "earpiece", "SKILL.md"), "utf8")).toContain("name: earpiece");
 
     // A second run changes nothing and writes no new backup.
     const backups = () => readdirSync(join(home, "Library", "Application Support", "Claude")).length;
     const before = backups();
-    expect(runSetup(home, ["--no-install"], { AGENTIC_VOICE_RELAY_INSTALL_MODE: "copy", PATH: `${process.env.PATH}` }).status).toBe(0);
+    expect(runSetup(home, ["--no-install"], { EARPIECE_INSTALL_MODE: "copy", PATH: `${process.env.PATH}` }).status).toBe(0);
     expect(backups()).toBe(before);
   } finally {
     rmSync(home, { recursive: true, force: true });
@@ -78,14 +78,46 @@ test("migrates an agent-bridge install: Desktop entry, config, task registry and
     expect(runSetup(home, ["--no-install"], { PATH: `${process.env.PATH}` }).status).toBe(0);
 
     const servers = JSON.parse(readFileSync(desktopConfig(home), "utf8")).mcpServers;
-    expect(Object.keys(servers).sort()).toEqual(["agentic-voice-relay", "other"]);
+    expect(Object.keys(servers).sort()).toEqual(["earpiece", "other"]);
     // The old entry pointed at the old default path, so setup moves it to the new default.
-    const newConfig = join(home, ".agentic-voice-relay", "config.yaml");
-    expect(servers["agentic-voice-relay"].env).toEqual({ AGENTIC_VOICE_RELAY_CONFIG: newConfig });
+    const newConfig = join(home, ".earpiece", "config.yaml");
+    expect(servers["earpiece"].env).toEqual({ EARPIECE_CONFIG: newConfig });
     expect(readFileSync(newConfig, "utf8")).toContain("projectsRoot: ~/code");
-    expect(readFileSync(join(home, ".agentic-voice-relay", "tasks.yaml"), "utf8")).toBe("tasks: []\n");
+    expect(readFileSync(join(home, ".earpiece", "tasks.yaml"), "utf8")).toBe("tasks: []\n");
     expect(existsSync(join(home, ".claude", "skills", "agent-bridge"))).toBe(false);
-    expect(lstatSync(join(home, ".claude", "skills", "agentic-voice-relay")).isSymbolicLink()).toBe(true);
+    expect(lstatSync(join(home, ".claude", "skills", "earpiece")).isSymbolicLink()).toBe(true);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}, 30_000);
+
+test("migrates an agentic-voice-relay install and prefers its files over agent-bridge ones", () => {
+  const { home } = sandbox();
+  try {
+    const relay = join(home, ".agentic-voice-relay");
+    mkdirSync(relay, { recursive: true });
+    writeFileSync(join(relay, "config.yaml"), "projectsRoot: ~/relay\n");
+    writeFileSync(join(relay, "tasks.yaml"), "tasks: []\n");
+    const bridgeConfig = join(home, ".config", "agent-bridge", "config.yaml");
+    mkdirSync(dirname(bridgeConfig), { recursive: true });
+    writeFileSync(bridgeConfig, "projectsRoot: ~/bridge\n");
+    mkdirSync(dirname(desktopConfig(home)), { recursive: true });
+    writeFileSync(desktopConfig(home), JSON.stringify({ mcpServers: {
+      "agentic-voice-relay": { command: "node", args: ["/old/server.js"], env: { AGENTIC_VOICE_RELAY_CONFIG: join(relay, "config.yaml"), CUSTOM: "keep" } },
+    } }));
+    mkdirSync(join(home, ".claude", "skills"));
+    symlinkSync("/old/skills/agentic-voice-relay", join(home, ".claude", "skills", "agentic-voice-relay"));
+
+    expect(runSetup(home, ["--no-install"], { PATH: `${process.env.PATH}` }).status).toBe(0);
+
+    const servers = JSON.parse(readFileSync(desktopConfig(home), "utf8")).mcpServers;
+    expect(Object.keys(servers)).toEqual(["earpiece"]);
+    const newConfig = join(home, ".earpiece", "config.yaml");
+    expect(servers.earpiece.env).toEqual({ EARPIECE_CONFIG: newConfig, CUSTOM: "keep" });
+    expect(readFileSync(newConfig, "utf8")).toContain("projectsRoot: ~/relay");
+    expect(readFileSync(join(home, ".earpiece", "tasks.yaml"), "utf8")).toBe("tasks: []\n");
+    expect(existsSync(join(home, ".claude", "skills", "agentic-voice-relay"))).toBe(false);
+    expect(existsSync(join(relay, "config.yaml"))).toBe(true);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -98,7 +130,7 @@ test("copies the default agent-bridge config to the new path", () => {
     mkdirSync(dirname(oldConfig), { recursive: true });
     writeFileSync(oldConfig, "projectsRoot: ~/code\n");
     expect(runSetup(home, ["--no-install"], { PATH: `${process.env.PATH}` }).status).toBe(0);
-    expect(readFileSync(join(home, ".agentic-voice-relay", "config.yaml"), "utf8")).toContain("projectsRoot: ~/code");
+    expect(readFileSync(join(home, ".earpiece", "config.yaml"), "utf8")).toContain("projectsRoot: ~/code");
     expect(existsSync(oldConfig)).toBe(true);
   } finally {
     rmSync(home, { recursive: true, force: true });
@@ -117,7 +149,7 @@ test("--yes installs missing tools with Homebrew and adds the starter command", 
     expect(calls).toContain("install tmux\n");
     expect(calls).toContain("install --cask claude-code\n");
     expect(calls).toContain("install --cask codex\n");
-    expect(readFileSync(join(home, ".agentic-voice-relay", "config.yaml"), "utf8")).toContain("standup:");
+    expect(readFileSync(join(home, ".earpiece", "config.yaml"), "utf8")).toContain("standup:");
 
     const declined = runSetup(home, ["--no-install"]);
     expect(declined.stdout).toContain("Install with: brew install tmux");

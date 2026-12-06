@@ -1,23 +1,23 @@
 # Onboarding
 
-One command sets up the bridge, asks before installing anything, and leaves Claude Desktop ready to use.
+One command sets up Earpiece, asks before installing anything, and leaves Claude Desktop ready to use.
 
 ```bash
-npx github:TimMikeladze/agentic-voice-relay      # while the repo is private; needs GitHub access
-npx agentic-voice-relay            # after an npm release (not published)
+npx github:TimMikeladze/earpiece      # installs from GitHub
+npx earpiece            # after an npm release (not published)
 ```
 
 ## Distribution
 
-- The package has a `agentic-voice-relay` bin with `setup` (default), `check`, and `serve`. `prepare` builds with `tsc` and `node`, so a git install works without Bun.
-- `private: true` stays until a release is decided. `agentic-voice-relay` is free on npm as of 2026-12-01.
-- One skill, `skills/agentic-voice-relay`, covers setup, config edits and troubleshooting. It ships inside the package, the wizard links it for Claude Code, and `npx skills add TimMikeladze/agentic-voice-relay` installs it for any agent the skills CLI supports. An agent shell has no TTY, so the skill runs setup with `--no-install` and asks the user before each install command.
+- The package has an `earpiece` bin with `setup` (default), `check`, and `serve`. `prepare` builds with `tsc` and `node`, so a git install works without Bun.
+- `private: true` in `package.json` blocks npm publishing until a release is decided. `earpiece` is free on npm as of 2026-12-06.
+- One skill, `skills/earpiece`, covers setup, config edits and troubleshooting. It ships inside the package, the wizard links it for Claude Code, and `npx skills add TimMikeladze/earpiece` installs it for any agent the skills CLI supports. An agent shell has no TTY, so the skill runs setup with `--no-install` and asks the user before each install command.
 - A Claude Desktop extension bundle (`.mcpb`) is a possible later one-click option. Not built.
 
 ## Install location
 
 - Run from a git checkout: register the checkout's `dist/server.js` in place.
-- Anything else (npx cache, tarball): copy `package.json`, `dist` (without `dist/test`), `config.schema.json`, `config.example.yaml`, `README.md`, `skills/`, and the runtime dependencies resolved from the package into `~/.agentic-voice-relay/app` (`$AGENTIC_VOICE_RELAY_HOME/app` if set), swapping the directory in one rename. Desktop never points into the npx cache. `AGENTIC_VOICE_RELAY_INSTALL_MODE=copy` forces a copy for tests.
+- Anything else (npx cache, tarball): copy `package.json`, `dist` (without `dist/test`), `config.schema.json`, `config.example.yaml`, `README.md`, `skills/`, and the runtime dependencies resolved from the package into `~/.earpiece/app` (`$EARPIECE_HOME/app` if set), swapping the directory in one rename. Desktop never points into the npx cache. `EARPIECE_INSTALL_MODE=copy` forces a copy for tests.
 
 ## Wizard steps
 
@@ -26,13 +26,20 @@ npx agentic-voice-relay            # after an npm release (not published)
 3. Copy the app if needed.
 4. Config: migrate env settings, write or update the schema line, ask for a default agent if unset, offer a starter `standup` command if there are no commands.
 5. Register with Desktop after a timestamped backup.
-6. Link `~/.claude/skills/agentic-voice-relay` when `~/.claude` exists. Ask before replacing anything already there. Remove a dangling `agent-bridge-config` link from earlier versions.
+6. Link `~/.claude/skills/earpiece` when `~/.claude` exists. Ask before replacing anything already there. Remove `agentic-voice-relay`, `agent-bridge` and `agent-bridge-config` links from earlier versions.
 7. Check: start the registered server and count tools; list Orca projects when Orca is configured.
 8. Offer to restart Claude Desktop if it's running. Never without an interactive yes.
 
-## Migrating from agent-bridge
+## Migrating from agentic-voice-relay or agent-bridge
 
-Setup migrates an install from before the rename to agentic-voice-relay. It replaces the `agent-bridge` entry in `claude_desktop_config.json`, copies `~/.config/agent-bridge/config.yaml` and `~/.local/state/agent-bridge/tasks.yaml` into `~/.agentic-voice-relay` when the new files don't exist, and removes the old `agent-bridge` skill link. The old files stay in place.
+Earpiece was called agentic-voice-relay, and agent-bridge before that. Setup migrates either install:
+
+- Replaces the `agentic-voice-relay` or `agent-bridge` entry in `claude_desktop_config.json` with `earpiece`. Other env in the entry is kept.
+- A registration whose `AGENTIC_VOICE_RELAY_CONFIG` or `AGENT_BRIDGE_CONFIG` points at the old default config moves to `~/.earpiece/config.yaml`. A custom path is kept as `EARPIECE_CONFIG`.
+- Copies `~/.agentic-voice-relay/config.yaml` and `tasks.yaml` into `~/.earpiece` when the new files don't exist. Without those, it copies `~/.config/agent-bridge/config.yaml` and `~/.local/state/agent-bridge/tasks.yaml`.
+- Removes the old skill links.
+
+The old files stay in place, including the app copied to `~/.agentic-voice-relay/app`. Delete `~/.agentic-voice-relay` once `earpiece` works in Claude Desktop. `AGENTIC_VOICE_RELAY_*` environment overrides are no longer read; rename them to `EARPIECE_*`.
 
 ## Modes
 

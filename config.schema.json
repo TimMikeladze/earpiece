@@ -143,7 +143,7 @@
             "pattern": "\\S"
           },
           "tool": {
-            "description": "Existing bridge or adapter tool to run.",
+            "description": "Existing built-in or adapter tool to run.",
             "type": "string",
             "pattern": "\\S"
           },
@@ -164,5 +164,5 @@
     }
   },
   "additionalProperties": false,
-  "title": "Agentic Voice Relay config"
+  "title": "Earpiece config"
 }

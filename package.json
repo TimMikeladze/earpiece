@@ -1,5 +1,5 @@
 {
-  "name": "agentic-voice-relay",
+  "name": "earpiece",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -28,7 +28,7 @@
     "zod": "4.6.7"
   },
   "bin": {
-    "agentic-voice-relay": "dist/cli.js"
+    "earpiece": "dist/cli.js"
   },
   "files": [
     "dist",

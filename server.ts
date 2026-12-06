@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// agentic-voice-relay: a local MCP (stdio) server that lets Claude
+// earpiece: a local MCP (stdio) server that lets Claude
 // drive coding-agent apps on this Mac through their own CLIs instead of
 // screenshots and clicks.
 //
 // Each app is an adapter in ./adapters/*.ts. An adapter lists "actions";
 // every action becomes one MCP tool named <adapter>_<action>.
-// The bridge passes CLI arguments directly to execFile.
+// Earpiece passes CLI arguments directly to execFile.
 
 import { execFile } from "node:child_process";
 import { readdir } from "node:fs/promises";
@@ -97,7 +97,7 @@ interface ToolEntry {
 const tools = new Map<string, ToolEntry>();
 
 const bridgeAdapter: Adapter = {
-  name: "bridge", label: "Agentic Voice Relay", bin: "",
+  name: "bridge", label: "Earpiece", bin: "",
   actions: {
     bridge_adapters: {
       readOnly: true,
@@ -152,7 +152,7 @@ function findTool(name: string): ToolEntry | undefined {
 
 function commandAction(name: string, command: CommandConfig): Action {
   const target = command.tool ? findTool(command.tool) : undefined;
-  const invalid = (message: string) => new Error(`Invalid command "${name}" in bridge config: ${message}`);
+  const invalid = (message: string) => new Error(`Invalid command "${name}" in config: ${message}`);
   if (findTool(name)) throw invalid(`tool ${name} is already registered.`);
   if (command.tool && !target) {
     throw invalid(Object.hasOwn(config.commands, command.tool)
@@ -202,7 +202,7 @@ const builtInInstructions =
   "Drive coding-agent apps on this Mac through their CLIs. Prefer these tools over computer use. " +
   "Use tasks to list voice-started work and check_in for a specific project or task. Tools tagged [needs user approval] require a spoken/typed yes first. " +
   "When a user names an agent for an Orca task, pass its ID as agent in orca_start_task and keep the task prompt unchanged. " +
-  "Omit agent when the user leaves the choice to the bridge. " +
+  "Omit agent when the user leaves the choice to Earpiece. " +
   "Use orca_create_worktree, orca_new_terminal, and orca_read_terminal for direct Orca operations. " +
   "Identify the requested project or worktree before calling these tools. Ask the user if the target is unclear.";
 
@@ -238,7 +238,7 @@ async function loadAdapters() {
       if (conflict) throw new Error(`Tool ${conflict[0]} is already registered.`);
       for (const [name, entry] of entries) tools.set(name, entry);
     } catch (e) {
-      process.stderr.write(`agentic-voice-relay: failed to load adapter ${f}: ${errorMessage(e)}\n`);
+      process.stderr.write(`earpiece: failed to load adapter ${f}: ${errorMessage(e)}\n`);
     }
   }
 }
@@ -362,7 +362,7 @@ async function handle({ id, method, params }: z.infer<typeof requestSchema>) {
         return reply(id, {
           protocolVersion: version && protocolVersions.includes(version) ? version : protocolVersions[0],
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "agentic-voice-relay", version: "0.1.0" },
+          serverInfo: { name: "earpiece", version: "0.1.0" },
           instructions: serverInstructions(),
         });
       }

@@ -38,7 +38,7 @@ export function findExecutable(name: string): string | undefined {
 function replaceFile(path: string, contents: string) {
   const target = existsSync(path) ? realpathSync(path) : path;
   mkdirSync(dirname(target), { recursive: true });
-  const stage = mkdtempSync(join(dirname(target), ".agentic-voice-relay-"));
+  const stage = mkdtempSync(join(dirname(target), ".earpiece-"));
   try {
     const mode = existsSync(target) ? statSync(target).mode & 0o777 : 0o600;
     const temp = join(stage, "config");
@@ -62,8 +62,10 @@ const desktopBridgeSchema = z.looseObject({
   env: z.record(z.string(), z.string()).nullish(),
 }).nullish();
 
-const serverName = "agentic-voice-relay";
-const legacyName = "agent-bridge";
+const serverName = "earpiece";
+// Earlier names, newest first: agentic-voice-relay, and agent-bridge before that.
+const legacyNames = ["agentic-voice-relay", "agent-bridge"];
+const legacyConfigVariables = ["AGENTIC_VOICE_RELAY_CONFIG", "AGENT_BRIDGE_CONFIG"];
 
 export const desktopConfigPath = () => join(homedir(), "Library", "Application Support", "Claude", "claude_desktop_config.json");
 
@@ -72,9 +74,9 @@ function readDesktopConfig(path: string) {
   try {
     const config = desktopConfigSchema.parse(JSON.parse(original || "{}"));
     const servers = config.mcpServers ??= {};
-    // Installs before the rename registered under "agent-bridge"; carry that entry over.
-    const legacy = servers[legacyName] !== undefined && servers[serverName] === undefined;
-    const existing = desktopBridgeSchema.parse(legacy ? servers[legacyName] : servers[serverName]);
+    // Installs before a rename registered under an old name; carry that entry over.
+    const name = [serverName, ...legacyNames].find((key) => servers[key] !== undefined);
+    const existing = desktopBridgeSchema.parse(name ? servers[name] : undefined);
     return { original, config, servers, existing };
   } catch (error) {
     throw new Error(`Invalid Claude Desktop config at ${path}: ${error instanceof Error ? error.message : String(error)}`);
@@ -164,7 +166,7 @@ export const appDirectory = () => join(bridgeHome(), "app");
 
 function installApp(): { root: string; copied: boolean } {
   const target = appDirectory();
-  const inPlace = existsSync(join(packageRoot, ".git")) && process.env.AGENTIC_VOICE_RELAY_INSTALL_MODE !== "copy";
+  const inPlace = existsSync(join(packageRoot, ".git")) && process.env.EARPIECE_INSTALL_MODE !== "copy";
   if (inPlace) return { root: packageRoot, copied: false };
   if (existsSync(target) && realpathSync(target) === realpathSync(packageRoot)) return { root: target, copied: false };
 
@@ -251,15 +253,21 @@ async function writeBridgeConfig(path: string, existingEnv: NodeJS.ProcessEnv, s
   return { next, changed: text !== original, created: original === undefined };
 }
 
-// ---------- migration from agent-bridge ----------
+// ---------- migration from agentic-voice-relay and agent-bridge ----------
 // Copies the old default config and task registry to the new paths. The old files stay in place.
-const legacyConfigPath = () => join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), legacyName, "config.yaml");
+const relayHome = () => join(homedir(), ".agentic-voice-relay");
+const agentBridgeConfigPath = () => join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "agent-bridge", "config.yaml");
+const legacyConfigPaths = () => [join(relayHome(), "config.yaml"), agentBridgeConfigPath()];
 
 function migrateLegacyFiles(yamlPath: string) {
   const stateHome = process.env.XDG_STATE_HOME || join(homedir(), ".local", "state");
+  const tasks = join(bridgeHome(), "tasks.yaml");
+  // The first existing source wins, so agentic-voice-relay files take precedence over agent-bridge ones.
   const pairs = [
-    [legacyConfigPath(), yamlPath],
-    [join(stateHome, legacyName, "tasks.yaml"), join(bridgeHome(), "tasks.yaml")],
+    [join(relayHome(), "config.yaml"), yamlPath],
+    [join(relayHome(), "tasks.yaml"), tasks],
+    [agentBridgeConfigPath(), yamlPath],
+    [join(stateHome, "agent-bridge", "tasks.yaml"), tasks],
   ];
   for (const [from, to] of pairs) {
     if (from === to || existsSync(to) || !existsSync(from)) continue;
@@ -272,14 +280,14 @@ function migrateLegacyFiles(yamlPath: string) {
 // ---------- skill ----------
 async function linkSkill(root: string, prompt: Prompter) {
   const skills = join(homedir(), ".claude", "skills");
-  const source = join(root, "skills", "agentic-voice-relay");
-  const target = join(skills, "agentic-voice-relay");
+  const source = join(root, "skills", "earpiece");
+  const target = join(skills, "earpiece");
   if (!existsSync(join(homedir(), ".claude")) || !existsSync(source)) {
-    console.log(dim("  Claude Code isn't set up (no ~/.claude). Skipped the agentic-voice-relay skill."));
+    console.log(dim("  Claude Code isn't set up (no ~/.claude). Skipped the earpiece skill."));
     return;
   }
-  // Earlier versions linked the skill as agent-bridge, and before that a config-only agent-bridge-config.
-  for (const name of [legacyName, "agent-bridge-config"]) {
+  // Earlier versions linked the skill under the old names, and before that a config-only agent-bridge-config.
+  for (const name of [...legacyNames, "agent-bridge-config"]) {
     const legacy = join(skills, name);
     try {
       if (lstatSync(legacy).isSymbolicLink()) rmSync(legacy);
@@ -290,7 +298,7 @@ async function linkSkill(root: string, prompt: Prompter) {
   let stat;
   try { stat = lstatSync(target); } catch { stat = undefined; }
   if (stat?.isSymbolicLink() && resolve(dirname(target), readlinkSync(target)) === source) {
-    ok("agentic-voice-relay skill", target);
+    ok("earpiece skill", target);
     return;
   }
   if (stat) {
@@ -303,7 +311,7 @@ async function linkSkill(root: string, prompt: Prompter) {
   }
   mkdirSync(skills, { recursive: true });
   symlinkSync(source, target);
-  ok("agentic-voice-relay skill", `linked ${target}`);
+  ok("earpiece skill", `linked ${target}`);
 }
 
 // ---------- verification ----------
@@ -332,7 +340,7 @@ function claudeRunning() {
 
 async function restartClaude(prompt: Prompter) {
   if (!prompt.options.interactive || !claudeRunning()) return false;
-  if (!await prompt.confirm("Restart Claude Desktop now to load the bridge?", { initial: true })) return false;
+  if (!await prompt.confirm("Restart Claude Desktop now to load Earpiece?", { initial: true })) return false;
   spawnSync("osascript", ["-e", 'quit app "Claude"']);
   for (let i = 0; i < 40 && claudeRunning(); i++) await new Promise((r) => setTimeout(r, 250));
   spawnSync("open", ["-a", "Claude"]);
@@ -345,18 +353,19 @@ export interface SetupOptions extends PromptOptions {
 }
 
 export async function setup(options: SetupOptions) {
-  if (process.platform !== "darwin") throw new Error("Agentic Voice Relay setup supports macOS only.");
+  if (process.platform !== "darwin") throw new Error("Earpiece setup supports macOS only.");
   const prompt = new Prompter(options);
   try {
-    console.log(bold("Agentic Voice Relay setup"));
+    console.log(bold("Earpiece setup"));
 
     // Validate both files before changing anything.
     const desktopPath = desktopConfigPath();
     const desktop = readDesktopConfig(desktopPath);
     const env = { ...desktop.existing?.env };
     // A registration that points at the old default config path moves to the new default.
-    const registered = [env.AGENTIC_VOICE_RELAY_CONFIG, env.AGENT_BRIDGE_CONFIG].find((path) => path && resolve(path) !== legacyConfigPath());
-    const yamlPath = bridgeConfigPath(process.env.AGENTIC_VOICE_RELAY_CONFIG || registered);
+    const registered = [env.EARPIECE_CONFIG, ...legacyConfigVariables.map((variable) => env[variable])]
+      .find((path) => path && !legacyConfigPaths().includes(resolve(path)));
+    const yamlPath = bridgeConfigPath(process.env.EARPIECE_CONFIG || registered);
     migrateLegacyFiles(yamlPath);
     readBridgeConfig(yamlPath);
 
@@ -364,7 +373,7 @@ export async function setup(options: SetupOptions) {
 
     step("Install");
     const { root, copied } = installApp();
-    ok("Agentic Voice Relay", copied ? `copied to ${root}` : root);
+    ok("Earpiece", copied ? `copied to ${root}` : root);
     const server = join(root, "dist", "server.js");
 
     step("Config");
@@ -373,19 +382,19 @@ export async function setup(options: SetupOptions) {
 
     step("Claude Desktop");
     for (const variable of legacyConfigEnv) delete env[variable];
-    delete env.AGENT_BRIDGE_CONFIG;
-    env.AGENTIC_VOICE_RELAY_CONFIG = yamlPath;
+    for (const variable of legacyConfigVariables) delete env[variable];
+    env.EARPIECE_CONFIG = yamlPath;
     const registration = { ...desktop.existing, command: process.execPath, args: [server], env };
-    if (canonical(desktop.servers[serverName]) !== canonical(registration) || desktop.servers[legacyName] !== undefined) {
+    if (canonical(desktop.servers[serverName]) !== canonical(registration) || legacyNames.some((name) => desktop.servers[name] !== undefined)) {
       desktop.servers[serverName] = registration;
-      delete desktop.servers[legacyName];
+      for (const name of legacyNames) delete desktop.servers[name];
       mkdirSync(dirname(desktopPath), { recursive: true });
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
       writeFileSync(`${desktopPath}.bak.${timestamp}`, desktop.original, { flag: "wx", mode: 0o600 });
       replaceFile(desktopPath, JSON.stringify(desktop.config, null, 2) + "\n");
-      ok("Registered agentic-voice-relay", desktopPath);
+      ok("Registered earpiece", desktopPath);
     } else {
-      ok("Registered agentic-voice-relay", "unchanged");
+      ok("Registered earpiece", "unchanged");
     }
 
     step("Skill");
@@ -395,12 +404,12 @@ export async function setup(options: SetupOptions) {
     // Desktop starts servers with a minimal PATH, so check under one.
     const probeEnv = { HOME: homedir(), PATH: "/usr/bin:/bin:/usr/sbin:/sbin", ...env };
     const probe = probeServer(process.execPath, [server], probeEnv);
-    if (!probe.ok) throw new Error(`The bridge failed to start:\n${probe.error}`);
-    ok("Bridge starts", `${probe.tools.length} tools`);
+    if (!probe.ok) throw new Error(`Earpiece failed to start:\n${probe.error}`);
+    ok("Earpiece starts", `${probe.tools.length} tools`);
     if (next.binaries?.orca) checkOrca(process.execPath, [server], { ...process.env, ...env });
 
     const restarted = await restartClaude(prompt);
-    console.log(`\n${green("Done.")} ${restarted ? "Claude Desktop restarted." : "Quit and reopen Claude Desktop to load the bridge."}`);
+    console.log(`\n${green("Done.")} ${restarted ? "Claude Desktop restarted." : "Quit and reopen Claude Desktop to load Earpiece."}`);
     console.log(`Then say or type "What's running?" in Claude Desktop.`);
     console.log(dim(`Settings: ${yamlPath}\nCheck after editing: node ${join(root, "dist", "cli.js")} check`));
   } finally {

@@ -4,7 +4,7 @@ Rules the JSON Schema can't express. The server refuses to start when one is bro
 
 ## instructions
 
-`instructions` is appended to the bridge's built-in instructions, which Claude Desktop reads when it connects. `instructionsMode: replace` drops the built-in text, which covers approvals, explicit targets and tool choice. Use it only when the user asks, and carry over the rules they still want.
+`instructions` is appended to Earpiece's built-in instructions, which Claude Desktop reads when it connects. `instructionsMode: replace` drops the built-in text, which covers approvals, explicit targets and tool choice. Use it only when the user asks, and carry over the rules they still want.
 
 ## commands
 

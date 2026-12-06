@@ -1,15 +1,15 @@
 # Configuration
 
-The config lives at `~/.agentic-voice-relay/config.yaml`. It's read when Claude Desktop starts the relay, so quit and reopen Claude Desktop after an edit.
+The config lives at `~/.earpiece/config.yaml`. It's read when Claude Desktop starts Earpiece, so quit and reopen Claude Desktop after an edit.
 
 Every key, with its default, is in the [README](../README.md#configure).
 
-`AGENTIC_VOICE_RELAY_HOME` moves the whole directory (config, task registry and copied app). To register a config file somewhere else, run setup with `AGENTIC_VOICE_RELAY_CONFIG=/path/to/config.yaml` set. The `AGENTIC_VOICE_RELAY_DEFAULT_AGENT`, `AGENTIC_VOICE_RELAY_PROJECTS_ROOT`, `AGENTIC_VOICE_RELAY_ADAPTERS`, `AGENTIC_VOICE_RELAY_MAX_OUTPUT` and adapter `*_BIN` environment overrides still work.
+`EARPIECE_HOME` moves the whole directory (config, task registry and copied app). To register a config file somewhere else, run setup with `EARPIECE_CONFIG=/path/to/config.yaml` set. The `EARPIECE_DEFAULT_AGENT`, `EARPIECE_PROJECTS_ROOT`, `EARPIECE_ADAPTERS`, `EARPIECE_MAX_OUTPUT` and adapter `*_BIN` environment overrides still work.
 
 To check a config without restarting Desktop:
 
 ```bash
-npx github:TimMikeladze/agentic-voice-relay check   # or bun run check-config in a clone. Pass a path to check another file
+npx github:TimMikeladze/earpiece check   # or bun run check-config in a clone. Pass a path to check another file
 ```
 
 The server refuses to start on a config error such as an unknown tool or an undeclared placeholder, and `check` names the field.
@@ -25,7 +25,7 @@ projects:
     launchCommand: claude-work
 ```
 
-The relay opens an Orca terminal in the worktree and runs this line in it:
+Earpiece opens an Orca terminal in the worktree and runs this line in it:
 
 ```sh
 "${SHELL:-/bin/sh}" -lic 'claude-work "$1"' launchCommand '<prompt>'
@@ -37,9 +37,9 @@ Asking for a different agent than the project's uses Orca's launcher instead. [L
 
 ## Custom instructions
 
-The relay doesn't hear you. Claude picks tools from the relay's instructions and tool descriptions, so that's where customization goes.
+Earpiece doesn't hear you. Claude picks tools from Earpiece's instructions and tool descriptions, so that's where customization goes.
 
-`instructions` is appended to the relay's built-in instructions:
+`instructions` is appended to Earpiece's built-in instructions:
 
 ```yaml
 instructions: |
@@ -85,7 +85,7 @@ A command keeps its tool's approval rule, so one built on an approval-gated tool
 
 ### Command recipes
 
-[config.example.yaml](../config.example.yaml) has these commands. Copy the ones you want into your config. Each one returns a plan that Claude carries out with the relay's tools.
+[config.example.yaml](../config.example.yaml) has these commands. Copy the ones you want into your config. Each one returns a plan that Claude carries out with Earpiece's tools.
 
 | Say | What Claude does |
 |---|---|

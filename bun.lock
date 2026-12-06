@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "agentic-voice-relay",
+      "name": "earpiece",
       "dependencies": {
         "yaml": "2.9.1",
         "zod": "4.6.7",

@@ -15,7 +15,7 @@ export function projectDir(project?: string) {
   if (project.startsWith("~/")) return join(homedir(), project.slice(2));
   if (isAbsolute(project)) return project;
   const dir = join(PROJECTS_ROOT, project);
-  if (!existsSync(dir)) throw new Error(`No project folder ${dir}. Pass a full path, or set AGENTIC_VOICE_RELAY_PROJECTS_ROOT.`);
+  if (!existsSync(dir)) throw new Error(`No project folder ${dir}. Pass a full path, or set EARPIECE_PROJECTS_ROOT.`);
   return dir;
 }
 
@@ -23,7 +23,7 @@ export const slug = (s: string, n = 40) =>
   String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, n) || "task";
 
 // ---------- tmux ----------
-// Every session the bridge starts is named "ab-<tool>-<name>" so it can find them again.
+// Every session Earpiece starts is named "ab-<tool>-<name>" so it can find them again.
 export const PREFIX = "ab-";
 
 const WAITING = /(do you want|allow (this|once|always)|approve|\[y\/n\]|\(y\/n\)|press enter to|waiting for (your )?(input|approval)|❯\s*1\.\s*yes)/i;
@@ -133,7 +133,7 @@ export async function startInTmux(exec: Exec, { tool, name, dir, command }: Tmux
   const exists = await exec("tmux", ["has-session", "-t", `=${session}`]);
   if (exists.ok) throw new Error(`Session ${session} already exists. Use send, or pick another name.`);
   // tmux sends a single argument through the user's shell. Use a fixed exec wrapper for that case.
-  const argv = command.length === 1 ? ["/bin/sh", "-c", 'exec "$1"', "agentic-voice-relay", command[0]] : command;
+  const argv = command.length === 1 ? ["/bin/sh", "-c", 'exec "$1"', "earpiece", command[0]] : command;
   const r = await exec("tmux", [
     "new-session", "-d", "-P", "-F", `${TMUX_IDENTITY}\n#{socket_path}`,
     "-s", session, "-x", "200", "-y", "50", "-c", literalTmuxArg(dir), "--", ...argv.map(literalTmuxArg),
@@ -173,7 +173,7 @@ export function terminalAgentActions({ tool, label, bin, launch }: TerminalAgent
   return {
     status: {
       readOnly: true,
-      description: `One line per ${label} session started by the bridge: name, project, running / waiting on you / exited, last line.`,
+      description: `One line per ${label} session started by Earpiece: name, project, running / waiting on you / exited, last line.`,
       run: (ctx) => statusLines(ctx.exec, tool),
     },
     start_task: {

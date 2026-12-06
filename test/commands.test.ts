@@ -12,12 +12,12 @@ let env: NodeJS.ProcessEnv;
 function configure(config: object) {
   const path = join(directory, `config-${Math.random().toString(36).slice(2)}.yaml`);
   writeFileSync(path, stringify(config));
-  return { ...env, AGENTIC_VOICE_RELAY_CONFIG: path };
+  return { ...env, EARPIECE_CONFIG: path };
 }
 
 beforeAll(() => {
   directory = mkdtempSync(join(tmpdir(), "ab-commands-"));
-  env = { ORCA_BIN: executableFixture("fake-orca", directory), AGENTIC_VOICE_RELAY_DEFAULT_AGENT: undefined, AGENTIC_VOICE_RELAY_HOME: directory };
+  env = { ORCA_BIN: executableFixture("fake-orca", directory), EARPIECE_DEFAULT_AGENT: undefined, EARPIECE_HOME: directory };
 });
 afterAll(() => {
   if (directory) rmSync(directory, { recursive: true, force: true });
@@ -93,7 +93,7 @@ test("refuses commands that preset approval or point at unknown tools", () => {
 
   const unknown = start({ commands: { bad: { description: "x", tool: "nope" } } });
   expect(unknown.status).not.toBe(0);
-  expect(unknown.stderr).toContain('Invalid command "bad" in bridge config: unknown tool nope.');
+  expect(unknown.stderr).toContain('Invalid command "bad" in config: unknown tool nope.');
 
   const missing = start({ commands: { bad: { description: "x", tool: "check_in" } } });
   expect(missing.stderr).toContain("args must set target for check_in.");

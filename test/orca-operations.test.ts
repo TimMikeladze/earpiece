@@ -12,8 +12,8 @@ const terminal = "term_shell";
 const exact = ["--environment", "local", "--terminal", terminal];
 
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), "agentic-voice-relay-orca-operations-"));
-  env = { ORCA_BIN: executableFixture("orca-operations", directory), BRIDGE_TEST_OPERATIONS_DIR: directory, AGENTIC_VOICE_RELAY_HOME: directory };
+  directory = mkdtempSync(join(tmpdir(), "earpiece-orca-operations-"));
+  env = { ORCA_BIN: executableFixture("orca-operations", directory), BRIDGE_TEST_OPERATIONS_DIR: directory, EARPIECE_HOME: directory };
 });
 
 afterEach(() => rmSync(directory, { recursive: true, force: true }));

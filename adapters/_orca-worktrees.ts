@@ -120,7 +120,7 @@ async function destinationPath(path: string, common: string) {
 
 async function withWorktreePaths<T>(paths: string[], change: () => Promise<T>) {
   const busy = paths.find((path) => pathsInUse.has(path));
-  if (busy) throw new Error(`Another bridge worktree operation is using ${busy}.`);
+  if (busy) throw new Error(`Another Earpiece worktree operation is using ${busy}.`);
   for (const path of paths) pathsInUse.add(path);
   try {
     return await change();
