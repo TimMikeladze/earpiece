@@ -26,7 +26,10 @@ function runSetup(home: string, args: string[], env: NodeJS.ProcessEnv = {}) {
   });
 }
 
-const desktopConfig = (home: string) => join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json");
+const desktopDir = (home: string) => process.platform === "darwin"
+  ? join(home, "Library", "Application Support", "Claude")
+  : join(home, ".config", "Claude");
+const desktopConfig = (home: string) => join(desktopDir(home), "claude_desktop_config.json");
 
 test("copies the app out of the package and registers a server that starts under a bare environment", () => {
   const { home } = sandbox();
@@ -50,7 +53,7 @@ test("copies the app out of the package and registers a server that starts under
     expect(readFileSync(join(home, ".claude", "skills", "earpiece", "SKILL.md"), "utf8")).toContain("name: earpiece");
 
     // A second run changes nothing and writes no new backup.
-    const backups = () => readdirSync(join(home, "Library", "Application Support", "Claude")).length;
+    const backups = () => readdirSync(desktopDir(home)).length;
     const before = backups();
     expect(runSetup(home, ["--no-install"], { EARPIECE_INSTALL_MODE: "copy", PATH: `${process.env.PATH}` }).status).toBe(0);
     expect(backups()).toBe(before);
@@ -137,7 +140,7 @@ test("copies the default agent-bridge config to the new path", () => {
   }
 }, 30_000);
 
-test("--yes installs missing tools with Homebrew and adds the starter command", () => {
+test.skipIf(process.platform !== "darwin")("--yes installs missing tools with Homebrew and adds the starter command", () => {
   const { home, bin } = sandbox();
   try {
     const log = join(home, "brew.log");
@@ -153,6 +156,36 @@ test("--yes installs missing tools with Homebrew and adds the starter command", 
 
     const declined = runSetup(home, ["--no-install"]);
     expect(declined.stdout).toContain("Install with: brew install tmux");
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}, 30_000);
+
+test("finds Claude Desktop's config under Application Support on macOS and XDG config elsewhere", async () => {
+  const { desktopConfigPath } = await import(join(root, "dist", "setup.js"));
+  const home = process.env.HOME!;
+  const xdg = process.env.XDG_CONFIG_HOME;
+  try {
+    delete process.env.XDG_CONFIG_HOME;
+    expect(desktopConfigPath("darwin")).toBe(join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json"));
+    expect(desktopConfigPath("linux")).toBe(join(home, ".config", "Claude", "claude_desktop_config.json"));
+    process.env.XDG_CONFIG_HOME = "/xdg";
+    expect(desktopConfigPath("linux")).toBe("/xdg/Claude/claude_desktop_config.json");
+  } finally {
+    if (xdg === undefined) delete process.env.XDG_CONFIG_HOME;
+    else process.env.XDG_CONFIG_HOME = xdg;
+  }
+});
+
+test.skipIf(process.platform === "darwin")("off macOS, reports missing tools without offering Homebrew", () => {
+  const { home } = sandbox();
+  try {
+    const result = runSetup(home, ["--yes"]);
+    expect(result.status).toBe(0);
+    expect(result.stdout).not.toContain("Claude Desktop  ");
+    expect(result.stdout).toContain("Install it with your package manager.");
+    expect(result.stdout).not.toContain("brew");
+    expect(existsSync(desktopConfig(home))).toBe(true);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

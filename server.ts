@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // earpiece: a local MCP (stdio) server that lets a voice assistant
-// drive apps on this Mac through their own CLIs instead of
+// drive apps on this computer through their own CLIs instead of
 // screenshots and clicks.
 //
 // Each app is an adapter in ./adapters/*.ts. An adapter lists "actions";
@@ -57,7 +57,7 @@ async function resolveBin(name: string, envVar?: string): Promise<string> {
     }
   }
   if (!/^[a-zA-Z0-9_.+][a-zA-Z0-9_.+-]*$/.test(configured)) return configured;
-  const shell = process.env.SHELL || "/bin/zsh";
+  const shell = process.env.SHELL || (process.platform === "darwin" ? "/bin/zsh" : "/bin/sh");
   return new Promise((resolve) => {
     execFile(shell, ["-lic", `command -v -- ${configured}`], { timeout: 10000 }, (err, out) => {
       const line = out.trim().split("\n").at(-1);
@@ -199,7 +199,7 @@ function loadCommands() {
 }
 
 const builtInInstructions =
-  "Drive coding agents and other apps on this Mac through their CLIs. Prefer these tools over computer use. " +
+  "Drive coding agents and other apps on this computer through their CLIs. Prefer these tools over computer use. " +
   "Use tasks to list voice-started work and check_in for a specific project or task. Tools tagged [needs user approval] require a spoken/typed yes first. " +
   "When a user names an agent for an Orca task, pass its ID as agent in orca_start_task and keep the task prompt unchanged. " +
   "Omit agent when the user leaves the choice to Earpiece. " +

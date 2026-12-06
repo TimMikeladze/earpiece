@@ -1,7 +1,7 @@
 {
   "name": "earpiece",
   "version": "0.1.0",
-  "description": "Voice control for your Mac. A local MCP server your voice assistant calls to run coding agents, CLI tools and your own voice workflows.",
+  "description": "Voice control for your computer. A local MCP server your voice assistant calls to run coding agents, CLI tools and your own voice workflows.",
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -14,7 +14,8 @@
     "codex",
     "orca",
     "tmux",
-    "macos"
+    "macos",
+    "linux"
   ],
   "homepage": "https://github.com/TimMikeladze/earpiece#readme",
   "bugs": {

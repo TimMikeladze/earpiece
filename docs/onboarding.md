@@ -1,6 +1,6 @@
 # Onboarding
 
-One command sets up Earpiece, asks before installing anything, and leaves Claude Desktop ready to use.
+One command sets up Earpiece on macOS or Linux, asks before installing anything, and leaves Claude Desktop ready to use.
 
 ```bash
 npx earpiece                       # the npm release
@@ -21,14 +21,14 @@ npx github:TimMikeladze/earpiece   # the latest main
 
 ## Wizard steps
 
-1. Preflight, no writes: macOS only; parse the Desktop registration and `config.yaml`.
-2. Tools: Claude Desktop (`brew install --cask claude`), tmux (`brew install tmux`), Claude Code (`brew install --cask claude-code`), Codex (`brew install --cask codex`), Orca (no installer; Homebrew's `orca` cask is an unrelated plotly tool). One yes per install, showing the command. Without Homebrew, print its install line instead of running it.
+1. Preflight, no writes: macOS or Linux (Windows exits with a pointer to manual registration); parse the Desktop registration and `config.yaml`. The registration lives in `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and `$XDG_CONFIG_HOME/Claude/claude_desktop_config.json` (default `~/.config/Claude`) on Linux.
+2. Tools: Claude Desktop (`brew install --cask claude`, macOS only), tmux (`brew install tmux`), Claude Code (`brew install --cask claude-code`), Codex (`brew install --cask codex`), Orca (no installer; Homebrew's `orca` cask is an unrelated plotly tool). One yes per install, showing the command. Without Homebrew, print its install line instead of running it. On Linux setup only reports what's missing, since the casks are macOS-only; install with your package manager.
 3. Copy the app if needed.
 4. Config: migrate env settings, write or update the schema line, ask for a default agent if unset, offer a starter `standup` command if there are no commands.
 5. Register with Desktop after a timestamped backup.
 6. Link `~/.claude/skills/earpiece` when `~/.claude` exists. Ask before replacing anything already there. Remove `agentic-voice-relay`, `agent-bridge` and `agent-bridge-config` links from earlier versions.
 7. Check: start the registered server and count tools; list Orca projects when Orca is configured.
-8. Offer to restart Claude Desktop if it's running. Never without an interactive yes.
+8. Offer to restart Claude Desktop if it's running, on macOS only. Never without an interactive yes.
 
 ## Migrating from agentic-voice-relay or agent-bridge
 

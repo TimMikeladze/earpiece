@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const W = 1216;
+const W = 1430;
 const H = 680;
 
 const palettes = {
@@ -13,13 +13,13 @@ const palettes = {
     bg: "#ffffff", panel: "#f6f8fa", box: "#ffffff", border: "#d0d7de", mac: "#f6f8fa",
     text: "#1f2328", muted: "#59636e", chip: "#eff2f5",
     request: "#0969da", result: "#1a7f37", gate: "#9a6700", gateBg: "#fff8c5",
-    phone: "#1f2328", screen: "#ffffff", bubble: "#ddf4ff",
+    phone: "#1f2328", screen: "#ffffff", bubble: "#ddf4ff", replyBubble: "#dafbe1", person: "#59636e",
   },
   dark: {
     bg: "#0d1117", panel: "#151b23", box: "#0d1117", border: "#3d444d", mac: "#151b23",
     text: "#f0f6fc", muted: "#9198a1", chip: "#212830",
     request: "#4493f8", result: "#3fb950", gate: "#d29922", gateBg: "#2e2410",
-    phone: "#9198a1", screen: "#0d1117", bubble: "#0c2d6b",
+    phone: "#9198a1", screen: "#0d1117", bubble: "#0c2d6b", replyBubble: "#0f3a1f", person: "#9198a1",
   },
 };
 
@@ -63,7 +63,7 @@ function arrow(x1, x2, y, kind, label, below = false) {
   const line = '<line x1="' + x1 + '" y1="' + y + '" x2="' + (x2 - dir * 8) + '" y2="' + y + '" class="' + kind + 'Line"/>';
   const ly = below ? y + 20 : y - 9;
   const pw = Math.round(label.length * 11.5 * 0.6 + 8);
-  // The plate hides the dashed Mac border where a label crosses it.
+  // The plate hides the dashed computer border where a label crosses it.
   const inMac = (x1 + x2) / 2 > MAC.x + 20;
   const plate = '<rect x="' + ((x1 + x2) / 2 - pw / 2) + '" y="' + (ly - 12) + '" width="' + pw + '" height="16" class="' + (inMac ? "plateMac" : "plate") + '"/>';
   return line + head + plate + text((x1 + x2) / 2, ly, label, { size: 11.5, cls: kind + "Text", anchor: "middle", mono: true });
@@ -77,12 +77,37 @@ function vArrow(x, y1, y2, kind) {
 
 // Column geometry. Boxes share a top and bottom so the arrows line up.
 const TOP = 160, BOTTOM = 440, REQ = 270, RES = 330;
-const A = { x: 28, w: 132 };    // you
-const B = { x: 232, w: 136 };   // voice assistant
-const C = { x: 446, w: 156 };   // MCP host
-const D = { x: 680, w: 266 };   // Earpiece
-const E = { x: 1016, w: 164 };  // runtimes
-const MAC = { x: 414, y: 108, w: 786, h: 548 };
+const HU = { x: 28, w: 150 };   // you, the person speaking
+const A = { x: 242, w: 132 };   // phone or computer running the assistant app
+const B = { x: 446, w: 136 };   // voice assistant
+const C = { x: 660, w: 156 };   // MCP host
+const D = { x: 894, w: 266 };   // Earpiece
+const E = { x: 1230, w: 164 };  // runtimes
+const MAC = { x: 628, y: 108, w: 786, h: 548 };
+
+// A speech bubble with a tail pointing at the person's head: down from above, up from below.
+function speech(y, cls, quote, tailUp) {
+  const x = HU.x, w = HU.w, h = 54, cx = x + w / 2;
+  const tail = tailUp
+    ? '<path d="M' + (cx - 8) + " " + y + " l8 -10 l8 10 z\" class=\"" + cls + '"/>'
+    : '<path d="M' + (cx - 8) + " " + (y + h) + " l8 10 l8 -10 z\" class=\"" + cls + '"/>';
+  return rect(x, y, w, h, cls, 12) + tail + lines(cx, y + 22, quote, { size: 13, anchor: "middle", step: 17 });
+}
+
+function person() {
+  const cx = HU.x + HU.w / 2, hy = 262;
+  // Sound arcs leave the mouth side of the head toward the phone.
+  let waves = "";
+  [12, 20, 28].forEach((r, i) => {
+    const x0 = cx + 22 + i * 7;
+    waves += '<path d="M' + x0 + " " + (hy - r / 2) + " q" + (r / 3) + " " + (r / 2) + " 0 " + r + '" class="wave"/>';
+  });
+  return speech(TOP + 8, "bubble", ["\u201cPut three agents", "on the login bug.\u201d"], false) +
+    '<circle cx="' + cx + '" cy="' + hy + '" r="20" class="person"/>' +
+    '<path d="M' + (cx - 38) + " 330 q0 -44 38 -44 q38 0 38 44 z\" class=\"person\"/>" +
+    waves +
+    speech(352, "replyBubble", ["\u201cThree agents are", "racing on it.\u201d"], true);
+}
 
 function phone() {
   const x = A.x + 6, y = TOP, w = 120, h = BOTTOM - TOP;
@@ -98,7 +123,7 @@ function phone() {
     text(cx, y + 48, "Assistant", { size: 14, weight: 600, anchor: "middle" }) +
     text(cx, y + 66, "voice mode", { size: 12, cls: "m", anchor: "middle" }) +
     rect(x + 14, y + 86, w - 28, 54, "bubble", 10) +
-    lines(cx, y + 108, ["Check in on", "the audit."], { size: 12.5, anchor: "middle", step: 17 }) +
+    lines(cx, y + 108, ["Using", "earpiece"], { size: 12.5, anchor: "middle", step: 17 }) +
     bars +
     text(cx, y + 250, "listening", { size: 12, cls: "m", anchor: "middle" });
 }
@@ -126,7 +151,9 @@ function render(p) {
     ".chip{fill:" + p.chip + ";stroke:" + p.border + ";stroke-width:1}" +
     ".gate{fill:" + p.gateBg + ";stroke:" + p.gate + ";stroke-width:1}.gateText{fill:" + p.gate + "}" +
     ".phone{fill:" + p.phone + "}.screen{fill:" + p.screen + "}.notch{fill:" + p.phone + "}" +
-    ".bubble{fill:" + p.bubble + "}.plate{fill:" + p.bg + "}.plateMac{fill:" + p.mac + "}" +
+    ".bubble{fill:" + p.bubble + "}.replyBubble{fill:" + p.replyBubble + "}.person{fill:" + p.person + "}" +
+    ".wave{fill:none;stroke:" + p.request + ";stroke-width:2.5;stroke-linecap:round}" +
+    ".plate{fill:" + p.bg + "}.plateMac{fill:" + p.mac + "}" +
     ".requestLine{stroke:" + p.request + ";stroke-width:2.5}.requestFill{fill:" + p.request + "}.requestText{fill:" + p.request + "}" +
     ".resultLine{stroke:" + p.result + ";stroke-width:2.5}.resultFill{fill:" + p.result + "}.resultText{fill:" + p.result + "}" +
     ".fsLine{stroke:" + p.muted + ";stroke-width:1.5;stroke-dasharray:4 4}.fsFill{fill:" + p.muted + "}" +
@@ -135,16 +162,19 @@ function render(p) {
   const parts = [];
   parts.push(rect(0, 0, W, H, "bg", 0, ' fill="' + p.bg + '"'));
   parts.push(text(28, 50, "earpiece", { size: 26, weight: 700 }));
-  parts.push(text(28, 78, "How a spoken request reaches an app on your Mac, and how the answer gets back to you.", { size: 15, cls: "m" }));
+  parts.push(text(28, 78, "How a spoken request reaches an app on your computer, and how the answer gets back to you.", { size: 15, cls: "m" }));
 
-  // Your Mac
+  // Your computer: macOS, Linux, anything that runs Node.js and an MCP host
   parts.push(rect(MAC.x, MAC.y, MAC.w, MAC.h, "mac", 16));
-  parts.push(text(MAC.x + 18, MAC.y + 30, "Your Mac", { size: 14, weight: 600, cls: "m" }));
+  parts.push(text(MAC.x + 18, MAC.y + 30, "Your computer", { size: 14, weight: 600, cls: "m" }));
 
-  // You
+  // You, then the device you talk into
+  parts.push(person());
+  parts.push(text(HU.x + HU.w / 2, BOTTOM + 30, "You", { size: 17, weight: 600, anchor: "middle" }));
+  parts.push(text(HU.x + HU.w / 2, BOTTOM + 50, "talk and listen", { size: 12.5, cls: "m", anchor: "middle" }));
   parts.push(phone());
-  parts.push(text(A.x + 66, BOTTOM + 30, "You", { size: 17, weight: 600, anchor: "middle" }));
-  parts.push(text(A.x + 66, BOTTOM + 50, "on your phone or Mac", { size: 12.5, cls: "m", anchor: "middle" }));
+  parts.push(text(A.x + 66, BOTTOM + 30, "Phone or computer", { size: 17, weight: 600, anchor: "middle" }));
+  parts.push(text(A.x + 66, BOTTOM + 50, "assistant app", { size: 12.5, cls: "m", anchor: "middle" }));
 
   // Voice assistant
   parts.push(box(B, "Assistant", "e.g. Claude", lines(B.x + 16, TOP + 84, [
@@ -179,9 +209,11 @@ function render(p) {
 
   // Request and result arrows between columns
   const gap = (l, r) => [l.x + l.w + (l === A ? -6 : 0), r.x];
+  parts.push(arrow(HU.x + HU.w, A.x + 6, REQ, "request", "you say"));
+  parts.push(arrow(A.x + 6, HU.x + HU.w, RES, "result", "you hear", true));
   const [a1, a2] = gap(A, B), [b1, b2] = gap(B, C), [c1, c2] = gap(C, D), [d1, d2] = gap(D, E);
-  parts.push(arrow(a1, a2, REQ, "request", "voice"));
-  parts.push(arrow(a2, a1, RES, "result", "reply", true));
+  parts.push(arrow(a1, a2, REQ, "request", "audio"));
+  parts.push(arrow(a2, a1, RES, "result", "speech", true));
   parts.push(arrow(b1, b2, REQ, "request", "tool call"));
   parts.push(arrow(b2, b1, RES, "result", "result", true));
   parts.push(arrow(c1, c2, REQ, "request", "tools/call"));
@@ -217,8 +249,8 @@ function render(p) {
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H +
     '" role="img" aria-labelledby="title desc">' +
     '<title id="title">earpiece data flow</title>' +
-    '<desc id="desc">You talk to a voice assistant on your phone or Mac. It calls a tool, an MCP host on your Mac such as Claude Desktop passes it to Earpiece over MCP stdio, ' +
-    "and Earpiece runs its adapters: Orca, tmux, Claude Code, Codex or one you add. Output returns the same way and the assistant speaks it.</desc>" +
+    '<desc id="desc">You speak to a voice assistant app on your phone or computer. It calls a tool, an MCP host on your computer such as Claude Desktop passes it to Earpiece over MCP stdio, ' +
+    "and Earpiece runs its adapters: Orca, tmux, Claude Code, Codex or one you add. Output returns the same way and the assistant says it back to you.</desc>" +
     style + parts.join("") + "</svg>\n";
 }
 

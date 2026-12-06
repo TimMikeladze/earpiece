@@ -7,10 +7,14 @@ import { pathToFileURL } from "node:url";
 import { parse } from "yaml";
 import { executableFixture, root, server } from "./bridge-client.js";
 
+const desktopDir = (home: string) => process.platform === "darwin"
+  ? join(home, "Library", "Application Support", "Claude")
+  : join(home, ".config", "Claude");
+
 test("migrates bridge settings to YAML and preserves the rest of Claude's registration", () => {
   const home = mkdtempSync(join(tmpdir(), "ab-install-"));
   try {
-    const directory = join(home, "Library", "Application Support", "Claude");
+    const directory = desktopDir(home);
     mkdirSync(directory, { recursive: true });
     const config = join(directory, "claude_desktop_config.json");
     const otherServer = { command: "/usr/bin/true", args: [] };
@@ -24,7 +28,7 @@ test("migrates bridge settings to YAML and preserves the rest of Claude's regist
     writeFileSync(config, previous);
     const orca = executableFixture("fake-orca", home);
     const env = {
-      ...process.env, HOME: home, EARPIECE_HOME: undefined, ORCA_BIN: orca,
+      ...process.env, HOME: home, XDG_CONFIG_HOME: undefined, EARPIECE_HOME: undefined, ORCA_BIN: orca,
       EARPIECE_CONFIG: undefined, EARPIECE_DEFAULT_AGENT: undefined,
       EARPIECE_PROJECTS_ROOT: undefined, CLAUDE_BIN: undefined,
     };
@@ -77,13 +81,13 @@ test("migrates bridge settings to YAML and preserves the rest of Claude's regist
 test("rejects a malformed desktop registration before writing files", () => {
   const home = mkdtempSync(join(tmpdir(), "ab-install-invalid-"));
   try {
-    const directory = join(home, "Library", "Application Support", "Claude");
+    const directory = desktopDir(home);
     mkdirSync(directory, { recursive: true });
     const config = join(directory, "claude_desktop_config.json");
     const original = '{"mcpServers":[]}';
     writeFileSync(config, original);
     const result = spawnSync("node", [join(root, "dist", "cli.js"), "setup"], {
-      env: { ...process.env, HOME: home, EARPIECE_HOME: undefined, EARPIECE_CONFIG: undefined },
+      env: { ...process.env, HOME: home, XDG_CONFIG_HOME: undefined, EARPIECE_HOME: undefined, EARPIECE_CONFIG: undefined },
       encoding: "utf8",
       timeout: 4_000,
     });
@@ -91,7 +95,7 @@ test("rejects a malformed desktop registration before writing files", () => {
     expect(result.stderr).toContain("mcpServers");
     expect(readFileSync(config, "utf8")).toBe(original);
     expect(readdirSync(directory)).toEqual(["claude_desktop_config.json"]);
-    expect(readdirSync(home)).toEqual(["Library"]);
+    expect(readdirSync(home)).toEqual([process.platform === "darwin" ? "Library" : ".config"]);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

@@ -49,8 +49,10 @@ export function tmuxAtSocket(exec: Exec, socket?: string): Exec {
 }
 
 export async function tmuxSessions(exec: Exec, tool?: string, strict = false): Promise<(TmuxSession & { pane: string })[]> {
+  // tmux 3.3 and older print a tab in -F output as "_", so use "|" and split from the right:
+  // only the session name can contain it.
   const r = await exec("tmux", [
-    "list-sessions", "-F", `#{session_name}\t#{pane_dead}\t${TMUX_IDENTITY}\t#{pane_id}`,
+    "list-sessions", "-F", `#{session_name}|#{pane_dead}|${TMUX_IDENTITY}|#{pane_id}`,
   ]);
   if (!r.ok) {
     if (strict && !/no server running|error connecting to .*\(No such file or directory\)/i.test(r.stderr)) {
@@ -61,8 +63,10 @@ export async function tmuxSessions(exec: Exec, tool?: string, strict = false): P
   const sessions: (TmuxSession & { pane: string })[] = [];
   const prefix = PREFIX + (tool ? tool + "-" : "");
   for (const line of r.stdout.trimEnd().split("\n").filter(Boolean)) {
-    const [name, dead, created, pane, ...extra] = line.split("\t");
-    if (!name || !/^[01]$/.test(dead) || !/^\d+:\d+:\$\d+$/.test(created) || !/^%\d+$/.test(pane) || extra.length) {
+    const fields = line.split("|");
+    const [dead, created, pane] = fields.splice(-3);
+    const name = fields.join("|");
+    if (!name || !/^[01]$/.test(dead ?? "") || !/^\d+:\d+:\$\d+$/.test(created ?? "") || !/^%\d+$/.test(pane ?? "")) {
       if (strict) throw new Error("tmux returned an incomplete session inventory.");
       continue;
     }
@@ -135,16 +139,19 @@ export async function startInTmux(exec: Exec, { tool, name, dir, command }: Tmux
   // tmux sends a single argument through the user's shell. Use a fixed exec wrapper for that case.
   const argv = command.length === 1 ? ["/bin/sh", "-c", 'exec "$1"', "earpiece", command[0]] : command;
   const r = await exec("tmux", [
-    "new-session", "-d", "-P", "-F", `${TMUX_IDENTITY}\n#{socket_path}`,
+    "new-session", "-d", "-P", "-F", `${TMUX_IDENTITY}|#{socket_path}`,
     "-s", session, "-x", "200", "-y", "50", "-c", literalTmuxArg(dir), "--", ...argv.map(literalTmuxArg),
   ]);
   if (!r.ok) throw new Error(`tmux failed: ${r.stderr || r.stdout}`);
   await exec("tmux", ["set-option", "-t", `=${session}`, "remain-on-exit", "on"]);
-  const [created, ...socketLines] = r.stdout.replace(/\n$/, "").split("\n");
+  // The identity has no "|", so the socket path is everything after the first one.
+  const printed = r.stdout.replace(/\n$/, "");
+  const split = printed.indexOf("|");
+  const created = split < 0 ? printed : printed.slice(0, split);
   return {
     session,
     created: created || undefined,
-    socket: socketLines.join("\n") || undefined,
+    socket: split < 0 ? undefined : printed.slice(split + 1) || undefined,
     text: `Started ${session} in ${dir}. Attach with: tmux attach -t ${session}`,
   };
 }

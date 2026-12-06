@@ -67,7 +67,15 @@ const serverName = "earpiece";
 const legacyNames = ["agentic-voice-relay", "agent-bridge"];
 const legacyConfigVariables = ["AGENTIC_VOICE_RELAY_CONFIG", "AGENT_BRIDGE_CONFIG"];
 
-export const desktopConfigPath = () => join(homedir(), "Library", "Application Support", "Claude", "claude_desktop_config.json");
+// Claude Desktop's config folder: Application Support on macOS, XDG config elsewhere (Linux builds use ~/.config/Claude).
+export function desktopConfigPath(platform: NodeJS.Platform = process.platform) {
+  const directory = platform === "darwin"
+    ? join(homedir(), "Library", "Application Support")
+    : process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
+  return join(directory, "Claude", "claude_desktop_config.json");
+}
+
+const isMac = () => process.platform === "darwin";
 
 function readDesktopConfig(path: string) {
   const original = existsSync(path) ? readFileSync(path, "utf8") : "{}\n";
@@ -97,7 +105,8 @@ const findApp = (name: string) => appPaths(name).find((path) => existsSync(path)
 
 function tools(): Tool[] {
   return [
-    { label: "Claude Desktop", find: () => findApp("Claude.app"), brew: ["install", "--cask", "claude"], recommended: true },
+    // Claude Desktop has no official Linux build to look for; setup still writes its registration.
+    ...(isMac() ? [{ label: "Claude Desktop", find: () => findApp("Claude.app"), brew: ["install", "--cask", "claude"], recommended: true }] : []),
     { label: "tmux", find: () => findExecutable("tmux"), brew: ["install", "tmux"], recommended: true,
       hint: "needed for the Claude Code, Codex and terminal adapters" },
     { label: "Orca", find: () => findExecutable("orca") ?? ["/usr/local/bin/orca", "/opt/homebrew/bin/orca"].find((path) => existsSync(path)), recommended: false,
@@ -120,6 +129,10 @@ async function checkTools(prompt: Prompter, allowInstall: boolean) {
     }
     missing(tool.label, tool.hint ?? "");
     if (!tool.brew) continue;
+    if (!isMac()) {
+      console.log(dim("           Install it with your package manager."));
+      continue;
+    }
     const command = ["brew", ...tool.brew].join(" ");
     if (!brew) {
       console.log(dim(`           Install Homebrew from https://brew.sh, then run: ${command}`));
@@ -339,7 +352,7 @@ function claudeRunning() {
 }
 
 async function restartClaude(prompt: Prompter) {
-  if (!prompt.options.interactive || !claudeRunning()) return false;
+  if (!isMac() || !prompt.options.interactive || !claudeRunning()) return false;
   if (!await prompt.confirm("Restart Claude Desktop now to load Earpiece?", { initial: true })) return false;
   spawnSync("osascript", ["-e", 'quit app "Claude"']);
   for (let i = 0; i < 40 && claudeRunning(); i++) await new Promise((r) => setTimeout(r, 250));
@@ -353,7 +366,9 @@ export interface SetupOptions extends PromptOptions {
 }
 
 export async function setup(options: SetupOptions) {
-  if (process.platform !== "darwin") throw new Error("Earpiece setup supports macOS only.");
+  if (process.platform === "win32") {
+    throw new Error("Earpiece setup runs on macOS and Linux. On Windows, register dist/server.js with your MCP host by hand (see the README).");
+  }
   const prompt = new Prompter(options);
   try {
     console.log(bold("Earpiece setup"));

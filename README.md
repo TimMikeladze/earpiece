@@ -2,10 +2,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-dark.svg">
-  <img src="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-light.svg" width="100%" alt="You talk to a voice assistant on your phone or Mac. The assistant calls an Earpiece tool. An MCP host on your Mac, Claude Desktop by default, passes the call to Earpiece over MCP stdio. Earpiece runs its adapters: Orca, tmux, Claude Code, Codex or one you add. Output comes back the same way and the assistant reads it to you.">
+  <img src="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-light.svg" width="100%" alt="You speak to a voice assistant app on your phone or computer and hear its spoken reply. The assistant calls an Earpiece tool. An MCP host on your computer, Claude Desktop by default, passes the call to Earpiece over MCP stdio. Earpiece runs its adapters: Orca, tmux, Claude Code, Codex or one you add. Output comes back the same way and the assistant reads it to you.">
 </picture>
 
-Control your Mac by talking to a voice assistant. Earpiece is a local MCP server for macOS. The assistant calls its tools to start coding agents, send them follow-ups, run command-line tools and read back what happened.
+Control your computer by talking to a voice assistant. Earpiece is a local MCP server. The assistant calls its tools to start coding agents, send them follow-ups, run command-line tools and read back what happened.
 
 It ships adapters for Orca, Claude Code, Codex and any CLI in tmux. They're examples as much as features. An adapter for another app is one file that maps actions to that app's CLI, and a voice command turns a phrase into a multi-step workflow. Your coding agent can write both, so the set of things you can do by voice grows as you use it.
 
@@ -22,7 +22,7 @@ The assistant keeps its other tools during the call. If it can already reach Sla
 
 ## Getting started
 
-You need macOS, Node.js 18 or newer, and Claude Desktop or another MCP host that runs local servers. The built-in adapters use Orca or tmux.
+You need Node.js 18 or newer and Claude Desktop or another MCP host that runs local servers. The built-in adapters use Orca or tmux. The installer runs on macOS and Linux. On Windows, register the server with your MCP host by hand, as in [Which assistants work](#which-assistants-work). I haven't tested Windows.
 
 1. Run the installer:
 
@@ -30,10 +30,10 @@ You need macOS, Node.js 18 or newer, and Claude Desktop or another MCP host that
    npx earpiece
    ```
 
-   It asks before installing anything missing with Homebrew, writes `~/.earpiece/config.yaml`, registers Earpiece with Claude Desktop (after backing up its config), checks that Earpiece starts, and offers to restart Claude Desktop.
+   On macOS it asks before installing anything missing with Homebrew. On Linux it lists what's missing for your package manager. Then it writes `~/.earpiece/config.yaml`, registers Earpiece with Claude Desktop (after backing up its config), checks that Earpiece starts, and on macOS offers to restart Claude Desktop.
 
 2. Quit and reopen Claude Desktop if setup didn't restart it. It has to stay open for Earpiece to answer.
-3. Start a voice conversation with Claude, on the Mac or on your phone, and say "What's running?". On a first run nothing is running yet.
+3. Start a voice conversation with Claude, on the computer or on your phone, and say "What's running?". On a first run nothing is running yet.
 4. Start a task in one of your projects: "Find why checkout returns 500 in my-app. Don't change code yet." Then ask "Check in on my-app" to hear what the agent is doing.
 5. Add your own phrases. Copy a recipe such as "brief me" from [config.example.yaml](config.example.yaml) into `~/.earpiece/config.yaml`, run `npx earpiece check`, and restart Claude Desktop.
 
@@ -56,12 +56,12 @@ Then ask it to "set up Earpiece". The same skill adds voice commands and edits y
 
 ## Which assistants work
 
-Earpiece speaks MCP over stdio, so the assistant's app has to run local MCP servers. Setup registers Earpiece with Claude Desktop. Claude's voice mode reaches it on the Mac, and on your phone while Claude Desktop is open on the Mac.
+Earpiece speaks MCP over stdio, so the assistant's app has to run local MCP servers. Setup registers Earpiece with Claude Desktop. Claude's voice mode reaches it on that computer, and on your phone while Claude Desktop is open there. Setup writes the registration to `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and `~/.config/Claude/claude_desktop_config.json` on Linux.
 
-Any other MCP host that starts a local command can run it too. Point the host at the installed server:
+Any other MCP host that starts a local command can run it too. Point the host at the installed server, using the absolute path to your home folder:
 
 ```json
-{ "command": "node", "args": ["/Users/<you>/.earpiece/app/dist/server.js"] }
+{ "command": "node", "args": ["/home/<you>/.earpiece/app/dist/server.js"] }
 ```
 
 ChatGPT only connects to remote MCP servers over SSE or streamable HTTP ([OpenAI developer mode](https://developers.openai.com/api/docs/guides/developer-mode)). Earpiece doesn't serve HTTP yet, so ChatGPT can't reach it.
