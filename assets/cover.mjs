@@ -3,9 +3,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const asset = name => readFileSync(new URL(`marks/${name}`, import.meta.url), "utf8").trim();
 const licenses = ["orca", "lobe-icons"].map(name => asset(`LICENSE-${name}.txt`)).join("\n\n");
-const marks = ["openai", "claude-color", "codex-color", "orca", "mcp", "slack-icon", "google-gmail", "google-calendar"];
+const marks = ["openai", "claude-color", "claudecode-color", "codex-color", "orca", "mcp", "slack-icon", "google-gmail", "google-calendar"];
 const symbols = marks.map(name => {
-  const svg = asset(name + ".svg");
+  let svg = asset(name + ".svg");
+  if (name === "orca") svg = svg.replace("fill:#ffffff", "fill:currentColor");
+  // Omit the white app tile behind the Codex glyph.
+  if (name === "codex-color") svg = svg.replace(/<path [^>]*fill="#fff"><\/path>/, "");
   const viewBox = svg.match(/viewBox="([^"]+)"/)[1];
   const paths = svg.match(/<svg\s[^>]*>([\s\S]+)<\/svg>/)[1].replace(/<title>.*?<\/title>/, "");
   return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
@@ -38,9 +41,9 @@ function render(ink, paper, muted, line) {
 
   // Spoken requests go to the assistant. Only the local branch uses Earpiece.
   const requests = [
-    ["“Catch me up before", "my next meeting.”", [8, 18, 35, 22, 12, 29, 16, 7]],
-    ["“What’s blocking the", "launch? Get it fixed.”", [9, 26, 18, 10, 36, 23, 16, 8]],
-    ["“Read me the error", "on my screen.”", [7, 16, 29, 17, 37, 12, 23, 9]],
+    ["“What do I need for", "my 2 o’clock?”", [8, 18, 35, 22, 12, 29, 16, 7]],
+    ["“Ask Codex why", "the build failed.”", [9, 26, 18, 10, 36, 23, 16, 8]],
+    ["“What’s that dialog", "asking me to do?”", [7, 16, 29, 17, 37, 12, 23, 9]],
   ];
   requests.forEach(([first, second, wave], i) => {
     const y = 76 + 155 * i;
@@ -62,14 +65,16 @@ function render(ink, paper, muted, line) {
   text(500, 314, "Earpiece", 27, 680, ink);
   text(500, 345, "Local MCP server", 21, 400, muted);
 
-  stroke("M567 231H652M575 224l-8 7 8 7", line, 2.3);
-  arrow(652, 231);
-  logo("claude-color", 701, 231, 72);
-  logo("openai", 790, 231, 68);
+  stroke("M567 231H661M575 224l-8 7 8 7", line, 2.3);
+  arrow(661, 231);
+  draw('<g clip-path="url(#behind-openai)">');
+  logo("claude-color", 715, 231, 80);
+  draw("</g>");
+  logo("openai", 775, 231, 76);
   text(745, 314, "Claude · ChatGPT", 26, 650, ink);
   text(745, 345, "ChatGPT needs remote MCP", 19, 400, muted);
 
-  stroke("M701 174V111Q701 54 758 54H916", line, 2.3);
+  stroke("M715 174V111Q715 54 772 54H916", line, 2.3);
   stroke("M500 366Q500 408 542 408H916M819 408Q879 408 879 348V207Q879 172 914 172H916M879 290H916", line, 2.3);
   const groups = [
     ["Connected apps", "Slack, Gmail, Calendar"],
@@ -87,10 +92,9 @@ function render(ink, paper, muted, line) {
   logo("slack-icon", 954, 54, 37);
   logo("google-gmail", 1008, 54, 40);
   logo("google-calendar", 1062, 54, 37);
-  tile(954, 172, 40, 11, "#0874de");
-  logo("orca", 954, 172, 32);
-  logo("claude-color", 1008, 172, 40);
-  logo("codex-color", 1062, 172, 44);
+  logo("orca", 954, 172, 44);
+  logo("claudecode-color", 1008, 171, 43);
+  logo("codex-color", 1062, 172, 48);
 
   // A window with a pointer represents the optional Freefall adapter.
   stroke("M969 306H954Q947 306 947 299V277Q947 270 954 270H996Q1003 270 1003 277V287M947 282H1003M954 276h1M962 276h1", ink, 3.5);
@@ -110,6 +114,9 @@ function render(ink, paper, muted, line) {
 ${licenses}
 -->
 <defs>
+<clipPath id="behind-openai">
+  <path clip-rule="evenodd" d="M670 180h150v102H670Z M733 231a42 42 0 1 0 84 0a42 42 0 1 0-84 0Z"/>
+</clipPath>
 ${symbols}
 </defs>
 ${parts.join("\n")}
