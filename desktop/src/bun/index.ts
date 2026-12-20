@@ -1,4 +1,4 @@
-import { BrowserView, BrowserWindow, Screen, Tray, Utils } from "electrobun/main";
+import { BrowserView, BrowserWindow, Tray, Utils } from "electrobun/main";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, watch } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -19,7 +19,6 @@ import * as system from "./system";
 
 const POLL_MS = 5_000;
 const TASKS_MS = 30_000;
-const POPOVER = { width: 392, height: 720 };
 const TEST_LINE_MS = 10 * 60_000;
 
 let registration: RegistrationResult = readRegistration();
@@ -168,7 +167,7 @@ let trayIconState: TrayState | null = null;
 function createTray(stateName: TrayState) {
 	const icon = icons[stateName];
 	tray = new Tray({ image: icon.path, template: icon.template, width: 18, height: 18 });
-	tray.on("tray-clicked", () => togglePopover());
+	tray.on("tray-clicked", () => openWindow("app"));
 }
 
 // Electrobun's setImage drops the template flag, which turns a template icon
@@ -195,64 +194,7 @@ function viewUrl(view: View) {
 	return `views://mainview/index.html#${view}`;
 }
 
-function popoverPosition() {
-	const bounds = tray.getBounds();
-	const display = Screen.getPrimaryDisplay();
-	// Tray bounds use a bottom-left origin; window frames use top-left.
-	const top = display.bounds.height - (bounds.y + bounds.height);
-	const x = Math.round(bounds.x + bounds.width / 2 - POPOVER.width / 2);
-	const maxX = display.bounds.x + display.bounds.width - POPOVER.width - 8;
-	return { x: Math.max(display.bounds.x + 8, Math.min(x, maxX)), y: Math.max(display.workArea.y, top + bounds.height) + 6 };
-}
-
-let popoverHiddenAt = 0;
-let popoverShownAt = 0;
-// macOS can refuse to activate a menu bar app while another app is in front, so a
-// fresh popover gets focus and loses it right away. A blur that early isn't the
-// person clicking elsewhere; clicking the tray icon again still closes it.
-const EARLY_BLUR_MS = 1500;
-
-function togglePopover() {
-	const existing = views.get("popover");
-	if (existing && existing.window.isVisible()) {
-		existing.window.hide();
-		return;
-	}
-	// A click on the tray blurs the popover first; don't reopen it on the same click.
-	if (Date.now() - popoverHiddenAt < 300) return;
-	const { x, y } = popoverPosition();
-	if (existing) {
-		existing.window.setPosition(x, y);
-		popoverShownAt = Date.now();
-		existing.window.show();
-		existing.window.activate();
-		void refresh();
-		return;
-	}
-	const rpc = makeRPC();
-	const window = new BrowserWindow({
-		title: "Earpiece",
-		url: viewUrl("popover"),
-		rpc,
-		titleBarStyle: "hidden",
-		transparent: true,
-		frame: { ...POPOVER, x, y },
-	});
-	window.setAlwaysOnTop(true);
-	window.setVisibleOnAllWorkspaces(true);
-	window.on("blur", () => {
-		if (Date.now() - popoverShownAt < EARLY_BLUR_MS) return;
-		popoverHiddenAt = Date.now();
-		window.hide();
-	});
-	window.on("close", () => views.delete("popover"));
-	views.set("popover", { window, rpc });
-	popoverShownAt = Date.now();
-	window.activate();
-}
-
-function openWindow(view: Exclude<View, "popover">, hash = "") {
-	views.get("popover")?.window.hide();
+function openWindow(view: View, hash = "") {
 	const existing = views.get(view);
 	if (existing) {
 		if (hash) existing.rpc?.send.showReport({ id: hash });
@@ -263,7 +205,7 @@ function openWindow(view: Exclude<View, "popover">, hash = "") {
 	const rpc = makeRPC();
 	const size = view === "report" ? { width: 1080, height: 760 } : { width: 1120, height: 760 };
 	const window = new BrowserWindow({
-		title: view === "report" ? "Away report" : "Earpiece settings",
+		title: view === "report" ? "Away report" : "Earpiece",
 		url: viewUrl(view) + (hash ? `/${encodeURIComponent(hash)}` : ""),
 		rpc,
 		titleBarStyle: "hiddenInset",
@@ -413,8 +355,7 @@ const handlers = {
 		return task ? openTask(task) : { ok: false, message: "That task isn't in the registry anymore." };
 	},
 	openView: async ({ view, reportId }: { view: View; reportId?: string }) => {
-		if (view === "popover") togglePopover();
-		else openWindow(view, reportId);
+		openWindow(view, reportId);
 	},
 	settings: async () => {
 		const server = serverClient();
@@ -496,7 +437,7 @@ try {
 process.on("exit", () => releaseAwake());
 
 // Test hook, only with EARPIECE_DESKTOP_DRIVE set: each line appended to that file is
-// {"tray":true} to toggle the popover, or {"view":"popover","js":"..."} to run script
+// {"tray":true} to click the tray icon, or {"view":"app","js":"..."} to run script
 // in one of the app's own windows. Used to click through the UI without the mouse.
 if (process.env.EARPIECE_DESKTOP_DRIVE) {
 	const file = process.env.EARPIECE_DESKTOP_DRIVE;
@@ -507,7 +448,7 @@ if (process.env.EARPIECE_DESKTOP_DRIVE) {
 		for (const line of lines.slice(handled)) {
 			try {
 				const step = JSON.parse(line) as { tray?: boolean; view?: View; js?: string };
-				if (step.tray) togglePopover();
+				if (step.tray) openWindow("app");
 				else if (step.view && step.js) views.get(step.view)?.window.webview.executeJavascript(step.js);
 			} catch (error) {
 				console.error("drive step failed:", error);

@@ -12,11 +12,11 @@ bun test ./test
 bun run build  # build/stable-macos-arm64/Earpiece.app and artifacts/macos-arm64-Earpiece.dmg
 ```
 
-`bun run preview:ui` serves the three views in a browser with canned data (`src/mainview/dev/mock-rpc.ts`), on port 5199 or the next free one. Open `/#settings`, `/#popover` or `/#report`. `?theme=dark` forces dark mode, `?state=on-call` or `?state=problem` changes the popover, and a prompt containing `FAIL` makes the mock save fail.
+`bun run preview:ui` serves the two windows in a browser with canned data (`src/mainview/dev/mock-rpc.ts`), on port 5199 or the next free one. Open `/#app` or `/#report`. `?theme=dark` forces dark mode, `?state=on-call` or `?state=problem` changes the Status section, and a prompt containing `FAIL` makes the mock save fail.
 
 `bun run build` waits on a lock while `bun run dev` is running, so quit the dev app first. `bundleMode` is `expanded`, so the built app is the app that runs, with no first-launch unpacking. `bun scripts/app-icon.ts` redraws `icon.iconset` from the tray drawing.
 
-Mockups of the popover, the away report and the voice command editor: https://claude.ai/artifact/R54HtmS6BrTBXahLTtuDAv (private to the owner).
+Mockups of the earlier popover, the away report and the voice command editor: https://claude.ai/artifact/R54HtmS6BrTBXahLTtuDAv (private to the owner).
 
 ## Starting from what Earpiece is
 
@@ -36,7 +36,7 @@ Three moments, in order of how much they matter.
 
 ### Before you leave: Go out
 
-The menu bar icon shows whether a call would get through. Clicking it opens a popover with one checklist and one button. Failing and warning checks come first with their fixes; passing checks collapse to one line each, and a click shows the full detail.
+The menu bar icon shows whether a call would get through. Clicking it opens the Earpiece window on its Status section: one checklist and one button. Failing and warning checks come first with their fixes; passing checks collapse to one line each, and a click shows the full detail.
 
 | Check | Source | Fix offered |
 |---|---|---|
@@ -69,7 +69,7 @@ Past reports stay in a list, one per on-call session.
 
 ### At the desk: shaping what voice can do
 
-A Settings window, rarely opened. A sidebar in the style of System Settings picks the pane; a dot marks a pane with unsaved changes, and drafts survive switching panes.
+The app window's other sections, rarely opened. A sidebar in the style of System Settings picks the section, with Status first; a dot marks a pane with unsaved changes, and drafts survive switching panes.
 
 - **Voice commands.** A list (filterable past six commands) and a form per command, grouped as Command, Listen for and Then: description, triggers, params, and either a prompt or a tool with args. The tool picker lists real tools from the app's own server with their read-only and needs-approval tags. Declared params show as insert buttons over the prompt, and a `{name}` with no matching param is flagged before Save. The YAML section shows what Save writes. Drafts are kept per command while you switch. Save (or Cmd+S) writes a temp copy next to `config.yaml`, runs `earpiece check` on it, and only then renames it over the real file. A failed check shows the error and changes nothing. Only changed fields are rewritten, so comments, folded prompts and inline lists stay as they were. Then the sidebar offers the restart.
 - **Adapters.** Each adapter with its binary path and its tools as chips coloured by tag; hover one for its description. Freefall's switch saves right away, after a confirm that repeats the screen-access warning from [freefall.md](freefall.md).
@@ -113,13 +113,13 @@ The one change to the Node server, and useful without the app. After each `tools
 
 ### App
 
-- Electrobun 2, with Bun as the main process and React, Tailwind and shadcn in the webviews. `desktop/src/bun` is the main process, `desktop/src/mainview` the three views (popover, away report, settings), `desktop/src/shared` the RPC types.
+- Electrobun 2, with Bun as the main process and React, Tailwind and shadcn in the webviews. `desktop/src/bun` is the main process, `desktop/src/mainview` the two windows (the app window with Status and settings sections, and the away report), `desktop/src/shared` the RPC types.
 - No Dock icon: a `postBuild` hook sets `LSUIElement` in the bundle's `Info.plist`, because Electrobun has no option for it.
-- The popover is a borderless window placed under the tray icon and hidden on blur. The tray icons are drawn as PNGs at startup. Electrobun's `setImage` drops the template flag, so a state change recreates the tray.
+- Clicking the tray icon opens or focuses the app window; it opens on Status. An earlier popover under the icon was dropped: macOS often refused to focus it, so it closed itself right after opening. The tray icons are drawn as PNGs at startup. Electrobun's `setImage` drops the template flag, so a state change recreates the tray.
 - System facts come from `pmset`, `ioreg`, `ps` and `route`, polled every 5 seconds. Tasks are refreshed every 30 seconds through the app's server copy.
 - App state (on-call sessions, away threshold) is in `~/.earpiece/desktop.json`.
 - Node is still required. Run setup opens Terminal with `npx earpiece`.
-- To try it without touching your real setup, start it with `EARPIECE_HOME` pointing at a scratch folder and `EARPIECE_CLAUDE_CONFIG` at a copy of `claude_desktop_config.json`. `EARPIECE_DESKTOP_DRIVE=<file>` makes the app read steps from that file (toggle the popover, run script in one of its windows), which is how the windows were clicked through without a mouse.
+- To try it without touching your real setup, start it with `EARPIECE_HOME` pointing at a scratch folder and `EARPIECE_CLAUDE_CONFIG` at a copy of `claude_desktop_config.json`. `EARPIECE_DESKTOP_DRIVE=<file>` makes the app read steps from that file (click the tray icon, run script in one of its windows), which is how the windows were clicked through without a mouse.
 
 Why Electrobun after the design said SwiftUI: everything the app needs from macOS is a command-line tool away, and a webview gets shadcn and the same TypeScript as the server. The cost is a polling loop instead of notifications, and a bundled webview runtime.
 

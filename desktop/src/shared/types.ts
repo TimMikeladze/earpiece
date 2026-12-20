@@ -138,7 +138,7 @@ export type SaveResult =
 	| { ok: true; message: string; restartNeeded: boolean }
 	| { ok: false; error: string };
 
-export type View = "popover" | "report" | "settings";
+export type View = "app" | "report";
 
 // Electrobun RPC schema. "bun" requests are handled in the main process.
 export type EarpieceRPC = {

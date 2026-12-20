@@ -1,6 +1,6 @@
 // Stand-in for ../rpc when the webview runs in a browser (`bun run preview:ui`).
 // Same exports, canned data, saves kept in memory. `?state=on-call` opens the
-// popover on call, `?state=problem` with a failing check.
+// Status pane on call, `?state=problem` with a failing check.
 import { useEffect, useState } from "react";
 import type { ActivityEntry, Check, EarpieceRPC, LiveTask, Report, SaveResult, SettingsData, Snapshot } from "../../shared/types";
 

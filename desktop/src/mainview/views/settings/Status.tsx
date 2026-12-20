@@ -1,29 +1,34 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, FileText, Loader2, Phone, Power, Radio, Settings as SettingsIcon } from "lucide-react";
+import { ChevronRight, FileText, Loader2, Phone, Power, Radio } from "lucide-react";
 import { toast } from "sonner";
-import type { Check, Snapshot } from "../../shared/types";
-import { ago, clock, duration } from "../../shared/format";
+import type { Check, Snapshot } from "../../../shared/types";
+import { ago, clock, duration } from "../../../shared/format";
 import { Button } from "@/components/ui/button";
 import { OutcomeTag, StateIcon } from "@/components/status";
 import { cn } from "@/lib/utils";
-import { api, useSnapshot } from "../rpc";
+import { api, useSnapshot } from "../../rpc";
 
 const ORDER = { fail: 0, warn: 1, ok: 2 } as const;
 
-export default function Popover() {
+// What the tray icon opens: whether a call would get through, Go out, and on call the live journal.
+export function StatusPane() {
 	const [snapshot, setSnapshot] = useSnapshot();
 	return (
-		<div className="h-screen p-1">
-			<div className="flex h-full flex-col overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg">
-				{!snapshot ? (
-					<div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
-						<Loader2 className="size-4 animate-spin" /> Checking…
-					</div>
-				) : snapshot.session ? (
-					<OnCall snapshot={snapshot} onChange={setSnapshot} />
-				) : (
-					<BeforeYouLeave snapshot={snapshot} onChange={setSnapshot} />
-				)}
+		<div className="flex h-full min-h-0 flex-col">
+			<div className="electrobun-webkit-app-region-drag h-8 shrink-0" />
+			{/* One scrolling column, so the buttons follow the checklist instead of the window's bottom edge. */}
+			<div className="min-h-0 flex-1 overflow-y-auto">
+				<div className="mx-auto flex w-full max-w-xl flex-col px-4 pb-6">
+					{!snapshot ? (
+						<div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+							<Loader2 className="size-4 animate-spin" /> Checking…
+						</div>
+					) : snapshot.session ? (
+						<OnCall snapshot={snapshot} onChange={setSnapshot} />
+					) : (
+						<BeforeYouLeave snapshot={snapshot} onChange={setSnapshot} />
+					)}
+				</div>
 			</div>
 		</div>
 	);
@@ -47,9 +52,6 @@ function Header({ title, subtitle, tone, icon }: { title: string; subtitle: stri
 				<h1 className="text-[15px] leading-tight font-semibold">{title}</h1>
 				<p className={cn("truncate text-xs", tone === "fail" ? "text-destructive" : tone === "warn" ? "text-warn" : "text-muted-foreground")}>{subtitle}</p>
 			</div>
-			<Button variant="ghost" size="icon-sm" aria-label="Settings" onClick={() => void api.openView({ view: "settings" })}>
-				<SettingsIcon />
-			</Button>
 		</div>
 	);
 }

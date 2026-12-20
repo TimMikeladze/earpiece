@@ -1,4 +1,4 @@
-// Turns probe results into the popover checklist. Pure, so it's tested directly.
+// Turns probe results into the Status checklist. Pure, so it's tested directly.
 import type { ActivityEntry, Check } from "../shared/types";
 import { ago, clock, plural } from "../shared/format";
 import type { ConfigCheck, RegistrationResult } from "./earpiece";

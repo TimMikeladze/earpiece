@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AudioLines, Blocks, FolderGit2, Loader2, RotateCw, ScrollText, SlidersHorizontal } from "lucide-react";
+import { AudioLines, Blocks, FolderGit2, Loader2, Phone, RotateCw, ScrollText, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import type { SaveResult, SettingsData } from "../../shared/types";
 import { Button } from "@/components/ui/button";
@@ -8,9 +8,11 @@ import { cn } from "@/lib/utils";
 import { api } from "../rpc";
 import { CommandsPane } from "./settings/Commands";
 import { AdaptersPane, GeneralPane, InstructionsPane, ProjectsPane } from "./settings/panes";
+import { StatusPane } from "./settings/Status";
 import appIcon from "../../../icon.iconset/icon_32x32@2x.png";
 
 const SECTIONS = [
+	{ id: "status", label: "Status", icon: Phone, tile: "bg-green-600" },
 	{ id: "general", label: "General", icon: SlidersHorizontal, tile: "bg-zinc-500" },
 	{ id: "commands", label: "Voice commands", icon: AudioLines, tile: "bg-blue-500" },
 	{ id: "adapters", label: "Adapters", icon: Blocks, tile: "bg-violet-500" },
@@ -19,16 +21,16 @@ const SECTIONS = [
 ] as const;
 type Section = (typeof SECTIONS)[number]["id"];
 
-const STORED = "earpiece.settings.section";
+type ConfigSection = Exclude<Section, "status">;
 
+// The app's one window. It opens on Status, which is what the tray icon is for.
 export default function Settings() {
 	const [data, setData] = useState<SettingsData | null>(null);
 	const [restart, setRestart] = useState(false);
-	const [section, setSection] = useState<Section>(() => (localStorage.getItem(STORED) as Section | null) ?? "commands");
+	const [section, setSection] = useState<Section>("status");
 	const [dirty, setDirty] = useState<Partial<Record<Section, boolean>>>({});
 	const reload = () => api.settings({}).then(setData);
 	useEffect(() => void reload(), []);
-	useEffect(() => localStorage.setItem(STORED, section), [section]);
 
 	function saved(result: SaveResult) {
 		if (!result.ok) return false;
@@ -38,21 +40,13 @@ export default function Settings() {
 		return true;
 	}
 
-	if (!data) {
-		return (
-			<div className="flex h-screen items-center justify-center gap-2 text-sm text-muted-foreground">
-				<Loader2 className="size-4 animate-spin" /> Loading config…
-			</div>
-		);
-	}
-
-	const counts: Partial<Record<Section, number>> = {
+	const counts: Partial<Record<Section, number>> = data ? {
 		commands: data.commands.length,
 		adapters: data.adapters.filter((adapter) => adapter.name !== "command").length,
 		projects: data.projects.length,
-	};
-	const paneProps = (id: Section) => ({
-		data,
+	} : {};
+	const paneProps = (id: ConfigSection, loaded: SettingsData) => ({
+		data: loaded,
 		active: section === id,
 		onSaved: saved,
 		onDirty: (value: boolean) => setDirty((current) => (current[id] === value ? current : { ...current, [id]: value })),
@@ -67,12 +61,12 @@ export default function Settings() {
 					<div className="flex min-w-0 flex-col">
 						<span className="text-[13px] font-semibold">Earpiece</span>
 						<span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-							<StateIcon state={data.error ? "fail" : "ok"} className="size-3" />
-							{data.error ? "Config problem" : "config.yaml loaded"}
+							{!data ? <Loader2 className="size-3 animate-spin" /> : <StateIcon state={data.error ? "fail" : "ok"} className="size-3" />}
+							{!data ? "Loading config…" : data.error ? "Config problem" : "config.yaml loaded"}
 						</span>
 					</div>
 				</div>
-				<nav aria-label="Settings" className="flex flex-col gap-0.5 px-2.5">
+				<nav aria-label="Sections" className="flex flex-col gap-0.5 px-2.5">
 					{SECTIONS.map(({ id, label, icon: Icon, tile }) => (
 						<button
 							key={id}
@@ -99,28 +93,41 @@ export default function Settings() {
 				<div className="mt-auto p-2.5">{restart && <RestartCard onDone={() => setRestart(false)} />}</div>
 			</aside>
 			<main className="flex min-w-0 flex-1 flex-col">
-				{data.error && (
+				{data?.error && section !== "status" && (
 					<div className="flex shrink-0 items-start gap-2.5 border-b bg-destructive/10 px-8 py-2.5 text-[13px] text-destructive">
 						<StateIcon state="fail" className="mt-px" />
 						<span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{data.error}</span>
 					</div>
 				)}
-				{/* Panes stay mounted so a draft survives switching sections. */}
-				<div className={cn("min-h-0 flex-1", section !== "general" && "hidden")}>
-					<GeneralPane {...paneProps("general")} />
+				<div className={cn("min-h-0 flex-1", section !== "status" && "hidden")}>
+					<StatusPane />
 				</div>
-				<div className={cn("min-h-0 flex-1", section !== "commands" && "hidden")}>
-					<CommandsPane {...paneProps("commands")} />
-				</div>
-				<div className={cn("min-h-0 flex-1", section !== "adapters" && "hidden")}>
-					<AdaptersPane {...paneProps("adapters")} />
-				</div>
-				<div className={cn("min-h-0 flex-1", section !== "projects" && "hidden")}>
-					<ProjectsPane {...paneProps("projects")} />
-				</div>
-				<div className={cn("min-h-0 flex-1", section !== "instructions" && "hidden")}>
-					<InstructionsPane {...paneProps("instructions")} />
-				</div>
+				{!data ? (
+					section !== "status" && (
+						<div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
+							<Loader2 className="size-4 animate-spin" /> Loading config…
+						</div>
+					)
+				) : (
+					<>
+						{/* Panes stay mounted so a draft survives switching sections. */}
+						<div className={cn("min-h-0 flex-1", section !== "general" && "hidden")}>
+							<GeneralPane {...paneProps("general", data)} />
+						</div>
+						<div className={cn("min-h-0 flex-1", section !== "commands" && "hidden")}>
+							<CommandsPane {...paneProps("commands", data)} />
+						</div>
+						<div className={cn("min-h-0 flex-1", section !== "adapters" && "hidden")}>
+							<AdaptersPane {...paneProps("adapters", data)} />
+						</div>
+						<div className={cn("min-h-0 flex-1", section !== "projects" && "hidden")}>
+							<ProjectsPane {...paneProps("projects", data)} />
+						</div>
+						<div className={cn("min-h-0 flex-1", section !== "instructions" && "hidden")}>
+							<InstructionsPane {...paneProps("instructions", data)} />
+						</div>
+					</>
+				)}
 			</main>
 		</div>
 	);

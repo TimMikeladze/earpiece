@@ -148,7 +148,4 @@
     @apply font-sans;
     -webkit-font-smoothing: antialiased;
     }
-  html.popover, html.popover body {
-    background: transparent;
-    }
 }
