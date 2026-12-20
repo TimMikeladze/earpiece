@@ -2,15 +2,15 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
-  <img src="./assets/cover-light.svg" width="100%" alt="Three voice requests through Earpiece. Get a changelog preview on Vercel, check whether the CLI and Mac app can ship, then publish the CLI and have Codex fix the Mac crash.">
+  <img src="./assets/cover-light.svg" width="100%" alt="Speak to Claude Desktop or another MCP host. Your assistant can use connected apps like Slack, Gmail and Calendar. Through Earpiece it can also reach coding agents, desktop apps via Freefall, and your own scripts, CLIs and MCP servers.">
 </picture>
 
-Talk to your coding agents from one voice call. Earpiece runs on your computer as a local MCP server. Your voice assistant uses it to start work, check on other projects and read the results back to you.
+**Use your voice to work across your apps and your computer.** Start a conversation on your phone or computer. Claude Desktop can use the services you’ve connected, like Slack, Gmail and Google Calendar. Earpiece runs locally and adds tools for your desktop, coding agents and scripts to that same conversation.
 
-- “Find out why checkout fails after sign-in and fix it.” Orca can start an agent in a new Git worktree. Claude Code, Codex and other CLIs can also run directly in tmux.
-- “What’s waiting on me?” The assistant checks your tasks and reads back questions from your agents.
-- “What does this dialog say?” With [Freefall enabled](#use-freefall), the assistant gets a screenshot and can read the dialog without clicking it.
-- “Brief me.” A [voice command](config.example.yaml) can combine Earpiece with tools your assistant already has, such as your calendar or Slack.
+- “Catch me up before my next meeting.” A [meeting briefing](docs/voice-commands.md#meeting-briefing) combines your calendar, email and chat with updates from local projects.
+- “Read me the error on my screen.” With [Freefall enabled](#use-freefall), your assistant can see the dialog. You can also approve a task in the app.
+- “What’s blocking the launch? Get it fixed.” Check on running agents or start work in Orca, Claude Code, Codex or another CLI.
+- “Run my morning routine.” Define a [voice command](docs/voice-commands.md) that combines tools, or [add an adapter](docs/adapter-authoring.md) for your own app.
 
 ## Getting started
 
@@ -88,23 +88,21 @@ Say “Preview scrolling down in Freefall.” After you approve the prompt and m
 
 **Screen access** can send a JPEG to your assistant or frames to Freefall’s configured model, even during a dry run. Earpiece keeps screenshots out of the task registry. See [Freefall modes, permissions and voice commands](docs/freefall.md) for manual setup and how to disable the adapter.
 
-## One call across three projects
+## One call across your apps
 
-Here’s an example with a site, a Mac app and a CLI already in Orca. The site agent has access to Vercel and the CLI agent can publish releases.
+Here’s an example with Google Calendar, Gmail and Slack connected to Claude Desktop. The computer running Earpiece has the checkout project in Orca and the optional Freefall adapter enabled.
 
-> **You** “Turn this week’s PRs into a changelog for the site. Put it on Vercel.”
+> **You** “Catch me up before my next meeting.”
 >
-> **Claude** “I started a new worktree for the site.”
+> **Claude** “You’re meeting the launch team in 20 minutes. Support emailed about failed payments. The team’s asking in Slack whether we can still launch today.”
 >
-> **You** “While that’s going, can we ship the Mac app and the CLI today?”
+> **You** “I left the failed order open on my Mac. Read me the error.”
 >
-> **Claude** “The CLI passed. The Mac app crashes on first launch if you’ve never signed in.”
+> **Claude** “It says the payment went through, but the order timed out.”
 >
-> **You** “Ship the CLI. Have Codex fix the crash.”
->
-> **Claude** “The CLI is published. Codex has a fix ready for review, and the changelog preview is live.”
->
-> **You** “Leave the Mac release out of the changelog until we’ve tested that fix.”
+> **You** “Get Codex on that in checkout. Draft a reply for the team and read it back before you send it.”
+
+Claude checks the connected services directly. Earpiece uses Freefall to read the screen and Orca to start Codex. You can use another MCP host with its own connections, too.
 
 ## From a 25-minute phone call
 
@@ -133,7 +131,7 @@ The Freefall examples require [setup](#use-freefall). The last three are recipes
 
 ## How it works
 
-The MCP host starts Earpiece over stdio. Earpiece tells the assistant which tools are available and when to use them. The assistant picks a dedicated CLI tool for coding work. For screen questions and desktop actions, it can use the optional Freefall adapter. Earpiece starts `freefall mcp` on demand and reuses the connection.
+Your assistant handles voice and its own app connections. The MCP host starts Earpiece over stdio and discovers the tools available on your computer. A [voice command](docs/voice-commands.md) can combine both sets of tools. For screen questions and approved desktop actions, Earpiece starts `freefall mcp` on demand and reuses the connection.
 
 `tasks` reads `~/.earpiece/tasks.yaml` and checks each recorded session with Orca, tmux or Freefall. `check_in` returns recent output or Freefall notes. A Freefall task that ends with a question shows up as `waiting on you`. Use `freefall_status` without an ID to include tasks started outside Earpiece in the current Freefall session.
 
