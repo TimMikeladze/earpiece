@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1400" height="574" viewBox="0 0 1400 574" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1450" height="574" viewBox="0 0 1450 574" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="title">Talk to your computer from anywhere</title>
-<desc id="desc">Talk from anywhere on your phone in a conversation connected to your computer. Keep the computer awake and online with Claude Desktop open and Earpiece connected via MCP. Claude can use connected apps, coding agents, desktop apps via Freefall and your own tools.</desc>
+<desc id="desc">Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing, fix launch blockers or start a new project in Orca that turns voice notes into invoices and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.</desc>
 <!-- Icon licenses
 MIT License
 
@@ -66,47 +66,58 @@ SOFTWARE.
 <symbol id="slack-icon" viewBox="0 0 256 256" fill="currentColor" fill-rule="evenodd"><path fill="#E01E5A" d="M53.841 161.32c0 14.832-11.987 26.82-26.819 26.82S.203 176.152.203 161.32c0-14.831 11.987-26.818 26.82-26.818H53.84zm13.41 0c0-14.831 11.987-26.818 26.819-26.818s26.819 11.987 26.819 26.819v67.047c0 14.832-11.987 26.82-26.82 26.82c-14.83 0-26.818-11.988-26.818-26.82z"/><path fill="#36C5F0" d="M94.07 53.638c-14.832 0-26.82-11.987-26.82-26.819S79.239 0 94.07 0s26.819 11.987 26.819 26.819v26.82zm0 13.613c14.832 0 26.819 11.987 26.819 26.819s-11.987 26.819-26.82 26.819H26.82C11.987 120.889 0 108.902 0 94.069c0-14.83 11.987-26.818 26.819-26.818z"/><path fill="#2EB67D" d="M201.55 94.07c0-14.832 11.987-26.82 26.818-26.82s26.82 11.988 26.82 26.82s-11.988 26.819-26.82 26.819H201.55zm-13.41 0c0 14.832-11.988 26.819-26.82 26.819c-14.831 0-26.818-11.987-26.818-26.82V26.82C134.502 11.987 146.489 0 161.32 0s26.819 11.987 26.819 26.819z"/><path fill="#ECB22E" d="M161.32 201.55c14.832 0 26.82 11.987 26.82 26.818s-11.988 26.82-26.82 26.82c-14.831 0-26.818-11.988-26.818-26.82V201.55zm0-13.41c-14.831 0-26.818-11.988-26.818-26.82c0-14.831 11.987-26.818 26.819-26.818h67.25c14.832 0 26.82 11.987 26.82 26.819s-11.988 26.819-26.82 26.819z"/></symbol>
 <symbol id="google-gmail" viewBox="0 0 256 193" fill="currentColor" fill-rule="evenodd"><path fill="#4285F4" d="M58.182 192.05V93.14L27.507 65.077L0 49.504v125.091c0 9.658 7.825 17.455 17.455 17.455z"/><path fill="#34A853" d="M197.818 192.05h40.727c9.659 0 17.455-7.826 17.455-17.455V49.505l-31.156 17.837l-27.026 25.798z"/><path fill="#EA4335" d="m58.182 93.14l-4.174-38.647l4.174-36.989L128 69.868l69.818-52.364l4.669 34.992l-4.669 40.644L128 145.504z"/><path fill="#FBBC04" d="M197.818 17.504V93.14L256 49.504V26.231c0-21.585-24.64-33.89-41.89-20.945z"/><path fill="#C5221F" d="m0 49.504l26.759 20.07L58.182 93.14V17.504L41.89 5.286C24.61-7.66 0 4.646 0 26.23z"/></symbol>
 <symbol id="google-calendar" viewBox="0 0 256 256" fill="currentColor" fill-rule="evenodd"><path fill="#FFF" d="M195.368 60.632H60.632v134.736h134.736z"/><path fill="#EA4335" d="M195.368 256L256 195.368l-30.316-5.172l-30.316 5.172l-5.533 27.73z"/><path fill="#188038" d="M0 195.368v40.421C0 246.956 9.044 256 20.21 256h40.422l6.225-30.316l-6.225-30.316l-33.033-5.172z"/><path fill="#1967D2" d="M256 60.632V20.21C256 9.044 246.956 0 235.79 0h-40.422q-5.532 22.554-5.533 33.196q0 10.641 5.533 27.436q20.115 5.76 30.316 5.76T256 60.631"/><path fill="#FBBC04" d="M256 60.632h-60.632v134.736H256z"/><path fill="#34A853" d="M195.368 195.368H60.632V256h134.736z"/><path fill="#4285F4" d="M195.368 0H20.211C9.044 0 0 9.044 0 20.21v175.158h60.632V60.632h134.736z"/><path fill="#4285F4" d="M88.27 165.154c-5.036-3.402-8.523-8.37-10.426-14.94l11.689-4.816q1.59 6.063 5.558 9.398c2.627 2.223 5.827 3.318 9.566 3.318q5.734 0 9.852-3.487c2.746-2.324 4.127-5.288 4.127-8.875q0-5.508-4.345-8.994c-2.897-2.324-6.535-3.486-10.88-3.486h-6.754v-11.57h6.063q5.608 0 9.448-3.033c2.56-2.02 3.84-4.783 3.84-8.303c0-3.132-1.145-5.625-3.435-7.494c-2.29-1.87-5.188-2.813-8.708-2.813c-3.436 0-6.164.91-8.185 2.745a16.1 16.1 0 0 0-4.413 6.754l-11.57-4.817c1.532-4.345 4.345-8.185 8.471-11.503s9.398-4.985 15.798-4.985c4.733 0 8.994.91 12.767 2.745c3.772 1.836 6.736 4.379 8.875 7.613c2.14 3.25 3.2 6.888 3.2 10.93c0 4.126-.993 7.613-2.98 10.476s-4.43 5.052-7.327 6.585v.69a22.25 22.25 0 0 1 9.398 7.327c2.442 3.284 3.672 7.208 3.672 11.79c0 4.58-1.163 8.673-3.487 12.26c-2.324 3.588-5.54 6.417-9.617 8.472c-4.092 2.055-8.69 3.1-13.793 3.1c-5.912.016-11.369-1.685-16.405-5.087m71.797-58.005l-12.833 9.28l-6.417-9.734l23.023-16.607h8.825v78.333h-12.598z"/></symbol>
+<symbol id="vercel-icon" viewBox="0 0 256 222" fill="currentColor" fill-rule="evenodd"><path d="m128 0l128 221.705H0z"/></symbol>
 </defs>
 <path d="M23 19h22q6 0 6 6v42q0 6-6 6H23q-6 0-6-6V25q0-6 6-6ZM29 26h10M30 66h8" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <text x="76" y="57" font-size="34" font-weight="680" fill="#ffffff" text-anchor="start">Talk from anywhere</text>
-<path d="M430 46H489" stroke="#888888" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>
+<path d="M430 46H539" stroke="#888888" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>
+<g transform="translate(50 0)">
 <path d="M530 57V32q0-5 5-5h44q5 0 5 5v25M522 58h70l-5 7h-60Z" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <text x="616" y="55" font-size="26" font-weight="500" fill="#ffffff" text-anchor="start">Keep Claude Desktop open with Earpiece connected via MCP.</text>
-<path d="M14 96H1386" stroke="#888888" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<path d="M14 96H1436" stroke="#888888" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <g transform="translate(0 112)">
-<path d="M14 72v8" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M20 67v18" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M26 58.5v35" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M32 65v22" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M38 70v12" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M44 61.5v29" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M50 68v16" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M56 72.5v7" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="77" y="70" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">“Catch me up before</text>
-<text x="77" y="104" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">my next meeting.”</text>
-<path d="M337 76C405 76 376 231 439 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M14 226.5v9" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M20 218v26" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M26 222v18" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M32 226v10" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M38 213v36" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M44 219.5v23" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M50 223v16" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M56 227v8" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="77" y="225" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">“What’s blocking the</text>
-<text x="77" y="259" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">launch? Get it fixed.”</text>
-<path d="M337 231C405 231 376 231 439 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M14 382.5v7" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M20 378v16" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M26 371.5v29" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M32 377.5v17" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M38 367.5v37" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M44 380v12" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M50 374.5v23" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M56 381.5v9" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="77" y="380" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">“Read me the error</text>
-<text x="77" y="414" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">on my screen.”</text>
-<path d="M337 386C405 386 376 231 439 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M14 60v8" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M20 55v18" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M26 46.5v35" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M32 53v22" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M38 58v12" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M44 49.5v29" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M50 56v16" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M56 60.5v7" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="77" y="58" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">“Catch me up before</text>
+<text x="77" y="92" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">my next meeting.”</text>
+<path d="M387 64C455 64 426 231 489 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M14 194.5v9" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M20 186v26" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M26 190v18" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M32 194v10" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M38 181v36" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M44 187.5v23" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M50 191v16" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M56 195v8" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="77" y="193" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">“What’s blocking the</text>
+<text x="77" y="227" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">launch? Get it fixed.”</text>
+<path d="M387 199C455 199 426 231 489 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M14 361.5v7" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M20 357v16" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M26 350.5v29" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M32 356.5v17" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M38 346.5v37" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M44 359v12" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M50 353.5v23" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M56 360.5v9" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="77" y="325" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">“Let’s turn voice notes</text>
+<text x="77" y="359" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">into invoices. Start a</text>
+<text x="77" y="393" font-size="26" font-weight="520" fill="#ffffff" textLength="161" lengthAdjust="spacingAndGlyphs">new project in</text>
+<rect x="246" y="371" width="26" height="26" rx="7.0200000000000005" fill="#0874de"/>
+<use xlink:href="#orca" x="248.6" y="373.6" width="20.8" height="20.8" color="#ffffff"/>
+<text x="279" y="393" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">Orca.</text>
+<text x="77" y="427" font-size="26" font-weight="520" fill="#ffffff" textLength="134" lengthAdjust="spacingAndGlyphs">Deploy it to</text>
+<use xlink:href="#vercel-icon" x="219.5" y="404.5" width="25" height="25" color="#ffffff"/>
+<text x="252" y="427" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">Vercel.”</text>
+<path d="M387 365C455 365 426 231 489 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g transform="translate(50 0)">
 <path d="M431 224l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <use xlink:href="#claude-color" x="457.5" y="188.5" width="85" height="85" color="#ffffff"/>
 <text x="500" y="314" font-size="27" font-weight="650" fill="#ffffff" text-anchor="middle">Claude Desktop</text>
@@ -143,7 +154,7 @@ SOFTWARE.
 <use xlink:href="#slack-icon" x="935.5" y="35.5" width="37" height="37" color="#ffffff"/>
 <use xlink:href="#google-gmail" x="988" y="34" width="40" height="40" color="#ffffff"/>
 <use xlink:href="#google-calendar" x="1043.5" y="35.5" width="37" height="37" color="#ffffff"/>
-<rect x="934" y="152" width="40" height="40" rx="11" fill="#0874de"/>
+<rect x="934" y="152" width="40" height="40" rx="10.8" fill="#0874de"/>
 <use xlink:href="#orca" x="938" y="156" width="32" height="32" color="#ffffff"/>
 <use xlink:href="#claude-color" x="988" y="152" width="40" height="40" color="#ffffff"/>
 <use xlink:href="#codex-color" x="1040" y="150" width="44" height="44" color="#ffffff"/>
@@ -154,5 +165,5 @@ SOFTWARE.
 <path d="M955 400l8 8-8 8M967 416h12" stroke="#111111" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M1007 408h15M1014.5 400.5v15" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <use xlink:href="#mcp" x="1037" y="386" width="44" height="44" color="#ffffff"/>
-</g>
+</g></g>
 </svg>

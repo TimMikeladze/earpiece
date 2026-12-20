@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const asset = name => readFileSync(new URL(`marks/${name}`, import.meta.url), "utf8").trim();
 const licenses = ["orca", "lobe-icons"].map(name => asset(`LICENSE-${name}.txt`)).join("\n\n");
-const marks = ["claude-color", "codex-color", "orca", "mcp", "slack-icon", "google-gmail", "google-calendar"];
+const marks = ["claude-color", "codex-color", "orca", "mcp", "slack-icon", "google-gmail", "google-calendar", "vercel-icon"];
 const symbols = marks.map(name => {
   const svg = asset(name + ".svg");
   const viewBox = svg.match(/viewBox="([^"]+)"/)[1];
@@ -11,7 +11,7 @@ const symbols = marks.map(name => {
   return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
 }).join("\n");
 
-const desc = "Talk from anywhere on your phone in a conversation connected to your computer. Keep the computer awake and online with Claude Desktop open and Earpiece connected via MCP. Claude can use connected apps, coding agents, desktop apps via Freefall and your own tools.";
+const desc = "Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing, fix launch blockers or start a new project in Orca that turns voice notes into invoices and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.";
 const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 function render(ink, paper, muted, line) {
@@ -30,25 +30,55 @@ function render(ink, paper, muted, line) {
   // Show what travels with you and what stays running on the computer.
   stroke("M23 19h22q6 0 6 6v42q0 6-6 6H23q-6 0-6-6V25q0-6 6-6ZM29 26h10M30 66h8", ink, 3.5);
   text(76, 57, "Talk from anywhere", 34, 680, ink, "start");
-  draw(`<path d="M430 46H489" stroke="${line}" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>`);
+  draw(`<path d="M430 46H539" stroke="${line}" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>`);
+  draw('<g transform="translate(50 0)">');
   stroke("M530 57V32q0-5 5-5h44q5 0 5 5v25M522 58h70l-5 7h-60Z", ink, 3.5);
   text(616, 55, "Keep Claude Desktop open with Earpiece connected via MCP.", 26, 500, ink, "start");
-  stroke("M14 96H1386", line, 1);
+  draw("</g>");
+  stroke("M14 96H1436", line, 1);
   draw('<g transform="translate(0 112)">');
 
   // Spoken requests go to the assistant. Only the local branch uses Earpiece.
+  const orca = (x, y, size) => {
+    tile(x, y, size, size * .27, "#0874de");
+    logo("orca", x, y, size * .8);
+  };
   const requests = [
-    ["“Catch me up before", "my next meeting.”", [8, 18, 35, 22, 12, 29, 16, 7]],
-    ["“What’s blocking the", "launch? Get it fixed.”", [9, 26, 18, 10, 36, 23, 16, 8]],
-    ["“Read me the error", "on my screen.”", [7, 16, 29, 17, 37, 12, 23, 9]],
+    {
+      y: 64, wave: [8, 18, 35, 22, 12, 29, 16, 7],
+      lines: ["“Catch me up before", "my next meeting.”"],
+    },
+    {
+      y: 199, wave: [9, 26, 18, 10, 36, 23, 16, 8],
+      lines: ["“What’s blocking the", "launch? Get it fixed.”"],
+    },
+    {
+      y: 365, wave: [7, 16, 29, 17, 37, 12, 23, 9],
+      lines: [
+        "“Let’s turn voice notes", "into invoices. Start a",
+        { prefix: "new project in", width: 161, mark: "orca", suffix: "Orca." },
+        { prefix: "Deploy it to", width: 134, mark: "vercel-icon", suffix: "Vercel.”" },
+      ],
+    },
   ];
-  requests.forEach(([first, second, wave], i) => {
-    const y = 76 + 155 * i;
+  requests.forEach(({ y, wave, lines }) => {
     wave.forEach((h, j) => stroke(`M${14 + 6 * j} ${y - h / 2}v${h}`, ink, 4));
-    text(77, y - 6, first, 26, 520, ink, "start");
-    text(77, y + 28, second, 26, 520, ink, "start");
-    stroke(`M337 ${y}C405 ${y} 376 231 439 231`, line, 2.3);
+    lines.forEach((words, i) => {
+      const baseline = y + 11 + (i - (lines.length - 1) / 2) * 34;
+      if (typeof words === "string") return text(77, baseline, words, 26, 520, ink, "start");
+
+      // Keep the space before each inline mark stable across fallback fonts.
+      const { prefix, width, mark, suffix } = words;
+      const cx = 77 + width + 21;
+      draw(`<text x="77" y="${baseline}" font-size="26" font-weight="520" fill="${ink}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${prefix}</text>`);
+      if (mark === "orca") orca(cx, baseline - 9, 26);
+      else logo(mark, cx, baseline - 10, 25);
+      text(cx + 20, baseline, suffix, 26, 520, ink, "start");
+    });
+    stroke(`M387 ${y}C455 ${y} 426 231 489 231`, line, 2.3);
   });
+
+  draw('<g transform="translate(50 0)">');
   arrow(439, 231);
   logo("claude-color", 500, 231, 85);
   text(500, 314, "Claude Desktop", 27, 650, ink);
@@ -87,8 +117,7 @@ function render(ink, paper, muted, line) {
   logo("slack-icon", 954, 54, 37);
   logo("google-gmail", 1008, 54, 40);
   logo("google-calendar", 1062, 54, 37);
-  tile(954, 172, 40, 11, "#0874de");
-  logo("orca", 954, 172, 32);
+  orca(954, 172, 40);
   logo("claude-color", 1008, 172, 40);
   logo("codex-color", 1062, 172, 44);
 
@@ -102,8 +131,8 @@ function render(ink, paper, muted, line) {
   stroke("M1007 408h15M1014.5 400.5v15", line, 2.5);
   logo("mcp", 1059, 408, 44);
 
-  draw("</g>");
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1400" height="574" viewBox="0 0 1400 574" role="img" aria-labelledby="title desc" font-family="${sans}">
+  draw("</g></g>");
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1450" height="574" viewBox="0 0 1450 574" role="img" aria-labelledby="title desc" font-family="${sans}">
 <title id="title">Talk to your computer from anywhere</title>
 <desc id="desc">${desc}</desc>
 <!-- Icon licenses
