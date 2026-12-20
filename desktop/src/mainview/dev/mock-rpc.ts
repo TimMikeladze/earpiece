@@ -17,7 +17,7 @@ const entry = (minutes: number, tool: string, outcome: ActivityEntry["outcome"],
 
 const journal: ActivityEntry[] = [
 	entry(52, "tasks", "ok", {}, { readOnly: true, result: "3 tasks" }),
-	entry(47, "orca_start_task", "ok", { project: "my-app", name: "checkout-500" }, { result: "Started checkout-500" }),
+	entry(47, "orca_start_task", "ok", { projects: ["my-app", "site"], name: "checkout-500" }, { result: "Started checkout-500" }),
 	entry(31, "freefall_observe", "ok", {}, { images: 1, result: "Browser showing the checkout page" }),
 	entry(22, "orca_stop_agent", "refused", { task: "old-spike" }, { needsApproval: true, result: "needs approval" }),
 	entry(18, "orca_stop_agent", "ok", { task: "old-spike" }, { needsApproval: true, confirmed: true, result: "Stopped" }),
@@ -64,10 +64,10 @@ function snapshot(): Snapshot {
 const settings: SettingsData = {
 	configPath: "/Users/me/.earpiece/config.yaml",
 	commands: [
-		{ name: "brief-me", description: "Spoken briefing across projects, most urgent first.", triggers: ["brief me", "where are we"], project: "", params: [], mode: "prompt", prompt: "Call tasks, then brief me in under six sentences, most urgent first: tasks waiting on me, red CI, PRs to review, what's still running.", tool: "", args: [] },
-		{ name: "look-into", description: "Start an agent investigating a problem in a project.", triggers: ["look into <problem> in <project>"], project: "", params: [{ name: "problem", description: "The problem, in the user's words", optional: false }, { name: "project", description: "Orca project name", optional: false }, { name: "agent", description: "Agent ID", optional: true }], mode: "tool", prompt: "", tool: "orca_start_task", args: [{ key: "project", value: "{project}" }, { key: "prompt", value: "Look into {problem}. Find the cause and write up what you found." }, { key: "agent", value: "{agent}" }, { key: "name", value: "" }] },
-		{ name: "standup", description: "Summarize every running task.", triggers: ["standup", "what's everyone doing"], project: "", params: [], mode: "prompt", prompt: "Call tasks, then check_in on anything waiting on me. One sentence per task.", tool: "", args: [] },
-		{ name: "wrap-up", description: "Read finished tasks with PR links and ask which to stop.", triggers: ["wrap up"], project: "my-app", params: [], mode: "prompt", prompt: "Call tasks. For each finished or idle task read one sentence with its PR link, then ask which sessions to stop.", tool: "", args: [] },
+		{ name: "brief-me", description: "Spoken briefing across projects, most urgent first.", triggers: ["brief me", "where are we"], projects: [], params: [], mode: "prompt", prompt: "Call tasks, then brief me in under six sentences, most urgent first: tasks waiting on me, red CI, PRs to review, what's still running.", tool: "", args: [] },
+		{ name: "look-into", description: "Start an agent investigating a problem in a project.", triggers: ["look into <problem> in <project>"], projects: [], params: [{ name: "problem", description: "The problem, in the user's words", optional: false }, { name: "project", description: "Orca project name", optional: false }, { name: "agent", description: "Agent ID", optional: true }], mode: "tool", prompt: "", tool: "orca_start_task", args: [{ key: "project", value: "{project}" }, { key: "prompt", value: "Look into {problem}. Find the cause and write up what you found." }, { key: "agent", value: "{agent}" }, { key: "name", value: "" }] },
+		{ name: "standup", description: "Summarize every running task.", triggers: ["standup", "what's everyone doing"], projects: [], params: [], mode: "prompt", prompt: "Call tasks, then check_in on anything waiting on me. One sentence per task.", tool: "", args: [] },
+		{ name: "wrap-up", description: "Read finished tasks with PR links and ask which to stop.", triggers: ["wrap up"], projects: ["my-app", "site"], params: [], mode: "prompt", prompt: "Call tasks. For each finished or idle task read one sentence with its PR link, then ask which sessions to stop.", tool: "", args: [] },
 	],
 	tools: [
 		{ name: "tasks", description: "List every task Earpiece started.", readOnly: true, needsApproval: false, params: [], required: [] },

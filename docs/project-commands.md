@@ -1,36 +1,43 @@
 # Voice commands per project
 
-A voice command can name a project with `project`. The command then works on that project without the user saying it.
+A voice command can list projects with `projects`. With one, the command works on it without the user saying it. With several, the assistant picks one of them.
 
 ```yaml
 commands:
   monorepo-task:
     description: Start a task in the monorepo.
     triggers: ["start a monorepo task to <prompt>"]
-    project: monorepo
+    projects: [monorepo]
     params: { prompt: What to build }
     tool: orca_start_task
     args: { prompt: "{prompt}" }
+
+  ship-check:
+    description: Check CI and open PRs.
+    triggers: ["is <project> ready to ship"]
+    projects: [monorepo, site]
+    prompt: Call check_in on {project}, then tell me if CI is green and which PRs are open.
 ```
 
 ## Behavior
 
-- `project` is any nonblank string: a key under `projects`, an Orca repo name, ID or path, or a tmux project folder. It doesn't have to be in `projects`.
-- `{project}` in `prompt` and string `args` is filled with it without declaring a param.
-- When the tool accepts a `project` arg and `args` leaves it out, it is preset to `project`. That also satisfies tools that require `project`. An explicit `args.project` wins.
-- Declaring a param named `project` on a command with `project` is a config error.
-- The tool description and the instructions list end with `Project: <name>.`
+- Each entry is any nonblank string: a key under `projects`, an Orca repo name, ID or path, or a tmux project folder. It doesn't have to be in `projects`. Duplicates are a config error.
+- One project: `{project}` is filled with it, and no param is exposed.
+- Several projects: the tool gets a required `project` param whose `enum` is the list. A value outside the list is refused before anything runs. `{project}` is filled with the chosen one.
+- When the tool accepts a `project` arg and `args` leaves it out, it is set to the project. That also satisfies tools that require `project`. An explicit `args.project` wins.
+- Declaring a param named `project` on a command with `projects` is a config error.
+- The tool description and the instructions list end with `Project: <name>.` or `Projects: <a>, <b>.`
 
 ## Desktop app
 
-- Voice commands editor: a Project picker under Description, listing configured projects, "Any project" and the command's current value if it isn't configured. `{project}` shows as an insertable placeholder; a blank `project` argument shows the project as its placeholder.
-- Voice commands list: the subtitle shows the project.
-- Projects pane: a "Voice commands" group lists commands for the selected project. Clicking one opens it in Voice commands; "New command" opens a draft with the project filled in.
+- Voice commands editor: a Projects row under Description with a toggle pill per configured project, plus any listed project that isn't configured. None selected means any project. `{project}` shows as an insertable placeholder; a blank `project` argument shows where it comes from.
+- Voice commands list: the subtitle shows the projects.
+- Projects pane: a "Voice commands" group lists commands that include the selected project. Clicking one opens it in Voice commands; "New command" opens a draft with the project selected.
 
 ## Checklist
 
 - [x] Spec
 - [x] Schema and server (`config.ts`, `server.ts`), config.schema.json
 - [x] Desktop form, editor, projects group
-- [x] Tests: server command test, desktop command and config-edit tests
+- [x] Tests: server command tests, desktop command and config-edit tests
 - [x] Docs: voice-commands.md, configuration.md, skills/earpiece/config.md

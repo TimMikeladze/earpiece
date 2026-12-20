@@ -83,20 +83,20 @@ commands:
 
 Say "standup" or "look into the slow dashboard in my-app". `{name}` placeholders in `prompt` and `args` are filled from `params`. Every param is a string and required unless `optional: true`. An optional param you don't give is dropped from `args`, so the tool's own default applies.
 
-`project` ties a command to one project, so you don't have to say it:
+`projects` ties a command to projects. With one, you don't have to say it:
 
 ```yaml
 commands:
   monorepo-task:
     description: Start a task in the monorepo.
     triggers: ["start a monorepo task to <prompt>"]
-    project: monorepo
+    projects: [monorepo]
     params: { prompt: What to build }
     tool: orca_start_task
     args: { prompt: "{prompt}" }
 ```
 
-The tool's `project` arg is preset to `monorepo` and `{project}` is filled with it. In the desktop app, pick the project in the command editor, or open the project under Projects and click New command.
+The tool's `project` arg is preset to `monorepo` and `{project}` is filled with it. With `projects: [monorepo, site]` the assistant picks one of the two from what you say, and any other value is refused. In the desktop app, toggle projects in the command editor, or open a project under Projects and click New command.
 
 A command keeps its tool's approval rule, so one built on an approval-gated tool still needs your yes. [Voice commands](voice-commands.md) has every rule.
 

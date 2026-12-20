@@ -5,7 +5,7 @@ import type { CommandForm } from "./types";
 export type CommandValue = {
 	description: string;
 	triggers?: string[];
-	project?: string;
+	projects?: string[];
 	params?: Record<string, string | { description: string; optional?: boolean }>;
 	prompt?: string;
 	tool?: string;
@@ -30,9 +30,13 @@ export function validateForm(form: CommandForm): string | null {
 	if (form.mode === "tool" && !form.tool.trim()) return "Pick a tool to run.";
 	const bad = form.params.find((param) => !PARAM.test(param.name) || !param.description.trim());
 	if (bad) return `Param "${bad.name || "(unnamed)"}" needs a name of letters, digits, _ or - and a description.`;
-	if (form.project.trim() && form.params.some((param) => param.name === "project")) return "Remove the project param. The command's project fills {project}.";
+	if (cleanProjects(form).length && form.params.some((param) => param.name === "project")) return "Remove the project param. The command's projects fill {project}.";
 	if (form.args.some((arg) => arg.key === "confirmed")) return "Approval can't be preset. The assistant still asks you.";
 	return null;
+}
+
+export function cleanProjects(form: CommandForm) {
+	return [...new Set(form.projects.map((project) => project.trim()).filter(Boolean))];
 }
 
 export function formToCommand(form: CommandForm): CommandValue {
@@ -42,7 +46,7 @@ export function formToCommand(form: CommandForm): CommandValue {
 	return {
 		description: form.description.trim(),
 		...(triggers.length ? { triggers } : {}),
-		...(form.project.trim() ? { project: form.project.trim() } : {}),
+		...(cleanProjects(form).length ? { projects: cleanProjects(form) } : {}),
 		...(form.params.length ? { params } : {}),
 		...(form.mode === "tool" ? { tool: form.tool.trim(), ...(Object.keys(args).length ? { args } : {}) } : {}),
 		...(form.prompt.trim() ? { prompt: form.prompt.trim() } : {}),
@@ -59,7 +63,7 @@ export function placeholderIssues(form: CommandForm) {
 	const spoken = new Set<string>();
 	for (const trigger of form.triggers) for (const match of trigger.matchAll(/<([A-Za-z_][\w-]*)>/g)) spoken.add(match[1]);
 	return {
-		undeclared: [...used].filter((name) => !declared.has(name) && !(name === "project" && form.project.trim())),
+		undeclared: [...used].filter((name) => !declared.has(name) && !(name === "project" && cleanProjects(form).length)),
 		unused: [...declared].filter((name) => !used.has(name) && !spoken.has(name)),
 	};
 }

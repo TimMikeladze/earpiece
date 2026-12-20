@@ -30,7 +30,7 @@ commands:
       agent: "{agent}"
 ```
 
-- `project` ties a command to one project, so the user doesn't say it. It fills `{project}` without a param and presets the tool's `project` arg when `args` leaves it out, which also covers a tool that requires `project`. It can't be combined with a param named `project`.
+- `projects` (a list) ties a command to projects. One entry is preset, so the user doesn't say it. Several become a required `project` param limited to the list. Either way `{project}` is filled without a param, and the tool's `project` arg is set when `args` leaves it out, which also covers a tool that requires `project`. It can't be combined with a param named `project`.
 - Every `{name}` in `prompt` or `args` must be declared in `params`. Params are strings, so a placeholder can only feed a string argument; set integers and booleans as literal values.
 - An arg that is exactly an optional placeholder is dropped when the user doesn't give it, so the tool's default applies.
 - `args` must set every argument the tool requires, and only arguments it accepts.

@@ -160,9 +160,10 @@ function commandAction(name: string, command: CommandConfig): Action {
       ? `tool ${command.tool} is another command.` : `unknown tool ${command.tool}.`);
   }
   const accepted = target ? propertiesFor(target.action) : {};
-  // A command's project presets the tool's project arg unless args sets one.
+  // A command's projects fill the tool's project arg unless args sets one.
+  const projects = command.projects ?? [];
   const presetArgs: ToolArguments = {
-    ...(command.project && Object.hasOwn(accepted, "project") ? { project: "{project}" } : {}),
+    ...(projects.length && Object.hasOwn(accepted, "project") ? { project: "{project}" } : {}),
     ...command.args,
   };
   const unknown = Object.keys(command.args ?? {}).find((key) => !Object.hasOwn(accepted, key));
@@ -174,20 +175,28 @@ function commandAction(name: string, command: CommandConfig): Action {
   if (mistyped) throw invalid(`${command.tool} expects ${mistyped[0]} to be ${accepted[mistyped[0]].type}.`);
 
   const params = Object.entries(command.params ?? {});
+  // One project is preset. Several become a project param limited to them.
+  const pick = projects.length > 1;
   const phrases = command.triggers?.map((phrase) => `"${phrase}"`).join(", ");
   return {
     description: command.description + (phrases ? ` Use when the user says ${phrases}.` : "") +
-      (command.project ? ` Project: ${command.project}.` : ""),
-    params: Object.fromEntries(params.map(([key, param]) => [key, {
-      type: "string", description: typeof param === "string" ? param : param.description,
-    }])),
-    required: params.filter(([, param]) => typeof param === "string" || !param.optional).map(([key]) => key),
+      projectNote(projects),
+    params: {
+      ...(pick ? { project: { type: "string", description: "Which project. Ask the user if it's unclear.", enum: projects } } : {}),
+      ...Object.fromEntries(params.map(([key, param]) => [key, {
+        type: "string", description: typeof param === "string" ? param : param.description,
+      }])),
+    },
+    required: [
+      ...(pick ? ["project"] : []),
+      ...params.filter(([, param]) => typeof param === "string" || !param.optional).map(([key]) => key),
+    ],
     readOnly: target ? target.action.readOnly : true,
     needsApproval: target?.action.needsApproval,
     run: async (_ctx, args) => {
       const values: Record<string, string | undefined> = {
         ...Object.fromEntries(params.map(([key]) => [key, args[key] as string | undefined])),
-        ...(command.project ? { project: command.project } : {}),
+        ...(projects.length ? { project: pick ? args.project as string : projects[0] } : {}),
       };
       const prompt = command.prompt ? fill(command.prompt, values) : "";
       if (!target) return prompt;
@@ -201,6 +210,11 @@ function commandAction(name: string, command: CommandConfig): Action {
       return output;
     },
   };
+}
+
+function projectNote(projects: string[]) {
+  if (!projects.length) return "";
+  return projects.length === 1 ? ` Project: ${projects[0]}.` : ` Projects: ${projects.join(", ")}.`;
 }
 
 function loadCommands() {
@@ -220,9 +234,9 @@ const builtInInstructions =
   "Identify the requested project or worktree before calling these tools. Ask the user if the target is unclear.";
 
 function serverInstructions() {
-  const commands = Object.entries(config.commands).map(([name, { description, triggers, project }]) =>
+  const commands = Object.entries(config.commands).map(([name, { description, triggers, projects }]) =>
     `- ${name}: ${description}${triggers?.length ? ` Phrases: ${triggers.map((t) => `"${t}"`).join(", ")}.` : ""}` +
-    (project ? ` Project: ${project}.` : ""));
+    projectNote(projects ?? []));
   return [
     config.instructionsMode === "replace" ? "" : builtInInstructions,
     config.instructionsMode !== "replace" && tools.has("freefall_observe")

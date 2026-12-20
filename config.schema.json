@@ -122,10 +122,14 @@
               "pattern": "\\S"
             }
           },
-          "project": {
-            "description": "Project this command works on. Fills {project} and presets the tool's project arg.",
-            "type": "string",
-            "pattern": "\\S"
+          "projects": {
+            "description": "Projects this command works on. Fills {project} and the tool's project arg. With several, the assistant picks one.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
           },
           "params": {
             "description": "String params filled into {name} placeholders. Required unless optional: true.",

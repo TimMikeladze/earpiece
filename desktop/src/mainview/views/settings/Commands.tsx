@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, MessageSquareText, Plus, Trash2, Wrench, X } from "lucide-react";
+import { Check, ChevronRight, MessageSquareText, Plus, Trash2, Wrench, X } from "lucide-react";
 import { stringify } from "yaml";
 import type { CommandForm, SaveResult, SettingsData, ToolInfo } from "../../../shared/types";
-import { formToCommand, placeholderIssues, validateForm } from "../../../shared/command";
+import { cleanProjects, formToCommand, placeholderIssues, validateForm } from "../../../shared/command";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,8 +14,7 @@ import { Callout, Chip, Group, ListItem, PaneHeader, Row, SaveBar, SearchField, 
 import { toolTag } from "./tags";
 
 const NEW = "\u0000new";
-const ANY = "\u0000any";
-const blankCommand = (project = ""): CommandForm => ({ name: "", description: "", triggers: [], project, params: [], mode: "prompt", prompt: "", tool: "", args: [] });
+const blankCommand = (projects: string[] = []): CommandForm => ({ name: "", description: "", triggers: [], projects, params: [], mode: "prompt", prompt: "", tool: "", args: [] });
 
 // Sent by the Projects pane: open a command, or start one for a project.
 export type CommandRequest = { name: string } | { project: string };
@@ -70,8 +69,9 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 
 	function startNew(project = "") {
 		setDrafts((current) => {
-			if (!(NEW in current)) return { ...current, [NEW]: blankCommand(project) };
-			return project ? { ...current, [NEW]: { ...current[NEW], project } } : current;
+			if (!(NEW in current)) return { ...current, [NEW]: blankCommand(project ? [project] : []) };
+			const draft = current[NEW];
+			return project && !draft.projects.includes(project) ? { ...current, [NEW]: { ...draft, projects: [...draft.projects, project] } } : current;
 		});
 		select(NEW);
 	}
@@ -119,7 +119,7 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 
 	const needle = query.trim().toLowerCase();
 	const visible = data.commands.filter((command) =>
-		!needle || [command.name, command.description, command.tool, command.project, ...command.triggers].some((text) => text.toLowerCase().includes(needle)));
+		!needle || [command.name, command.description, command.tool, ...command.projects, ...command.triggers].some((text) => text.toLowerCase().includes(needle)));
 	const dirty = selected ? isDirty(selected) : false;
 
 	return (
@@ -144,7 +144,7 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 								onClick={() => select(NEW)}
 								icon={<Plus />}
 								title={drafts[NEW].name || "New command"}
-								subtitle={drafts[NEW].project ? `${drafts[NEW].project} · not saved yet` : "Not saved yet"}
+								subtitle={drafts[NEW].projects.length ? `${drafts[NEW].projects.join(", ")} · not saved yet` : "Not saved yet"}
 								dirty
 								mono={Boolean(drafts[NEW].name)}
 							/>
@@ -159,7 +159,7 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 									icon={shown.mode === "tool" ? <Wrench /> : <MessageSquareText />}
 									title={command.name}
 									mono
-									subtitle={[shown.project, shown.triggers[0] ? `“${shown.triggers[0]}”` : shown.mode === "tool" ? `runs ${shown.tool}` : shown.description].filter(Boolean).join(" · ")}
+									subtitle={[shown.projects.join(", "), shown.triggers[0] ? `“${shown.triggers[0]}”` : shown.mode === "tool" ? `runs ${shown.tool}` : shown.description].filter(Boolean).join(" · ")}
 									dirty={isDirty(command.name)}
 								/>
 							);
@@ -235,10 +235,12 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 	const pickable = tools.filter((t) => t.name !== original);
 	const mentioned = useMemo(() => tools.filter((t) => new RegExp(`\\b${t.name}\\b`).test(form.prompt)), [tools, form.prompt]);
 	const issues = placeholderIssues(form);
-	const project = form.project.trim();
-	const declared = [...(project ? ["project"] : []), ...form.params.map((param) => param.name).filter((name) => name && !(project && name === "project"))];
-	const projectOptions = [...new Set([...projects.filter(Boolean), ...(project ? [project] : [])])];
-	const presetsProject = Boolean(project && tool?.params.includes("project"));
+	const chosen = cleanProjects(form);
+	const declared = [...(chosen.length ? ["project"] : []), ...form.params.map((param) => param.name).filter((name) => name && !(chosen.length && name === "project"))];
+	const projectOptions = [...new Set([...projects.map((p) => p.trim()).filter(Boolean), ...chosen])];
+	const presetsProject = Boolean(chosen.length && tool?.params.includes("project"));
+	const toggleProject = (name: string) =>
+		set({ projects: chosen.includes(name) ? chosen.filter((p) => p !== name) : [...chosen, name] });
 	const yaml = useMemo(() => stringify({ [form.name || "new-command"]: formToCommand(form) }, { lineWidth: 88 }), [form]);
 
 	useEffect(() => {
@@ -281,22 +283,38 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 					<Input id="cmd-desc" value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="Summarize every running task." />
 				</Row>
 				<Row
-					label="Project"
-					hint={project ? <>Fills <code className="font-mono">{"{project}"}</code> and the tool's project argument, so you don't have to say it.</> : "Tie the command to one project, or leave it for any."}
+					label="Projects"
+					hint={
+						chosen.length === 0 ? "Works on any project. Pick some to tie the command to them." :
+						chosen.length === 1 ? <>Fills <code className="font-mono">{"{project}"}</code> and the tool's project argument, so you don't have to say it.</> :
+						<>The assistant picks one of these from what you say and fills <code className="font-mono">{"{project}"}</code> and the tool's project argument with it.</>
+					}
+					stacked
 				>
-					<Select value={project || ANY} onValueChange={(value) => set({ project: value === ANY ? "" : value })}>
-						<SelectTrigger aria-label="Project" className={cn("w-60 max-w-full", project && "font-mono")}>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent position="popper">
-							<SelectItem value={ANY}>Any project</SelectItem>
-							{projectOptions.map((name) => (
-								<SelectItem key={name} value={name} className="font-mono">
-									{name}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+					{projectOptions.length > 0 ? (
+						<div role="group" aria-label="Projects" className="flex flex-wrap gap-1.5">
+							{projectOptions.map((name) => {
+								const on = chosen.includes(name);
+								return (
+									<button
+										key={name}
+										type="button"
+										aria-pressed={on}
+										onClick={() => toggleProject(name)}
+										className={cn(
+											"inline-flex h-7 items-center gap-1 rounded-full border px-3 font-mono text-[12.5px]",
+											on ? "border-primary/40 bg-primary/12 text-primary" : "text-muted-foreground hover:bg-muted",
+										)}
+									>
+										{on && <Check className="-ml-1 size-3.5" />}
+										{name}
+									</button>
+								);
+							})}
+						</div>
+					) : (
+						<p className="text-xs text-muted-foreground">No projects yet. Add one under Projects.</p>
+					)}
 				</Row>
 			</Group>
 
@@ -404,7 +422,7 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 										<Input
 											id={`arg-${arg.key}`}
 											className="bg-background"
-											placeholder={arg.key === "project" && presetsProject ? `${project} (from Project)` : undefined}
+											placeholder={arg.key === "project" && presetsProject ? (chosen.length === 1 ? `${chosen[0]} (from Projects)` : "one of Projects, picked by the assistant") : undefined}
 											value={arg.value}
 											onChange={(e) => set({ args: form.args.map((a, i) => (i === index ? { ...a, value: e.target.value } : a)) })}
 										/>

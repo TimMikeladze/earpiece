@@ -38,7 +38,7 @@ const commands = {
   },
   "chattable-task": {
     description: "Start a task in chattable.",
-    project: "chattable",
+    projects: ["chattable"],
     params: { prompt: "What to build" },
     tool: "orca_start_task",
     args: { prompt: "{prompt} in {project}." },
@@ -101,6 +101,23 @@ test("a command's project fills {project} and presets the tool's project arg", a
   expect(started.echo).toContain("Add dark mode in chattable.");
 });
 
+test("a command with several projects asks for one of them", async () => {
+  const settings = configure({ commands: { review: {
+    description: "Check a project.",
+    projects: ["chattable", "site"],
+    prompt: "Call check_in on {project} and summarize it.",
+  } } });
+  const { tools } = await listTools(settings);
+  const review = tools.find(({ name }) => name === "review") as unknown as {
+    description: string; inputSchema: { required: string[]; properties: { project: { enum: string[] } } };
+  };
+  expect(review.description).toEndWith("Projects: chattable, site.");
+  expect(review.inputSchema.required).toEqual(["project"]);
+  expect(review.inputSchema.properties.project.enum).toEqual(["chattable", "site"]);
+  expect(await call("review", { project: "site" }, settings)).toBe("Call check_in on site and summarize it.");
+  expect(await call("review", { project: "other" }, settings)).toContain("Argument project must be chattable or site.");
+});
+
 test("refuses commands that preset approval or point at unknown tools", () => {
   const start = (config: object) => spawnSync("node", [server], {
     env: { ...process.env, ...configure(config) },
@@ -114,7 +131,7 @@ test("refuses commands that preset approval or point at unknown tools", () => {
   const placeholder = start({ commands: { bad: { description: "x", prompt: "Check {project}" } } });
   expect(placeholder.stderr).toContain("Undeclared param {project}");
 
-  const doubled = start({ commands: { bad: { description: "x", project: "app", params: { project: "p" }, prompt: "{project}" } } });
+  const doubled = start({ commands: { bad: { description: "x", projects: ["app"], params: { project: "p" }, prompt: "{project}" } } });
   expect(doubled.stderr).toContain("commands.bad.params.project");
 
   const unknown = start({ commands: { bad: { description: "x", tool: "nope" } } });

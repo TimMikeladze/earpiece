@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { formToCommand, placeholderIssues, validateForm } from "../src/shared/command";
 import type { CommandForm } from "../src/shared/types";
 
-const form = (patch: Partial<CommandForm>): CommandForm => ({ name: "x", description: "X.", triggers: [], project: "", params: [], mode: "prompt", prompt: "", tool: "", args: [], ...patch });
+const form = (patch: Partial<CommandForm>): CommandForm => ({ name: "x", description: "X.", triggers: [], projects: [], params: [], mode: "prompt", prompt: "", tool: "", args: [], ...patch });
 
 describe("command forms", () => {
 	test("blank args are left out so the assistant fills them", () => {
@@ -19,11 +19,11 @@ describe("command forms", () => {
 		expect(issues).toEqual({ undeclared: ["owner"], unused: ["agent"] });
 	});
 
-	test("a command's project counts as {project} and is written after triggers", () => {
-		const tied = form({ triggers: ["ship it"], project: " monorepo ", prompt: "Check {project}." });
+	test("a command's projects count as {project} and are trimmed, deduplicated and written after triggers", () => {
+		const tied = form({ triggers: ["ship it"], projects: [" monorepo ", "site", "monorepo", ""], prompt: "Check {project}." });
 		expect(placeholderIssues(tied).undeclared).toEqual([]);
-		expect(Object.keys(formToCommand(tied))).toEqual(["description", "triggers", "project", "prompt"]);
-		expect(formToCommand(tied).project).toBe("monorepo");
+		expect(Object.keys(formToCommand(tied))).toEqual(["description", "triggers", "projects", "prompt"]);
+		expect(formToCommand(tied).projects).toEqual(["monorepo", "site"]);
 		expect(validateForm({ ...tied, params: [{ name: "project", description: "p", optional: false }] })).toContain("Remove the project param");
 	});
 

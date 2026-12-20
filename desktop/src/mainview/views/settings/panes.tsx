@@ -251,7 +251,7 @@ export function ProjectsPane({ data, active, onSaved, onDirty, onOpenCommand }: 
 
 	const project = projects[selected] as ProjectForm | undefined;
 	const key = project?.key.trim() ?? "";
-	const linked = key ? data.commands.filter((command) => command.project.trim().toLowerCase() === key.toLowerCase()) : [];
+	const linked = key ? data.commands.filter((command) => command.projects.some((name) => name.trim().toLowerCase() === key.toLowerCase())) : [];
 	const problem = projectProblem(projects);
 	const update = (patch: Partial<ProjectForm>) => setProjects((list) => list.map((p, i) => (i === selected ? { ...p, ...patch } : p)));
 	const unchanged = (p: ProjectForm) => data.projects.some((original) => JSON.stringify(original) === JSON.stringify(p));
@@ -321,7 +321,7 @@ export function ProjectsPane({ data, active, onSaved, onDirty, onOpenCommand }: 
 										<Input id="project-root" className="font-mono" placeholder="~/workspace/my-app-wt-<name>" value={project.worktreeRoot} onChange={(e) => update({ worktreeRoot: e.target.value })} />
 									</Row>
 								</Group>
-								<Group title="Voice commands" description={key ? <>Commands tied to <span className="font-mono">{key}</span>. They fill in the project, so you don't have to say it.</> : "Name the project to tie voice commands to it."}>
+								<Group title="Voice commands" description={key ? <>Commands tied to <span className="font-mono">{key}</span>, alone or with other projects.</> : "Name the project to tie voice commands to it."}>
 									{linked.map((command) => (
 										<button
 											key={command.name}

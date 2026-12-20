@@ -46,17 +46,17 @@ describe("config edits", () => {
 
 	test("tool commands get typed args", () => {
 		const document = parseDocument(source);
-		setCommand(document, null, { name: "status", description: "Status.", triggers: [], project: "", params: [], mode: "tool", prompt: "", tool: "orca_status", args: [{ key: "limit", value: "3" }, { key: "all", value: "true" }] });
+		setCommand(document, null, { name: "status", description: "Status.", triggers: [], projects: [], params: [], mode: "tool", prompt: "", tool: "orca_status", args: [{ key: "limit", value: "3" }, { key: "all", value: "true" }] });
 		expect(document.toJS().commands.status).toEqual({ description: "Status.", tool: "orca_status", args: { limit: 3, all: true } });
 	});
 
-	test("a command's project round-trips and clearing it removes the key", () => {
+	test("a command's projects round-trip and clearing them removes the key", () => {
 		const document = parseDocument(source);
 		const [, wrapUp] = readCommands(document);
-		setCommand(document, "wrap-up", { ...wrapUp, project: "monorepo" });
-		expect(readCommands(document)[1].project).toBe("monorepo");
-		expect(document.toString()).toContain("  wrap-up:\n    description: End of day.\n    prompt: Call tasks.\n    project: monorepo\n");
-		setCommand(document, "wrap-up", { ...wrapUp, project: "" });
+		setCommand(document, "wrap-up", { ...wrapUp, projects: ["monorepo", "site"] });
+		expect(readCommands(document)[1].projects).toEqual(["monorepo", "site"]);
+		expect(document.toJS().commands["wrap-up"].projects).toEqual(["monorepo", "site"]);
+		setCommand(document, "wrap-up", { ...wrapUp, projects: [] });
 		expect(document.toString()).toBe(source);
 	});
 
