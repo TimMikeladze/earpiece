@@ -31,11 +31,18 @@ export function appVersion(app: string) {
   return match?.[1];
 }
 
-// The code signature hash changes with any change to the app, unlike the version.
+// A signed bundle's CDHash covers every file. An unsigned build only has the launcher's
+// linker signature, so the build hash Electrobun writes to version.json is compared too.
 function identity(app: string) {
   const result = spawnSync("codesign", ["-d", "-vvv", app], { encoding: "utf8" });
   const cdhash = /^CDHash=(\w+)/m.exec(result.stderr ?? "")?.[1];
-  return cdhash ?? `version:${appVersion(app)}`;
+  let build: string | undefined;
+  try {
+    build = (JSON.parse(readFileSync(join(app, "Contents", "Resources", "version.json"), "utf8")) as { hash?: string }).hash;
+  } catch {
+    // Not an Electrobun build, or a test fixture.
+  }
+  return `${cdhash ?? ""}:${build ?? ""}:${appVersion(app) ?? ""}`;
 }
 
 const running = (app: string) => spawnSync("pgrep", ["-f", join(app, "Contents", "MacOS") + "/"]).status === 0;
