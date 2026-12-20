@@ -2,7 +2,7 @@
 
 The config lives at `~/.earpiece/config.yaml`. It's read when the MCP host (Claude Desktop by default) starts Earpiece, so restart the host after an edit.
 
-Every key, with its default, is in the [README](../README.md#configure).
+See the [example settings](#example-settings) or the [schema](../config.schema.json) for supported keys.
 
 `EARPIECE_HOME` moves the whole directory (config, task registry and copied app). To register a config file somewhere else, run setup with `EARPIECE_CONFIG=/path/to/config.yaml` set. The `EARPIECE_DEFAULT_AGENT`, `EARPIECE_PROJECTS_ROOT`, `EARPIECE_ADAPTERS`, `EARPIECE_MAX_OUTPUT` and adapter `*_BIN` environment overrides still work.
 
@@ -113,3 +113,62 @@ A command keeps its tool's approval rule, so one built on an approval-gated tool
 | “Let’s start a brainstorming session.” | Asks one question at a time and saves [Markdown notes](voice-commands.md#brainstorming-session) in a connected local folder with write access. |
 
 "brief me" and "catch me up" need `gh` logged in. `claude_ask` runs Claude Code in plan mode, which can run `gh` and `git` but edits nothing.
+
+## Example settings
+
+Edit `~/.earpiece/config.yaml`, then restart the MCP host (quit and reopen Claude Desktop). All settings are optional. Paths can start with `~/` or be relative to the YAML file. The example includes overrides for a project named `my-app`.
+
+```yaml
+# Agent Orca starts for a new task: claude, codex, opencode, ...
+# Default: the agent Orca reports as its own default.
+defaultAgent: claude
+
+# Base folder for plain project names in the Claude Code, Codex and tmux tools.
+projectsRoot: ~/workspace
+
+# Maximum characters per text block. Images pass through intact.
+maxOutput: 20000
+
+# Allow screen observation and approved GUI tasks through the Freefall CLI.
+freefall: false
+
+# Task registry used by tasks and check_in.
+stateFile: ~/.earpiece/tasks.yaml
+
+# One JSON line per tool call, read by the menu bar app's status check and icon. false turns it off.
+activityFile: ~/.earpiece/activity.jsonl
+
+# Optional alternate folder of compiled adapters. Replaces the default directory.
+# adaptersDir: ./adapters
+
+# Executable paths. Without one, Earpiece searches PATH, Homebrew and your login shell.
+binaries:
+  orca: /usr/local/bin/orca
+  claude: ~/.local/bin/claude
+  freefall: ~/freefall/.venv/bin/freefall
+
+# Per project. Keys are Orca repo names, IDs or paths.
+projects:
+  my-app:
+    defaultAgent: codex
+    # Shell command that starts the agent, instead of Orca's launcher. Runs through your login shell
+    launchCommand: my-launcher
+    # Parent directory for new worktrees. <name> or {name} places the task's slug
+    worktreeRoot: ~/workspace/my-app-wt-<name>
+
+# Added to the instructions the assistant receives.
+instructions: |
+  Keep spoken replies to one sentence.
+# append (default) or replace
+instructionsMode: append
+
+# Voice commands. Each one becomes a tool the assistant calls when you say a trigger.
+commands:
+  standup:
+    description: Summarize every running task.
+    triggers: ["standup", "what's everyone doing"]
+    # Returned to the assistant, which follows it. Use tool + args instead to run an existing tool
+    prompt: Call tasks, then check_in on anything waiting on me. One sentence per task.
+```
+
+A requested agent takes precedence over the project's agent, the global agent, and Orca's default. The installer adds a `$schema` line pointing at [config.schema.json](../config.schema.json), so editors with the YAML language server autocomplete keys and flag type errors.

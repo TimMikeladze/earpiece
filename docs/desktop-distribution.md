@@ -11,6 +11,13 @@
 
 ## Release
 
+Run from `main` on an Apple Silicon Mac.
+
+```sh
+bun run release   # Choose a version, commit, tag and push
+npm publish       # Build and upload the app, then publish earpiece
+```
+
 `bun run release` bumps every version together: root, `desktop/package.json` and `desktop/electrobun.config.ts`. Then `npm publish` at the root typechecks, tests, builds the app, checks it's at the same version (and, when `ELECTROBUN_DEVELOPER_ID` is set, that `spctl` reports `Notarized Developer ID`), uploads it to the GitHub release, writes `macos/app.json` and publishes. Publishing needs `gh` signed in with push access to the repo. Without `ELECTROBUN_DEVELOPER_ID` the app ships unsigned.
 
 ## Why not unsigned
@@ -51,7 +58,7 @@ npm doesn't set `com.apple.quarantine`, so an ad-hoc signed app from npm opens w
 - [ ] On a second macOS user account or a clean Mac: `npx earpiece@latest`, accept the menu bar app, confirm it opens with no prompt and the checklist goes green after a Claude Desktop restart.
 - [ ] `npx earpiece@latest app` again reports "Already up to date".
 - [ ] On Linux, `npx earpiece@latest` installs and `earpiece app` reports it needs an Apple Silicon Mac.
-- [ ] Drop the "unsigned" notes: the Gatekeeper limitation in `macos-app.md` and the build paragraph in the README.
+- [ ] Drop the "unsigned" notes: the Gatekeeper limitation in `macos-app.md` and the [build instructions](macos-app.md#build-from-source).
 
 ### Decisions left
 

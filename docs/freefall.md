@@ -1,6 +1,30 @@
 # Using Freefall from Earpiece
 
-[Install the app and CLI on macOS](../README.md#install-on-an-apple-silicon-mac) or use the [upstream CLI instructions](https://github.com/walidboulanouar/freefall#command-line). From an Earpiece checkout, point setup at the directory containing the Freefall executable.
+Earpiece calls `freefall mcp`. The CLI can preview actions on its own. Live control also needs the Freefall app running. Setup leaves Freefall off by default, even with `--yes`.
+
+## Install on an Apple silicon Mac
+
+1. Build the [Freefall app and CLI](https://github.com/walidboulanouar/freefall#install) together. You need macOS 14 or newer, Apple’s Command Line Tools and either `uv` or Python 3.11 or newer. If you already have the CLI on your PATH, skip to step 3.
+
+   ```bash
+   git clone https://github.com/walidboulanouar/freefall.git ~/freefall
+   make -C ~/freefall app
+   open ~/freefall/app/build/Freefall.app
+   ```
+
+2. In Freefall, choose a model and review where frames go. In System Settings → Privacy & Security, grant **Freefall** Screen Recording and Accessibility. Enable Microphone for voice input in Freefall. Keep the checkout in place. The app uses its Python environment.
+
+3. Enable the adapter using Earpiece from GitHub. The PATH change applies to this command only. Setup checks Freefall’s MCP tool list and saves the CLI path in `~/.earpiece/config.yaml`.
+
+   ```bash
+   PATH="$HOME/freefall/.venv/bin:$PATH" npx github:TimMikeladze/earpiece setup --freefall --no-install
+   ```
+
+4. Restart Claude Desktop and say **“List my Freefall tasks.”** This checks the connection without taking a screenshot. You only need the Earpiece registration.
+
+## Run from source
+
+From an Earpiece checkout, point setup at the directory containing the Freefall executable.
 
 ```bash
 PATH="$HOME/freefall/.venv/bin:$PATH" bun run setup --freefall --no-install

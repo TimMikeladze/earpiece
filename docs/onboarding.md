@@ -7,10 +7,24 @@ npx earpiece                       # the npm release
 npx github:TimMikeladze/earpiece   # the latest main
 ```
 
+## Which assistants work
+
+Earpiece speaks MCP over stdio, so the assistant's app has to run local MCP servers. Setup registers Earpiece with Claude Desktop. It writes the registration to `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and `~/.config/Claude/claude_desktop_config.json` on Linux.
+
+For [voice mode on your phone](https://support.claude.com/en/articles/11101966-use-voice-mode), use a conversation that supports [local connectors through Claude Desktop](https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile). If Claude can’t list Earpiece’s adapters, check that the conversation is connected to the right computer and [Earpiece is running in Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
+
+Other MCP hosts that start a local command can run Earpiece too. For remote access, use a host that can pair devices and make local tools available to your phone. Earpiece needs no port forwarding or public server. Point the host at the installed server using an absolute path.
+
+```json
+{ "command": "node", "args": ["/home/<you>/.earpiece/app/dist/server.js"] }
+```
+
+ChatGPT only connects to remote MCP servers over SSE or streamable HTTP ([OpenAI developer mode](https://developers.openai.com/api/docs/guides/developer-mode)). Earpiece doesn't serve HTTP yet, so ChatGPT can't reach it.
+
 ## Distribution
 
 - The package has an `earpiece` bin with `setup` (default), `check`, and `serve`. `prepare` builds with `tsc` and `node`, so a git install works without Bun.
-- Published to npm as `earpiece` under the MIT license. `bun run release` bumps the version, commits, tags and pushes; `npm publish` then runs the typecheck and tests (`prepublishOnly`), builds (`prepare`) and uploads. The README's Release section has the commands.
+- Published to npm as `earpiece` under the MIT license. `bun run release` bumps the version, commits, tags and pushes; `npm publish` then runs the typecheck and tests (`prepublishOnly`), builds (`prepare`) and uploads. See [Release](desktop-distribution.md#release).
 - One skill, `skills/earpiece`, covers setup, config edits and troubleshooting. It ships inside the package, the wizard links it for Claude Code, and `npx skills add TimMikeladze/earpiece` installs it for any agent the skills CLI supports. An agent shell has no TTY, so the skill runs setup with `--no-install` and asks the user before each install command.
 - A Claude Desktop extension bundle (`.mcpb`) is a possible later one-click option. Not built.
 

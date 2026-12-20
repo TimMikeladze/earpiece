@@ -148,3 +148,13 @@ Health had the right checks in the wrong form: a page you visit instead of a sta
 - [x] UI pass on all three windows ([desktop-ui-pass.md](desktop-ui-pass.md))
 - [x] Signing and notarization config, npm platform package and `earpiece app` ([desktop-distribution.md](desktop-distribution.md))
 - [ ] Developer ID signing and notarization (needs a Developer ID Application certificate)
+
+## Build from source
+
+```bash
+cd desktop
+bun install
+bun run dev
+```
+
+`bun run build` writes the app to `desktop/build/stable-macos-arm64/` and a DMG to `desktop/artifacts/`. Without `ELECTROBUN_DEVELOPER_ID` set the app is unsigned, so Gatekeeper blocks the DMG's copy; right-click it and choose Open. [Shipping the menu bar app through npm](desktop-distribution.md) covers signing.
