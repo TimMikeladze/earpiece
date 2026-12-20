@@ -1,8 +1,8 @@
 <h1 align="center"><img src="desktop/icon.iconset/icon_128x128.png" width="64" alt=""><br>Earpiece</h1>
 
-Start Claude Code or Codex on your computer from your phone. Ask what the agent is doing, answer a question or stop the session by voice.
+Use Claude’s voice mode on your phone to run Claude Code or Codex on your computer. You can start a task, ask how it’s going, answer the agent’s questions or stop the session.
 
-Earpiece is a local MCP server. Claude connects your phone to Claude Desktop over the internet, so the devices can be on different networks. You don't need to open a port.
+Earpiece runs locally as an MCP server for Claude Desktop. Keep your computer awake and online with Claude Desktop open. Claude handles the connection, so you can use cellular data without opening a port on your computer.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/cover-dark.svg">
