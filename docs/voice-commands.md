@@ -13,6 +13,7 @@ The assistant hears the user, not Earpiece. Everything here works by putting tex
 - `commands` maps a tool name (`^[a-zA-Z0-9_-]{1,64}$`) to `description`, optional `triggers`, optional `params`, and at least one of `prompt` or `tool`.
 - Each command is an MCP tool. Its description includes the trigger phrases, and the instructions repeat them.
 - `params` maps a name to a description string or `{ description, optional }`. Every param is a string. `{name}` placeholders in `prompt` and string `args` values are filled from them. An undeclared placeholder is a config error.
+- `project` ties the command to one project. `{project}` is filled with it without a param. When the tool accepts a `project` arg and `args` leaves it out, it's preset to `project`, which also satisfies a tool that requires it; an explicit `args.project` wins. The tool description and instructions list end with `Project: <name>.` A param named `project` on a command with `project` is a config error. The value doesn't have to be a key under `projects`.
 - `prompt` only: the call returns the filled prompt, which the assistant follows. It's read-only.
 - `tool` with `args`: the call runs an existing built-in or adapter tool through the normal argument checks. An arg that is exactly `{name}` is omitted when an optional param is missing. A `prompt` alongside is appended to the tool output.
 - A command inherits `readOnly` and `needsApproval` from its tool. `confirmed` can't be preset in `args`; the command exposes it like the tool does, so the approval gate still applies.

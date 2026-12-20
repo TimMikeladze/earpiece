@@ -122,6 +122,11 @@
               "pattern": "\\S"
             }
           },
+          "project": {
+            "description": "Project this command works on. Fills {project} and presets the tool's project arg.",
+            "type": "string",
+            "pattern": "\\S"
+          },
           "params": {
             "description": "String params filled into {name} placeholders. Required unless optional: true.",
             "type": "object",

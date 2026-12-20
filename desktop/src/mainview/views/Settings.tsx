@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { StateIcon } from "@/components/status";
 import { cn } from "@/lib/utils";
 import { api, useSnapshot } from "../rpc";
-import { CommandsPane } from "./settings/Commands";
+import { CommandsPane, type CommandRequest } from "./settings/Commands";
 import { AdaptersPane, GeneralPane, InstructionsPane, ProjectsPane } from "./settings/panes";
 import { StatusPane } from "./settings/Status";
 import appIcon from "../../../icon.iconset/icon_32x32@2x.png";
@@ -32,6 +32,7 @@ export default function Settings() {
 	const [dirty, setDirty] = useState<Partial<Record<Section, boolean>>>({});
 	const [snapshot] = useSnapshot();
 	const [dismissed, setDismissed] = useState<string | null>(null);
+	const [commandRequest, setCommandRequest] = useState<CommandRequest | null>(null);
 	const notReady = snapshot !== null && !snapshot.ready;
 	const update = snapshot?.update && snapshot.update.latest !== dismissed ? snapshot.update : null;
 	const reload = () => api.settings({}).then((next) => {
@@ -154,13 +155,20 @@ export default function Settings() {
 							<GeneralPane {...paneProps("general", data)} />
 						</div>
 						<div className={cn("min-h-0 flex-1", section !== "commands" && "hidden")}>
-							<CommandsPane {...paneProps("commands", data)} />
+							<CommandsPane {...paneProps("commands", data)} request={commandRequest} />
 						</div>
 						<div className={cn("min-h-0 flex-1", section !== "adapters" && "hidden")}>
 							<AdaptersPane {...paneProps("adapters", data)} />
 						</div>
 						<div className={cn("min-h-0 flex-1", section !== "projects" && "hidden")}>
-							<ProjectsPane {...paneProps("projects", data)} />
+							<ProjectsPane
+								{...paneProps("projects", data)}
+								onOpenCommand={(request) => {
+									// A fresh object each time, so asking for the same command twice still selects it.
+									setCommandRequest({ ...request });
+									setSection("commands");
+								}}
+							/>
 						</div>
 						<div className={cn("min-h-0 flex-1", section !== "instructions" && "hidden")}>
 							<InstructionsPane {...paneProps("instructions", data)} />

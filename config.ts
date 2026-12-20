@@ -28,6 +28,7 @@ export const commandParamSchema = z.union([
 export const commandSchema = z.strictObject({
   description: nonblank.describe("What the command does. Shown to the assistant as the tool description."),
   triggers: z.array(nonblank).optional().describe("Phrases that should call this command."),
+  project: nonblank.optional().describe("Project this command works on. Fills {project} and presets the tool's project arg."),
   params: z.record(z.string().regex(/^[A-Za-z_][\w-]*$/, "Expected a param name"), commandParamSchema).optional()
     .describe("String params filled into {name} placeholders. Required unless optional: true."),
   prompt: nonblank.optional().describe("Text returned to the assistant to follow. Appended to the tool output when tool is set."),
@@ -43,7 +44,10 @@ export const commandSchema = z.strictObject({
   if (command.args && Object.hasOwn(command.args, "confirmed")) {
     ctx.addIssue({ code: "custom", path: ["args", "confirmed"], message: "Approval can't be preset" });
   }
-  const declared = new Set(Object.keys(command.params ?? {}));
+  if (command.project && Object.hasOwn(command.params ?? {}, "project")) {
+    ctx.addIssue({ code: "custom", path: ["params", "project"], message: "project is set on the command, so it can't be a param" });
+  }
+  const declared = new Set([...Object.keys(command.params ?? {}), ...(command.project ? ["project"] : [])]);
   const texts: [string[], string][] = [
     ...(command.prompt ? [[["prompt"], command.prompt] as [string[], string]] : []),
     ...Object.entries(command.args ?? {}).flatMap(([key, value]) =>

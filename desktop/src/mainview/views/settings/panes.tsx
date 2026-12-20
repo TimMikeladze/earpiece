@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FileCog, FolderGit2, FolderOpen, Loader2, Plus, RotateCw, Trash2 } from "lucide-react";
+import { AudioLines, ChevronRight, FileCog, FolderGit2, FolderOpen, Loader2, Plus, RotateCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ProjectForm, SaveResult, SettingsData, ShowIn } from "../../../shared/types";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { api } from "../../rpc";
+import type { CommandRequest } from "./Commands";
 import { toolTag } from "./tags";
 import { Callout, Chip, Group, ListItem, PaneHeader, Row, SaveBar, Segmented, useDraft, useSaveShortcut } from "./ui";
 
@@ -240,7 +241,7 @@ function projectProblem(projects: ProjectForm[]) {
 	return null;
 }
 
-export function ProjectsPane({ data, active, onSaved, onDirty }: PaneProps) {
+export function ProjectsPane({ data, active, onSaved, onDirty, onOpenCommand }: PaneProps & { onOpenCommand: (request: CommandRequest) => void }) {
 	const { draft: projects, setDraft: setProjects, dirty, revert, adoptNextLoad } = useDraft(data.projects);
 	const [selected, setSelected] = useState(0);
 	const [busy, setBusy] = useState(false);
@@ -249,6 +250,8 @@ export function ProjectsPane({ data, active, onSaved, onDirty }: PaneProps) {
 	useEffect(() => setSelected((index) => Math.min(index, Math.max(0, projects.length - 1))), [projects.length]);
 
 	const project = projects[selected] as ProjectForm | undefined;
+	const key = project?.key.trim() ?? "";
+	const linked = key ? data.commands.filter((command) => command.project.trim().toLowerCase() === key.toLowerCase()) : [];
 	const problem = projectProblem(projects);
 	const update = (patch: Partial<ProjectForm>) => setProjects((list) => list.map((p, i) => (i === selected ? { ...p, ...patch } : p)));
 	const unchanged = (p: ProjectForm) => data.projects.some((original) => JSON.stringify(original) === JSON.stringify(p));
@@ -317,6 +320,29 @@ export function ProjectsPane({ data, active, onSaved, onDirty }: PaneProps) {
 									<Row label="Worktree root" htmlFor="project-root" hint={<>Where new worktrees go. <code className="font-mono">&lt;name&gt;</code> or <code className="font-mono">{"{name}"}</code> places the task's slug.</>} stacked>
 										<Input id="project-root" className="font-mono" placeholder="~/workspace/my-app-wt-<name>" value={project.worktreeRoot} onChange={(e) => update({ worktreeRoot: e.target.value })} />
 									</Row>
+								</Group>
+								<Group title="Voice commands" description={key ? <>Commands tied to <span className="font-mono">{key}</span>. They fill in the project, so you don't have to say it.</> : "Name the project to tie voice commands to it."}>
+									{linked.map((command) => (
+										<button
+											key={command.name}
+											type="button"
+											onClick={() => onOpenCommand({ name: command.name })}
+											className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left first:rounded-t-xl hover:bg-muted/50"
+										>
+											<AudioLines className="size-4 shrink-0 text-muted-foreground" />
+											<span className="flex min-w-0 flex-1 flex-col">
+												<span className="truncate font-mono text-[13px]">{command.name}</span>
+												<span className="truncate text-xs text-muted-foreground">{command.triggers[0] ? `“${command.triggers[0]}”` : command.description}</span>
+											</span>
+											<ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+										</button>
+									))}
+									<div className="flex items-center gap-3 px-4 py-2.5">
+										{linked.length === 0 && <span className="flex-1 text-[13px] text-muted-foreground">No voice commands for this project yet.</span>}
+										<Button variant="outline" size="sm" className={cn(linked.length > 0 && "ml-auto")} disabled={!key} onClick={() => onOpenCommand({ project: key })}>
+											<Plus /> New command
+										</Button>
+									</div>
 								</Group>
 								{(error || (problem && dirty)) && <Callout tone="fail">{error ?? problem}</Callout>}
 							</div>

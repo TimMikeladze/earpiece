@@ -75,6 +75,8 @@ export interface CommandForm {
 	name: string;
 	description: string;
 	triggers: string[];
+	// Blank when the command isn't tied to a project.
+	project: string;
 	params: { name: string; description: string; optional: boolean }[];
 	mode: "prompt" | "tool";
 	prompt: string;

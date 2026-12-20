@@ -160,9 +160,14 @@ function commandAction(name: string, command: CommandConfig): Action {
       ? `tool ${command.tool} is another command.` : `unknown tool ${command.tool}.`);
   }
   const accepted = target ? propertiesFor(target.action) : {};
+  // A command's project presets the tool's project arg unless args sets one.
+  const presetArgs: ToolArguments = {
+    ...(command.project && Object.hasOwn(accepted, "project") ? { project: "{project}" } : {}),
+    ...command.args,
+  };
   const unknown = Object.keys(command.args ?? {}).find((key) => !Object.hasOwn(accepted, key));
   if (unknown) throw invalid(`${command.tool} does not accept ${unknown}.`);
-  const missing = target?.action.required?.find((key) => !Object.hasOwn(command.args ?? {}, key));
+  const missing = target?.action.required?.find((key) => !Object.hasOwn(presetArgs, key));
   if (missing) throw invalid(`args must set ${missing} for ${command.tool}.`);
   const mistyped = Object.entries(command.args ?? {}).find(([key, value]) =>
     typeof value === "string" && placeholders(value).length ? accepted[key].type !== "string" : !matchesType(value, accepted[key]));
@@ -171,7 +176,8 @@ function commandAction(name: string, command: CommandConfig): Action {
   const params = Object.entries(command.params ?? {});
   const phrases = command.triggers?.map((phrase) => `"${phrase}"`).join(", ");
   return {
-    description: command.description + (phrases ? ` Use when the user says ${phrases}.` : ""),
+    description: command.description + (phrases ? ` Use when the user says ${phrases}.` : "") +
+      (command.project ? ` Project: ${command.project}.` : ""),
     params: Object.fromEntries(params.map(([key, param]) => [key, {
       type: "string", description: typeof param === "string" ? param : param.description,
     }])),
@@ -179,11 +185,14 @@ function commandAction(name: string, command: CommandConfig): Action {
     readOnly: target ? target.action.readOnly : true,
     needsApproval: target?.action.needsApproval,
     run: async (_ctx, args) => {
-      const values = Object.fromEntries(params.map(([key]) => [key, args[key] as string | undefined]));
+      const values: Record<string, string | undefined> = {
+        ...Object.fromEntries(params.map(([key]) => [key, args[key] as string | undefined])),
+        ...(command.project ? { project: command.project } : {}),
+      };
       const prompt = command.prompt ? fill(command.prompt, values) : "";
       if (!target) return prompt;
       const output = await callTool(target, {
-        ...fillArgs(command.args ?? {}, values),
+        ...fillArgs(presetArgs, values),
         ...(args.confirmed !== undefined ? { confirmed: args.confirmed } : {}),
       });
       if (!prompt) return output;
@@ -211,8 +220,9 @@ const builtInInstructions =
   "Identify the requested project or worktree before calling these tools. Ask the user if the target is unclear.";
 
 function serverInstructions() {
-  const commands = Object.entries(config.commands).map(([name, { description, triggers }]) =>
-    `- ${name}: ${description}${triggers?.length ? ` Phrases: ${triggers.map((t) => `"${t}"`).join(", ")}.` : ""}`);
+  const commands = Object.entries(config.commands).map(([name, { description, triggers, project }]) =>
+    `- ${name}: ${description}${triggers?.length ? ` Phrases: ${triggers.map((t) => `"${t}"`).join(", ")}.` : ""}` +
+    (project ? ` Project: ${project}.` : ""));
   return [
     config.instructionsMode === "replace" ? "" : builtInInstructions,
     config.instructionsMode !== "replace" && tools.has("freefall_observe")

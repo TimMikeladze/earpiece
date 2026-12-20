@@ -22,6 +22,7 @@ export function commandToForm(name: string, value: CommandValue): CommandForm {
 		name,
 		description: value.description ?? "",
 		triggers: value.triggers ?? [],
+		project: value.project ?? "",
 		params: Object.entries(value.params ?? {}).map(([key, param]) =>
 			typeof param === "string" ? { name: key, description: param, optional: false } : { name: key, description: param.description, optional: Boolean(param.optional) }),
 		mode: value.tool ? "tool" : "prompt",

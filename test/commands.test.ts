@@ -36,6 +36,13 @@ const commands = {
     tool: "orca_start_task",
     args: { project: "{project}", prompt: "Add dark mode in {project}.", agent: "{agent}" },
   },
+  "chattable-task": {
+    description: "Start a task in chattable.",
+    project: "chattable",
+    params: { prompt: "What to build" },
+    tool: "orca_start_task",
+    args: { prompt: "{prompt} in {project}." },
+  },
   "close-tab": {
     description: "Close a terminal tab.",
     params: { worktree: "Worktree selector", terminal: "Terminal handle" },
@@ -78,6 +85,22 @@ test("publishes commands as tools and runs them", async () => {
   expect(await call("close-tab", { worktree: "w", terminal: "t" }, settings)).toStartWith("Not run");
 });
 
+test("a command's project fills {project} and presets the tool's project arg", async () => {
+  const settings = configure({ commands });
+  const { tools } = await listTools(settings);
+  const task = tools.find(({ name }) => name === "chattable-task") as unknown as {
+    description: string; inputSchema: { required: string[] };
+  };
+  expect(task.description).toEndWith("Project: chattable.");
+  expect(task.inputSchema.required).toEqual(["prompt"]);
+  const { instructions } = await rpc<{ instructions: string }>("initialize", {}, settings);
+  expect(instructions).toContain("- chattable-task: Start a task in chattable. Project: chattable.");
+
+  const started = JSON.parse(await call("chattable-task", { prompt: "Add dark mode" }, settings));
+  expect(started.echo).toContain("id:repo-chattable");
+  expect(started.echo).toContain("Add dark mode in chattable.");
+});
+
 test("refuses commands that preset approval or point at unknown tools", () => {
   const start = (config: object) => spawnSync("node", [server], {
     env: { ...process.env, ...configure(config) },
@@ -90,6 +113,9 @@ test("refuses commands that preset approval or point at unknown tools", () => {
 
   const placeholder = start({ commands: { bad: { description: "x", prompt: "Check {project}" } } });
   expect(placeholder.stderr).toContain("Undeclared param {project}");
+
+  const doubled = start({ commands: { bad: { description: "x", project: "app", params: { project: "p" }, prompt: "{project}" } } });
+  expect(doubled.stderr).toContain("commands.bad.params.project");
 
   const unknown = start({ commands: { bad: { description: "x", tool: "nope" } } });
   expect(unknown.status).not.toBe(0);
