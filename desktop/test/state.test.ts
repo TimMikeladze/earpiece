@@ -19,6 +19,13 @@ describe("showIn", () => {
 		expect(loadState(file({ showIn: "nowhere" })).showIn).toBe("menu-bar");
 	});
 
+	test("keys from older versions are dropped", () => {
+		const state = loadState(file({ sessions: [{ id: "s", start: "x", end: null }], awayMinutes: 10, showIn: "both" }));
+		expect(state).not.toHaveProperty("sessions");
+		expect(state).not.toHaveProperty("awayMinutes");
+		expect(state.showIn).toBe("both");
+	});
+
 	test("a saved choice survives a restart", () => {
 		const path = file({});
 		saveState({ ...loadState(path), showIn: "dock" }, path);

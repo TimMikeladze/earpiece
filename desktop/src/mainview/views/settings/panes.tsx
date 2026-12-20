@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import type { ProjectForm, SaveResult, SettingsData, ShowIn } from "../../../shared/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -16,7 +15,6 @@ import { Callout, Chip, Group, ListItem, PaneHeader, Row, SaveBar, Segmented, us
 type PaneProps = { data: SettingsData; active: boolean; onSaved: (result: SaveResult) => boolean; onDirty: (dirty: boolean) => void };
 
 // ---------- General ----------
-const AWAY_PRESETS = [2, 5, 10, 15, 20, 30, 45, 60];
 const SHOW_IN: { value: ShowIn; label: string; saved: string }[] = [
 	{ value: "menu-bar", label: "Menu bar", saved: "Earpiece shows in the menu bar only." },
 	{ value: "dock", label: "Dock", saved: "Earpiece shows in the Dock only." },
@@ -24,26 +22,13 @@ const SHOW_IN: { value: ShowIn; label: string; saved: string }[] = [
 ];
 
 export function GeneralPane({ data, onSaved }: PaneProps) {
-	const [minutes, setMinutes] = useState(data.awayMinutes);
 	const [login, setLogin] = useState(data.launchAtLogin);
 	const [savingLogin, setSavingLogin] = useState(false);
 	const [showIn, setShowIn] = useState(data.showIn);
 	useEffect(() => setShowIn(data.showIn), [data.showIn]);
-	useEffect(() => setMinutes(data.awayMinutes), [data.awayMinutes]);
 	useEffect(() => setLogin(data.launchAtLogin), [data.launchAtLogin]);
-	const presets = AWAY_PRESETS.includes(minutes) ? AWAY_PRESETS : [...AWAY_PRESETS, minutes].sort((a, b) => a - b);
 
 	// App settings live in desktop.json, so they apply right away. Nothing to check.
-	async function saveMinutes(value: number) {
-		const previous = minutes;
-		setMinutes(value);
-		const result = await api.saveSettings({ awayMinutes: value });
-		if (!result.ok) {
-			setMinutes(previous);
-			toast.error(result.error);
-		} else onSaved({ ...result, message: `Away after ${value} minutes.` });
-	}
-
 	async function saveLogin(value: boolean) {
 		setLogin(value);
 		setSavingLogin(true);
@@ -67,25 +52,9 @@ export function GeneralPane({ data, onSaved }: PaneProps) {
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
-			<PaneHeader title="General" description="How on-call mode and the app behave on this Mac. These apply right away." />
+			<PaneHeader title="General" description="How the app behaves on this Mac. These apply right away." />
 			<div className="min-h-0 flex-1 overflow-y-auto">
 				<div className="mx-auto flex max-w-3xl flex-col gap-6 px-5 pb-8 @xl:px-8">
-					<Group title="On call">
-						<Row label="Away after" hint="On call ends when you touch the keyboard or mouse after this long idle. The away report opens then.">
-							<Select value={String(minutes)} onValueChange={(value) => void saveMinutes(Number(value))}>
-								<SelectTrigger className="w-36" aria-label="Away after">
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									{presets.map((value) => (
-										<SelectItem key={value} value={String(value)}>
-											{value} minutes
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</Row>
-					</Group>
 					<Group title="App">
 						<Row label="Show in" hint="Clicking either icon opens this window. So does opening Earpiece again from Finder or Spotlight.">
 							<Segmented label="Show in" value={showIn} options={SHOW_IN} onChange={(value) => void saveShowIn(value)} />

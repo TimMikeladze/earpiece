@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseAssertions, parseBattery, parseClamshell, parseClaudeProcess, parseIdleSeconds } from "../src/bun/system";
+import { parseAssertions, parseBattery, parseClamshell, parseClaudeProcess } from "../src/bun/system";
 import { parseCheckOutput, parseRegistration } from "../src/bun/earpiece";
 
 describe("macOS probe parsers", () => {
@@ -22,11 +22,6 @@ describe("macOS probe parsers", () => {
 	test("parseClamshell reads whether closing the lid sleeps the Mac", () => {
 		expect(parseClamshell('"AppleClamshellState" = No\n"AppleClamshellCausesSleep" = Yes')).toEqual({ closed: false, causesSleep: true });
 		expect(parseClamshell("")).toBeNull();
-	});
-
-	test("parseIdleSeconds converts nanoseconds", () => {
-		expect(parseIdleSeconds('    |   "HIDIdleTime" = 61500000000')).toBe(61);
-		expect(parseIdleSeconds("nothing")).toBeNull();
 	});
 
 	test("parseClaudeProcess finds Claude Desktop, not its helpers", () => {

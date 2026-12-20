@@ -166,7 +166,7 @@ freefall: false
 # Task registry used by tasks and check_in.
 stateFile: ~/.earpiece/tasks.yaml
 
-# One JSON line per tool call, read by the menu bar app's away report. false turns it off.
+# One JSON line per tool call, read by the menu bar app's status check and icon. false turns it off.
 activityFile: ~/.earpiece/activity.jsonl
 
 # Optional alternate folder of compiled adapters. Replaces the default directory.
@@ -213,7 +213,7 @@ bun run check-config                     # from a development checkout
 
 ## Menu bar app
 
-`desktop/` is a macOS menu bar app for leaving the Mac on call. It checks that a call would get through (awake, lid, network, Claude Desktop, registration, config), keeps the Mac awake while you're out, shows when voice is acting or reading the screen, and opens an away report when you're back. It also edits voice commands, running `earpiece check` before it saves.
+`desktop/` is a macOS menu bar app. It checks that a call would get through (awake, lid, network, Claude Desktop, registration, config) and shows a banner in every section when one fails, shows when voice is acting or reading the screen, and edits voice commands, running `earpiece check` before it saves.
 
 ```bash
 npx earpiece app

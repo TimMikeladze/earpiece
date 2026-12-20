@@ -23,14 +23,15 @@ type Section = (typeof SECTIONS)[number]["id"];
 
 type ConfigSection = Exclude<Section, "status">;
 
-// The app's one window. It opens on Status, which is what the tray icon is for.
+// The app's one window. It opens on General; a banner points to Status while a check fails.
 export default function Settings() {
 	const [data, setData] = useState<SettingsData | null>(null);
 	const [restart, setRestart] = useState(false);
-	const [section, setSection] = useState<Section>("status");
+	const [section, setSection] = useState<Section>("general");
 	const [dirty, setDirty] = useState<Partial<Record<Section, boolean>>>({});
 	const [snapshot] = useSnapshot();
 	const [dismissed, setDismissed] = useState<string | null>(null);
+	const notReady = snapshot !== null && !snapshot.ready;
 	const update = snapshot?.update && snapshot.update.latest !== dismissed ? snapshot.update : null;
 	const reload = () => api.settings({}).then(setData);
 	useEffect(() => void reload(), []);
@@ -95,7 +96,9 @@ export default function Settings() {
 								<Icon className="size-3.5" strokeWidth={2.25} />
 							</span>
 							<span className="hidden min-w-0 flex-1 truncate lg:block">{label}</span>
-							{dirty[id] ? (
+							{id === "status" && notReady ? (
+								<StateIcon state="fail" className={cn("absolute top-0.5 right-0.5 size-3 lg:static", section === id && "text-primary-foreground")} />
+							) : dirty[id] ? (
 								<span className={cn("absolute top-1 right-1 size-1.5 rounded-full lg:static", section === id ? "bg-primary-foreground" : "bg-primary")} aria-label="Unsaved changes" />
 							) : counts[id] ? (
 								<span className={cn("hidden text-xs tabular-nums lg:inline", section === id ? "text-primary-foreground/80" : "text-muted-foreground")}>{counts[id]}</span>
@@ -107,6 +110,15 @@ export default function Settings() {
 			</aside>
 			<main className="@container flex min-w-0 flex-1 flex-col">
 				{(update || restart) && <div className="flex shrink-0 flex-col gap-2 border-b px-3 pt-9 pb-3 lg:hidden">{notices}</div>}
+				{notReady && section !== "status" && (
+					<div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-destructive/10 px-8 py-2.5 text-[13px] text-destructive">
+						<StateIcon state="fail" />
+						<span className="min-w-0 flex-1">Earpiece isn't set up. {snapshot.summary}.</span>
+						<Button size="xs" variant="outline" onClick={() => setSection("status")}>
+							Open Status
+						</Button>
+					</div>
+				)}
 				{data?.error && section !== "status" && (
 					<div className="flex shrink-0 items-start gap-2.5 border-b bg-destructive/10 px-8 py-2.5 text-[13px] text-destructive">
 						<StateIcon state="fail" className="mt-px" />

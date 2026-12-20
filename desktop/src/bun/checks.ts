@@ -6,7 +6,6 @@ import type { Power, SleepAssertion } from "./system";
 
 export interface Probes {
 	assertions: SleepAssertion[];
-	holdingAwake: boolean;
 	power: Power;
 	clamshell: { closed: boolean; causesSleep: boolean } | null;
 	network: { online: boolean; interface: string | null };
@@ -31,13 +30,12 @@ export function awakeHolders(assertions: SleepAssertion[]): string[] {
 
 function awake(p: Probes): Check {
 	const base = { id: "awake", label: "Mac stays awake" };
-	if (p.holdingAwake) return { ...base, state: "ok", detail: "Earpiece is holding an idle-sleep assertion while you're on call." };
 	const holders = awakeHolders(p.assertions);
 	if (holders.length) {
 		const named = holders.length > MAX_HOLDERS ? `${holders.slice(0, MAX_HOLDERS).join(", ")} and ${holders.length - MAX_HOLDERS} more` : holders.join(", ");
-		return { ...base, state: "ok", detail: `Kept awake by ${named}. Go out adds Earpiece's own.` };
+		return { ...base, state: "ok", detail: `Kept awake by ${named}.` };
 	}
-	return { ...base, state: "warn", detail: "Nothing is keeping this Mac awake. Go out holds an idle-sleep assertion until you're back." };
+	return { ...base, state: "warn", detail: "Nothing is keeping this Mac awake. It can sleep while you're away, and calls won't get through." };
 }
 
 function lidAndPower(p: Probes): Check {

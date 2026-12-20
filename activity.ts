@@ -1,7 +1,7 @@
 import { appendFile, mkdir, rename, stat } from "node:fs/promises";
 import { dirname, join, basename, extname } from "node:path";
 
-// One JSON line per tool call, read by the desktop app's away report.
+// One JSON line per tool call, read by the desktop app's status check and icon.
 // Image data is counted, never written. String arguments and results are clipped.
 
 export type ActivityOutcome = "ok" | "error" | "refused" | "invalid";

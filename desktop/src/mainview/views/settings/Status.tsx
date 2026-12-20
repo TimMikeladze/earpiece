@@ -1,16 +1,16 @@
-import { useEffect, useState } from "react";
-import { ChevronRight, FileText, Loader2, Phone, Power, Radio } from "lucide-react";
+import { useState } from "react";
+import { Loader2, Phone, Power, Radio } from "lucide-react";
 import { toast } from "sonner";
 import type { Check, Snapshot } from "../../../shared/types";
-import { ago, clock, duration } from "../../../shared/format";
+import { ago } from "../../../shared/format";
 import { Button } from "@/components/ui/button";
-import { OutcomeTag, StateIcon } from "@/components/status";
+import { StateIcon } from "@/components/status";
 import { cn } from "@/lib/utils";
 import { api, useSnapshot } from "../../rpc";
 
 const ORDER = { fail: 0, warn: 1, ok: 2 } as const;
 
-// What the tray icon opens: whether a call would get through, Go out, and on call the live journal.
+// Whether a call from your phone would get through, and a test call to prove it.
 export function StatusPane() {
 	const [snapshot, setSnapshot] = useSnapshot();
 	return (
@@ -23,10 +23,8 @@ export function StatusPane() {
 						<div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
 							<Loader2 className="size-4 animate-spin" /> Checking…
 						</div>
-					) : snapshot.session ? (
-						<OnCall snapshot={snapshot} onChange={setSnapshot} />
 					) : (
-						<BeforeYouLeave snapshot={snapshot} onChange={setSnapshot} />
+						<Checklist snapshot={snapshot} onChange={setSnapshot} />
 					)}
 				</div>
 			</div>
@@ -34,7 +32,7 @@ export function StatusPane() {
 	);
 }
 
-function Header({ title, subtitle, tone, icon }: { title: string; subtitle: string; tone: "ok" | "warn" | "fail" | "live"; icon: React.ReactNode }) {
+function Header({ title, subtitle, tone, icon }: { title: string; subtitle: string; tone: "ok" | "warn" | "fail"; icon: React.ReactNode }) {
 	return (
 		<div className="flex items-center gap-3 px-4 pt-3.5 pb-3">
 			<span
@@ -43,7 +41,6 @@ function Header({ title, subtitle, tone, icon }: { title: string; subtitle: stri
 					tone === "ok" && "bg-ok/15 text-ok",
 					tone === "warn" && "bg-warn/15 text-warn",
 					tone === "fail" && "bg-destructive/15 text-destructive",
-					tone === "live" && "bg-primary/15 text-primary",
 				)}
 			>
 				{icon}
@@ -142,9 +139,6 @@ function Footer({ snapshot }: { snapshot: Snapshot }) {
 			<span className="min-w-0 flex-1 truncate px-2">
 				{snapshot.waiting > 0 ? <span className="font-medium text-warn">{snapshot.waiting} waiting on you</span> : "Nothing waiting"} · {snapshot.running} running
 			</span>
-			<Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => void api.openView({ view: "report" })}>
-				<FileText /> Reports
-			</Button>
 			<Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => void api.quit({})}>
 				<Power /> Quit
 			</Button>
@@ -152,17 +146,17 @@ function Footer({ snapshot }: { snapshot: Snapshot }) {
 	);
 }
 
-function BeforeYouLeave({ snapshot, onChange }: { snapshot: Snapshot; onChange: (snapshot: Snapshot) => void }) {
+function Checklist({ snapshot, onChange }: { snapshot: Snapshot; onChange: (snapshot: Snapshot) => void }) {
 	const failed = snapshot.checks.some((check) => check.state === "fail");
 	const warned = snapshot.checks.some((check) => check.state === "warn");
 	const sorted = [...snapshot.checks].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
 	const attention = sorted.filter((check) => check.state !== "ok" || check.action);
 	const passing = sorted.filter((check) => check.state === "ok" && !check.action);
-	const [busy, setBusy] = useState<"out" | "test" | null>(null);
+	const [busy, setBusy] = useState(false);
 	return (
 		<>
 			<Header
-				title={failed ? "Not ready" : "Ready to go out"}
+				title={failed ? "Not ready" : "Ready for calls"}
 				subtitle={snapshot.summary}
 				tone={failed ? "fail" : warned ? "warn" : "ok"}
 				icon={<Phone />}
@@ -192,101 +186,18 @@ function BeforeYouLeave({ snapshot, onChange }: { snapshot: Snapshot; onChange: 
 			<div className="flex flex-col gap-2 px-2 pt-3 pb-2">
 				<Button
 					className="h-9 w-full"
-					variant={failed ? "outline" : "default"}
-					disabled={busy !== null}
+					variant="outline"
+					disabled={busy}
 					onClick={async () => {
-						setBusy("out");
-						onChange(await api.goOut({}));
-						setBusy(null);
-					}}
-				>
-					{busy === "out" && <Loader2 className="animate-spin" />}
-					{failed ? "Go out anyway" : "Go out"}
-				</Button>
-				<Button
-					className="h-8 w-full"
-					variant="ghost"
-					disabled={busy !== null}
-					onClick={async () => {
-						setBusy("test");
+						setBusy(true);
 						onChange(await api.startTestLine({}));
-						setBusy(null);
+						setBusy(false);
 					}}
 				>
-					<Radio /> Test from your phone
+					{busy ? <Loader2 className="animate-spin" /> : <Radio />} Test from your phone
 				</Button>
 			</div>
 			<Footer snapshot={snapshot} />
-		</>
-	);
-}
-
-function useNow(ms: number) {
-	const [now, setNow] = useState(() => new Date());
-	useEffect(() => {
-		const timer = setInterval(() => setNow(new Date()), ms);
-		return () => clearInterval(timer);
-	}, [ms]);
-	return now;
-}
-
-function Stat({ value, label, tone }: { value: number | string; label: string; tone?: "warn" }) {
-	return (
-		<div className="flex flex-1 flex-col items-center rounded-lg border bg-card py-2">
-			<span className={cn("text-lg leading-tight font-semibold tabular-nums", tone === "warn" && "text-warn")}>{value}</span>
-			<span className="text-[11px] text-muted-foreground">{label}</span>
-		</div>
-	);
-}
-
-function OnCall({ snapshot, onChange }: { snapshot: Snapshot; onChange: (snapshot: Snapshot) => void }) {
-	const session = snapshot.session!;
-	const now = useNow(30_000);
-	const problems = snapshot.checks.filter((check) => check.state === "fail");
-	const calls = snapshot.live.length;
-	return (
-		<>
-			<Header title="On call" subtitle={`Since ${clock(session.start)} · ${duration(session.start, null, now)} · keeping this Mac awake`} tone="live" icon={<Radio />} />
-			{problems.length > 0 && (
-				<div className="mx-2 mb-2 flex gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-					<StateIcon state="fail" className="size-3.5" />
-					<span>{problems.map((check) => `${check.label}: ${check.detail}`).join(" ")}</span>
-				</div>
-			)}
-			<div className="mx-2 mb-2 flex gap-2">
-				<Stat value={calls >= 8 ? "8+" : calls} label="recent calls" />
-				<Stat value={snapshot.waiting} label="waiting" tone={snapshot.waiting ? "warn" : undefined} />
-				<Stat value={snapshot.running} label="running" />
-			</div>
-			<div className="mx-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
-				<p className="flex items-center gap-1.5 px-3 pt-2.5 pb-2 text-xs font-medium">
-					<span className="relative flex size-2">
-						<span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
-						<span className="relative inline-flex size-2 rounded-full bg-primary" />
-					</span>
-					Live from your phone
-				</p>
-				{snapshot.live.length === 0 ? (
-					<p className="px-3 pb-3 text-xs text-muted-foreground">No calls yet. They show up here as they happen.</p>
-				) : (
-					<ul className="min-h-0 flex-1 divide-y overflow-y-auto border-t">
-						{snapshot.live.map((entry) => (
-							<li key={entry.at + entry.tool} className="flex items-baseline gap-2.5 px-3 py-2 text-xs">
-								<span className="w-14 shrink-0 text-muted-foreground tabular-nums">{clock(entry.at)}</span>
-								<span className="min-w-0 flex-1 truncate font-mono text-[11.5px]">{entry.tool}</span>
-								<OutcomeTag entry={entry} />
-							</li>
-						))}
-					</ul>
-				)}
-			</div>
-			<p className="px-4 pt-2 text-[11px] leading-snug text-muted-foreground">Read-only here. Approvals happen by voice, so nobody at the desk can answer for you.</p>
-			<div className="px-2 pt-2.5 pb-2">
-				<Button className="h-9 w-full" onClick={async () => onChange(await api.comeBack({}))}>
-					I'm back <ChevronRight />
-				</Button>
-				<p className="pt-1.5 text-center text-[11px] text-muted-foreground">Or touch the keyboard or mouse after being away. The report opens then.</p>
-			</div>
 		</>
 	);
 }

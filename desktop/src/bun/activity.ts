@@ -33,9 +33,5 @@ export function readJournal(file: string | null): ActivityEntry[] {
 	return parseJournal(read(rotatedPath(file)) + "\n" + read(file)).sort((a, b) => a.at.localeCompare(b.at));
 }
 
-export function between(entries: ActivityEntry[], start: string, end: string | null) {
-	return entries.filter((entry) => entry.at >= start && (end === null || entry.at <= end));
-}
-
 export const SCREEN_TOOLS = new Set(["freefall_observe", "freefall_decide"]);
 export const isScreen = (entry: ActivityEntry) => SCREEN_TOOLS.has(entry.tool) || (entry.tool === "freefall_start_task" && entry.outcome === "ok");

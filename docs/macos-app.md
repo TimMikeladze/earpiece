@@ -1,6 +1,6 @@
 # Earpiece for macOS
 
-A menu bar app that keeps the Mac reachable while you're away, shows when voice is acting on it, and tells you what happened when you come back. It also edits voice commands without hand-writing YAML.
+A menu bar app that checks whether a call from your phone would get through, shows when voice is acting on the Mac, and edits voice commands without hand-writing YAML.
 
 Status: built with Electrobun in [`desktop/`](../desktop). `npx earpiece app` downloads it from the GitHub release that matches the installed `earpiece` version; see [Shipping the menu bar app through npm](desktop-distribution.md). Signing and notarization are wired up and wait on a Developer ID Application certificate; [Path to production](desktop-distribution.md#path-to-production) lists what's left. The Electrobun build under `app/` (ignored, no source) is an earlier attempt; see [The December 6 build](#the-december-6-build).
 
@@ -12,11 +12,11 @@ bun test ./test
 bun run build  # build/stable-macos-arm64/Earpiece.app and artifacts/macos-arm64-Earpiece.dmg
 ```
 
-`bun run preview:ui` serves the two windows in a browser with canned data (`src/mainview/dev/mock-rpc.ts`), on port 5199 or the next free one. Open `/#app` or `/#report`. `?theme=dark` forces dark mode, `?state=on-call` or `?state=problem` changes the Status section, `?update=1` shows the update card, and a prompt containing `FAIL` makes the mock save fail.
+`bun run preview:ui` serves the app window in a browser with canned data (`src/mainview/dev/mock-rpc.ts`), on port 5199 or the next free one. Open `/#app`. `?theme=dark` forces dark mode, `?state=problem` adds a failing check (and the not-set-up banner), `?update=1` shows the update card, and a prompt containing `FAIL` makes the mock save fail.
 
 `bun run build` waits on a lock while `bun run dev` is running, so quit the dev app first. `bundleMode` is `expanded`, so the built app is the app that runs, with no first-launch unpacking. `bun scripts/app-icon.ts` redraws `icon.iconset` from the tray drawing.
 
-Mockups of the earlier popover, the away report and the voice command editor: https://claude.ai/artifact/R54HtmS6BrTBXahLTtuDAv (private to the owner).
+Mockups of the earlier popover, the removed away report and the voice command editor: https://claude.ai/artifact/R54HtmS6BrTBXahLTtuDAv (private to the owner).
 
 ## Starting from what Earpiece is
 
@@ -32,15 +32,13 @@ Earpiece is a stdio MCP server. Claude Desktop starts it. You talk to your phone
 
 ## What the app does
 
-Three moments, in order of how much they matter.
+### Status: would a call get through
 
-### Before you leave: Go out
-
-The menu bar icon shows whether a call would get through. Clicking it opens the Earpiece window on its Status section: one checklist and one button. Failing and warning checks come first with their fixes; passing checks collapse to one line each, and a click shows the full detail.
+The menu bar icon shows whether a call would get through; a red dot means a check fails. Clicking it opens the Earpiece window on General. While a check fails, every other section shows a red banner ("Earpiece isn't set up. Calls won't get through: Claude Desktop.") with **Open Status**, and the Status item in the sidebar gets a red mark. The Status section is one checklist. Failing and warning checks come first with their fixes; passing checks collapse to one line each, and a click shows the full detail.
 
 | Check | Source | Fix offered |
 |---|---|---|
-| Mac stays awake | `pmset -g assertions`, apps only (system daemons are left out), plus our own `caffeinate -i` while on call | Go out holds the assertion |
+| Mac stays awake | `pmset -g assertions`, apps only (system daemons are left out) | Warn when nothing holds an idle-sleep assertion |
 | Lid and power | `pmset -g batt`, and `AppleClamshellCausesSleep` from `ioreg`, which says exactly whether closing the lid sleeps this Mac right now | Warn under 30% on battery, and when the lid would sleep it |
 | Online | `route -n get default`, no traffic sent | None |
 | Claude Desktop running | `ps`, `/Applications/Claude.app/Contents/MacOS/Claude` and its start time | Open Claude |
@@ -49,33 +47,21 @@ The menu bar icon shows whether a call would get through. Clicking it opens the 
 | Config applied | Config mtime newer than Claude Desktop's launch time | Restart Claude Desktop (asks first; open conversations reload) |
 | Phone reaches this Mac | Newest entry in the activity journal. An installed server without the journal asks for an update instead | Test from your phone |
 
-**Go out** (labelled **Go out anyway** while a check fails) turns on on-call mode: holds the sleep assertion, starts the away clock and switches the icon. **Test from your phone** shows "On your phone, open Claude in voice mode and ask: “Which Earpiece adapters are available?”" and waits up to 10 minutes for the next entry in the journal. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "It works. Your phone reached this Mac 12 s ago" means the whole path works.
+**Test from your phone** shows "On your phone, open Claude in voice mode and ask: “Which Earpiece adapters are available?”" and waits up to 10 minutes for the next entry in the journal. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "It works. Your phone reached this Mac 12 s ago" means the whole path works.
 
-### While you're away: visible on the desk
+### The menu bar icon
 
-The icon is a pair of earbuds with four states: idle, on call (one wave off each bud), acting (two waves; a tool call in the last 10 seconds) and screen in use (an orange dot; a Freefall observation, decision or running task). A red dot means a check fails. The app icon is the same pair, white on black. Screen in use is the one that matters to someone at the desk, and to you when you wonder later whether a screenshot was taken. Clicking the icon during a call shows the live journal. No controls; the person at the desk shouldn't be able to answer for you.
+The icon is a pair of earbuds with three states: idle, acting (two waves; a tool call in the last 10 seconds) and screen in use (an orange dot; a Freefall observation, decision or running task). A red dot means a check fails. The app icon is the same pair, white on black. Screen in use is the one that matters to someone at the desk, and to you when you wonder later whether a screenshot was taken.
 
-### When you return: the away report
+### Settings: shaping what voice can do
 
-On-call mode ends when keyboard or mouse input resumes after at least 5 minutes idle (`HIDIdleTime` from `ioreg`, polled every 5 seconds), or when you click **I'm back**. A window opens with what happened since **Go out**:
-
-- Waiting on you, first. Agents in Orca or tmux whose state is waiting, from the app's own `tasks` call.
-- Approved actions. Every call that ran with `confirmed: true`: what, when, which target.
-- Started work. New tasks with agent, project, branch and current state. **Open in Orca** jumps to the worktree; tmux tasks get **Attach in Terminal**.
-- Screen access. Count and times of observations and decisions. Screenshots aren't stored, so there's nothing to show beyond that.
-- Refused and failed calls. Missing targets, approval refusals, errors. This is where a misheard request shows up.
-
-Past reports stay in a list, one per on-call session.
-
-### At the desk: shaping what voice can do
-
-The app window's other sections, rarely opened. A sidebar in the style of System Settings picks the section, with Status first; a dot marks a pane with unsaved changes, and drafts survive switching panes. Under 1024px the sidebar shrinks to an icon rail and the update and restart cards move to a banner over the pane. Form rows stack once their group is narrower than 32rem, and the Voice commands and Projects lists move above the editor when the pane is narrower than 42rem. The away report puts its session list in a strip above the report under 768px.
+A sidebar in the style of System Settings picks the section; a dot marks a pane with unsaved changes, and drafts survive switching panes. Under 1024px the sidebar shrinks to an icon rail and the update and restart cards move to a banner over the pane. Form rows stack once their group is narrower than 32rem, and the Voice commands and Projects lists move above the editor when the pane is narrower than 42rem.
 
 - **Voice commands.** A list (filterable past six commands) and a form per command, grouped as Command, Listen for and Then: description, triggers, params, and either a prompt or a tool with args. The tool picker lists real tools from the app's own server with their read-only and needs-approval tags. Declared params show as insert buttons over the prompt, and a `{name}` with no matching param is flagged before Save. The YAML section shows what Save writes. Drafts are kept per command while you switch. Save (or Cmd+S) writes a temp copy next to `config.yaml`, runs `earpiece check` on it, and only then renames it over the real file. A failed check shows the error and changes nothing. Only changed fields are rewritten, so comments, folded prompts and inline lists stay as they were. Then the sidebar offers the restart.
 - **Adapters.** Each adapter with its binary path and its tools as chips coloured by tag; hover one for its description. Freefall's switch saves right away, after a confirm that repeats the screen-access warning from [freefall.md](freefall.md).
 - **Projects.** A list and a form for `defaultAgent`, `launchCommand` and `worktreeRoot` per project. Blank and duplicate project keys block Save.
 - **Instructions.** The `instructions` text and `instructionsMode` as Append / Replace, with a warning when Replace is picked.
-- **General.** The away threshold, where the app shows itself (menu bar, Dock or both) and launch at login (a login item through System Events; macOS asks once for permission). All three live in `desktop.json` and apply on change. Open or Show in Finder for `config.yaml`, and a Claude Desktop restart.
+- **General.** Where the app shows itself (menu bar, Dock or both) and launch at login (a login item through System Events; macOS asks once for permission). Both live in `desktop.json` and apply on change. Open or Show in Finder for `config.yaml`, and a Claude Desktop restart.
 
 ### Updates
 
@@ -121,11 +107,11 @@ The one change to the Node server, and useful without the app. After each `tools
 
 ### App
 
-- Electrobun 2, with Bun as the main process and React, Tailwind and shadcn in the webviews. `desktop/src/bun` is the main process, `desktop/src/mainview` the two windows (the app window with Status and settings sections, and the away report), `desktop/src/shared` the RPC types.
+- Electrobun 2, with Bun as the main process and React, Tailwind and shadcn in the webviews. `desktop/src/bun` is the main process, `desktop/src/mainview` the app window (Status and settings sections), `desktop/src/shared` the RPC types.
 - No Dock icon by default: a `postBuild` hook sets `LSUIElement` in the bundle's `Info.plist`, because Electrobun has no option for it. **Show in** under General switches at runtime with `Utils.setDockIconVisible`, so Dock or Both needs no rebuild. Dock only removes the tray icon. With a Dock icon the app also gets a menu bar with Settings (Cmd+,), Quit (Cmd+Q), Edit and Window. Clicking the Dock icon, or opening the app again from Finder or Spotlight, opens the app window. Electrobun shows the Dock icon on every reopen, so in menu-bar mode the app hides it again.
-- Clicking the tray icon opens or focuses the app window; it opens on Status. An earlier popover under the icon was dropped: macOS often refused to focus it, so it closed itself right after opening. The tray icons are drawn as PNGs at startup. Electrobun's `setImage` drops the template flag, so a state change recreates the tray.
+- Clicking the tray icon opens or focuses the app window; it opens on General. An earlier popover under the icon was dropped: macOS often refused to focus it, so it closed itself right after opening. The tray icons are drawn as PNGs at startup. Electrobun's `setImage` drops the template flag, so a state change recreates the tray.
 - System facts come from `pmset`, `ioreg`, `ps` and `route`, polled every 5 seconds. Tasks are refreshed every 30 seconds through the app's server copy.
-- App state (on-call sessions, away threshold, `showIn`, launch at login) is in `~/.earpiece/desktop.json`. An unknown `showIn` falls back to `menu-bar`, so a bad edit can't hide both icons.
+- App state (`showIn`, launch at login, the last update notified) is in `~/.earpiece/desktop.json`. Keys left by older versions (`sessions`, `awayMinutes`) are dropped on the next save. An unknown `showIn` falls back to `menu-bar`, so a bad edit can't hide both icons.
 - Node is still required. Run setup opens Terminal with `npx earpiece`.
 - To try it without touching your real setup, start it with `EARPIECE_HOME` pointing at a scratch folder and `EARPIECE_CLAUDE_CONFIG` at a copy of `claude_desktop_config.json`. `EARPIECE_DESKTOP_DRIVE=<file>` makes the app read steps from that file (click the tray icon, run script in one of its windows), which is how the windows were clicked through without a mouse.
 
@@ -137,23 +123,22 @@ The macOS webview doesn't restyle an element when an attribute inside `:where()`
 
 `app/build/*/Earpiece.app` had two tabs. **Tasks** was a sidebar of agents grouped by waiting, running and finished, with terminal output and a follow-up box. **Health** listed registration, server tool counts, binaries and whether Claude Desktop was running.
 
-Health had the right checks in the wrong form: a page you visit instead of a status you see before leaving. Tasks rebuilt Orca for someone sitting at the Mac, which is the one time Earpiece isn't needed. This design keeps the checks, moves them to the menu bar, and swaps the task viewer for a report of what voice did.
+Health had the right checks in the wrong form: a page you visit instead of a status you see before leaving. Tasks rebuilt Orca for someone sitting at the Mac, which is the one time Earpiece isn't needed. This design keeps the checks and moves them to the menu bar. A Go out button with on-call mode (a `caffeinate` assertion, idle detection and an away report of what voice did) shipped in 0.3.0 and was removed after it.
 
 ## Limitations
 
 - Closing a laptop lid sleeps the Mac unless it's on power with an external display. The app warns; it doesn't change `pmset`.
 - If the Mac goes down, nothing tells your phone. A heartbeat to an outside notifier would, but that sends data off the machine. Not planned.
 - The app can't see which Claude conversation is connected to this computer. Test from your phone covers it indirectly.
-- The away report only covers calls made after the journal ships.
 - Not signed with a Developer ID or notarized yet, so Gatekeeper blocks the DMG's app on first open. Right-click it and choose Open, or run `xattr -cr Earpiece.app`. `electrobun.config.ts` turns on signing and notarization when `ELECTROBUN_DEVELOPER_ID` is set. That needs a Developer ID Application certificate, and this Mac only has an Apple Development one.
 
 ## Pieces
 
 - [x] Activity journal in `server.ts`, config key, tests for each outcome and clipping
 - [x] `desktop/` Electrobun app, menu bar icon and status model
-- [x] Go-out checklist and on-call mode
+- [x] Status checklist
 - [x] Test from your phone
-- [x] Away report and history
+- [x] Removed Go out, on-call mode and the away report; app opens on General with a not-set-up banner
 - [x] Settings: voice command editor with check, then adapters, projects, instructions
 - [x] DMG and app icon
 - [x] UI pass on all three windows ([desktop-ui-pass.md](desktop-ui-pass.md))

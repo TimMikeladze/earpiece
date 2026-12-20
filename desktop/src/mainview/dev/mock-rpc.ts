@@ -1,9 +1,8 @@
 // Stand-in for ../rpc when the webview runs in a browser (`bun run preview:ui`).
-// Same exports, canned data, saves kept in memory. `?state=on-call` opens the
-// Status pane on call, `?state=problem` with a failing check, `?update=1` with
-// an update available.
+// Same exports, canned data, saves kept in memory. `?state=problem` adds a
+// failing check, `?update=1` an available update.
 import { useEffect, useState } from "react";
-import type { ActivityEntry, Check, EarpieceRPC, LiveTask, Report, SaveResult, SettingsData, Snapshot } from "../../shared/types";
+import type { ActivityEntry, Check, EarpieceRPC, SaveResult, SettingsData, Snapshot } from "../../shared/types";
 
 type Requests = EarpieceRPC["bun"]["requests"];
 type Api = { [K in keyof Requests]: (params: Requests[K]["params"]) => Promise<Requests[K]["response"]> };
@@ -26,11 +25,6 @@ const journal: ActivityEntry[] = [
 	entry(2, "check_in", "ok", { task: "checkout-500" }, { readOnly: true, result: "Waiting on you" }),
 ];
 
-const tasks: LiveTask[] = [
-	{ id: "t1", name: "checkout-500", app: "orca", project: "~/workspace/my-app", worktreePath: "/tmp/wt", agent: "claude", prompt: "Find why checkout returns 500", startedAt: minutesAgo(47), state: "waiting", status: "waiting on you", title: "Found it: the tax service times out. Proposed fix ready.", session: { transport: "orca", terminal: "a1" } },
-	{ id: "t2", name: "dark-mode", app: "orca", project: "~/workspace/site", worktreePath: "/tmp/wt2", agent: "codex", prompt: "Build dark mode", startedAt: minutesAgo(40), state: "running", status: "working", session: { transport: "tmux", session: "dark-mode" } },
-];
-
 function checks(): Check[] {
 	const problem = params.get("state") === "problem";
 	return [
@@ -47,7 +41,6 @@ function checks(): Check[] {
 	];
 }
 
-let session = params.get("state") === "on-call" ? { id: "s-now", start: minutesAgo(54), end: null } : null;
 let testLine: Snapshot["testLine"] = null;
 
 function snapshot(): Snapshot {
@@ -56,11 +49,9 @@ function snapshot(): Snapshot {
 	const warned = list.filter((check) => check.state === "warn").length;
 	return {
 		checks: list,
-		summary: failed ? "A call won't get through." : warned ? "Ready, with one thing to check." : "Ready to go out.",
+		summary: failed ? "Calls won't get through: Claude Desktop" : warned ? "Calls get through, 1 thing to check" : "Calls get through",
 		ready: !failed,
-		tray: failed ? "problem" : session ? "on-call" : "idle",
-		session,
-		live: [...journal].reverse(),
+		tray: failed ? "problem" : "idle",
 		waiting: 1,
 		running: 1,
 		lastCall: journal.at(-1)!.at,
@@ -103,7 +94,6 @@ const settings: SettingsData = {
 	],
 	instructions: 'Keep spoken replies to one sentence.\n"The dashboard" means the my-app project.',
 	instructionsMode: "append",
-	awayMinutes: 5,
 	launchAtLogin: false,
 	showIn: "menu-bar",
 	error: params.get("error") ? "Invalid YAML in config.yaml: bad indentation of a mapping entry at line 14" : null,
@@ -111,43 +101,13 @@ const settings: SettingsData = {
 
 const ok = (message = "Saved to config.yaml. earpiece check passed. 31 tools."): SaveResult => ({ ok: true, message, restartNeeded: true });
 
-function report(): Report {
-	const start = session?.start ?? minutesAgo(54);
-	return {
-		session: session ?? { id: "s1", start, end: minutesAgo(1) },
-		calls: journal.length,
-		waiting: [tasks[0]],
-		started: tasks,
-		approved: [{ at: journal[4].at, title: "Stop agent old-spike", detail: "orca_stop_agent · confirmed by voice" }],
-		screen: [{ at: journal[2].at, title: "Read the screen", detail: "freefall_observe" }],
-		notRun: [
-			{ at: journal[3].at, title: "Stop agent old-spike waited for approval", detail: "orca_stop_agent · no confirmed: true, nothing ran" },
-			{ at: journal[5].at, title: "Send dashbord refused", detail: "orca_send · No task named dashbord" },
-		],
-		all: journal,
-	};
-}
-
 export const api: Api = {
 	snapshot: async () => wait(snapshot(), 120),
 	runAction: async ({ id }) => wait({ ok: true, message: `Ran ${id}.` }),
-	goOut: async () => {
-		session = { id: "s-now", start: new Date().toISOString(), end: null };
-		return wait(snapshot());
-	},
-	comeBack: async () => {
-		session = null;
-		return wait(snapshot());
-	},
 	startTestLine: async () => {
 		testLine = { since: new Date().toISOString(), heard: null };
 		return wait(snapshot());
 	},
-	sessions: async () => wait([
-		{ session: { id: "s1", start: minutesAgo(54), end: minutesAgo(1) }, calls: journal.length },
-		{ session: { id: "s0", start: minutesAgo(60 * 26), end: minutesAgo(60 * 24) }, calls: 3 },
-	]),
-	report: async ({ id }) => wait(id === "s0" ? { ...report(), session: { id: "s0", start: minutesAgo(60 * 26), end: minutesAgo(60 * 24) }, calls: 0, waiting: [], started: [], approved: [], screen: [], notRun: [], all: [] } : report(), 400),
 	openTask: async () => wait({ ok: true, message: "Opened in Orca." }),
 	openView: async ({ view }) => void (location.hash = view),
 	settings: async () => wait(structuredClone(settings)),
@@ -180,8 +140,4 @@ export function useSnapshot() {
 		return () => void listeners.delete(setValue);
 	}, []);
 	return [value, setValue] as const;
-}
-
-export function onShowReport(_listener: (id: string) => void) {
-	return () => undefined;
 }

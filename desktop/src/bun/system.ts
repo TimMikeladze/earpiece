@@ -74,12 +74,6 @@ export function parseClamshell(text: string): { closed: boolean; causesSleep: bo
 	return { closed: state?.[1] === "Yes", causesSleep: causes[1] === "Yes" };
 }
 
-// `ioreg -c IOHIDSystem -d 4`. HIDIdleTime is nanoseconds since the last input.
-export function parseIdleSeconds(text: string): number | null {
-	const match = /"HIDIdleTime" = (\d+)/.exec(text);
-	return match ? Math.floor(Number(match[1]) / 1e9) : null;
-}
-
 export const CLAUDE_EXECUTABLE = "/Contents/MacOS/Claude";
 
 // `ps -axo pid=,lstart=,comm=`. lstart is "Fri Dec 18 16:58:11 2026" in local time.
@@ -106,11 +100,6 @@ export async function power() {
 export async function clamshell() {
 	const result = await run("ioreg", ["-r", "-k", "AppleClamshellState", "-d", "4"]);
 	return result.ok ? parseClamshell(result.stdout) : null;
-}
-
-export async function idleSeconds() {
-	const result = await run("ioreg", ["-c", "IOHIDSystem", "-d", "4"]);
-	return result.ok ? parseIdleSeconds(result.stdout) : null;
 }
 
 export async function claudeProcess() {

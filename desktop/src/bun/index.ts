@@ -1,5 +1,4 @@
 import { ApplicationMenu, BrowserView, BrowserWindow, Tray, Utils, app } from "electrobun/main";
-import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, watch } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { CheckActionId, EarpieceRPC, LiveTask, SaveResult, ShowIn, Snapshot, TrayState, View } from "../shared/types";
@@ -12,9 +11,8 @@ import {
 	activityPath, checkConfig, configModifiedAt, openClaude, readRegistration, restartClaude, tasksPath, writesJournal, type ConfigCheck, type RegistrationResult,
 } from "./earpiece";
 import { writeIcons } from "./icons";
-import { buildReport } from "./report";
 import { isRunning, isWaiting, ServerClient } from "./server-client";
-import { AwayTracker, endSession, loadState, openSession, saveState, startSession, type DesktopState } from "./state";
+import { loadState, saveState, type DesktopState } from "./state";
 import * as system from "./system";
 import { appVersion, fetchLatest, serverVersion, updateInfo } from "./updates";
 
@@ -26,13 +24,11 @@ const UPDATE_MS = 6 * 60 * 60_000;
 let registration: RegistrationResult = readRegistration();
 let client: ServerClient | null = null;
 let state: DesktopState = loadState();
-let caffeinate: ChildProcess | null = null;
 let configCheck: ConfigCheck | null = null;
 let configCheckKey = "";
 let tasks: LiveTask[] = [];
 let tasksAt = 0;
 let snapshot: Snapshot | null = null;
-let away = new AwayTracker(state.awayMinutes * 60);
 let latestVersion: string | null = null;
 
 const icons = writeIcons(join(Utils.paths.userData, "icons"));
@@ -51,23 +47,10 @@ function serverClient() {
 	return client;
 }
 
-// ---------- staying awake ----------
-function holdAwake() {
-	if (caffeinate) return;
-	// -i blocks idle sleep, -w ends caffeinate if this app dies.
-	caffeinate = spawn("caffeinate", ["-i", "-w", String(process.pid)], { stdio: "ignore" });
-	caffeinate.on("exit", () => (caffeinate = null));
-}
-
-function releaseAwake() {
-	caffeinate?.kill();
-	caffeinate = null;
-}
-
 // ---------- snapshot ----------
-async function refreshTasks(force = false) {
+async function refreshTasks() {
 	const server = serverClient();
-	if (!server || (!force && Date.now() - tasksAt < TASKS_MS)) return;
+	if (!server || Date.now() - tasksAt < TASKS_MS) return;
 	tasksAt = Date.now();
 	try {
 		tasks = await server.tasks();
@@ -101,7 +84,7 @@ function trayState(ready: boolean, journal: ReturnType<typeof readJournal>, now:
 	const freefallRunning = tasks.some((task) => task.session.transport === "freefall" && isRunning(task));
 	if (freefallRunning || recent(60_000).some(isScreen)) return "screen";
 	if (recent(10_000).length) return "acting";
-	return openSession(state) ? "on-call" : "idle";
+	return "idle";
 }
 
 async function buildSnapshot(): Promise<Snapshot> {
@@ -113,8 +96,7 @@ async function buildSnapshot(): Promise<Snapshot> {
 	const file = journalPath();
 	const journal = readJournal(file);
 	const checks = buildChecks({
-		assertions: assertions.filter((a) => a.pid !== caffeinate?.pid),
-		holdingAwake: Boolean(caffeinate),
+		assertions,
 		power,
 		clamshell,
 		network,
@@ -128,16 +110,12 @@ async function buildSnapshot(): Promise<Snapshot> {
 		now,
 	});
 	const { ready, summary } = summarize(checks);
-	const session = openSession(state);
-	const since = session?.start ?? null;
 	const testLineSince = state.testLineSince && now.getTime() - Date.parse(state.testLineSince) < TEST_LINE_MS ? state.testLineSince : null;
 	return {
 		checks,
 		summary,
 		ready,
 		tray: trayState(ready, journal, now.getTime()),
-		session,
-		live: (since ? journal.filter((entry) => entry.at >= since) : journal).slice(-8).reverse(),
 		waiting: tasks.filter(isWaiting).length,
 		running: tasks.filter(isRunning).length,
 		lastCall: journal.at(-1)?.at ?? null,
@@ -266,22 +244,20 @@ function viewUrl(view: View) {
 	return `views://mainview/index.html#${view}`;
 }
 
-function openWindow(view: View, hash = "") {
+function openWindow(view: View) {
 	const existing = views.get(view);
 	if (existing) {
-		if (hash) existing.rpc?.send.showReport({ id: hash });
 		existing.window.show();
 		existing.window.activate();
 		return;
 	}
 	const rpc = makeRPC();
-	const size = view === "report" ? { width: 1080, height: 760 } : { width: 1120, height: 760 };
 	const window = new BrowserWindow({
-		title: view === "report" ? "Away report" : "Earpiece",
-		url: viewUrl(view) + (hash ? `/${encodeURIComponent(hash)}` : ""),
+		title: "Earpiece",
+		url: viewUrl(view),
 		rpc,
 		titleBarStyle: "hiddenInset",
-		frame: { ...size, x: 160, y: 120 },
+		frame: { width: 1120, height: 760, x: 160, y: 120 },
 		// Centered before it's shown, so it doesn't appear at x/y and then jump.
 		hidden: true,
 	});
@@ -290,33 +266,6 @@ function openWindow(view: View, hash = "") {
 	window.center();
 	window.show();
 	window.activate();
-}
-
-// ---------- on call ----------
-function goOut() {
-	state = startSession({ ...state, testLineSince: null });
-	saveState(state);
-	away = new AwayTracker(state.awayMinutes * 60);
-	holdAwake();
-}
-
-function comeBack(): string | null {
-	const session = openSession(state);
-	if (!session) return null;
-	state = endSession(state);
-	saveState(state);
-	releaseAwake();
-	return session.id;
-}
-
-async function watchAway() {
-	if (!openSession(state)) return;
-	const idle = await system.idleSeconds();
-	if (idle === null || !away.observe(idle)) return;
-	const id = comeBack();
-	await refreshTasks(true);
-	await refresh();
-	if (id) openWindow("report", id);
 }
 
 // ---------- actions ----------
@@ -398,40 +347,17 @@ const handlers = {
 		await refresh();
 		return result;
 	},
-	goOut: async () => {
-		goOut();
-		return refresh();
-	},
-	comeBack: async () => {
-		const id = comeBack();
-		const next = await refresh();
-		if (id) openWindow("report", id);
-		return next;
-	},
 	startTestLine: async () => {
 		state = { ...state, testLineSince: new Date().toISOString() };
 		saveState(state);
 		return refresh();
 	},
-	sessions: async () => {
-		const journal = readJournal(journalPath());
-		return [...state.sessions].reverse().map((session) => ({
-			session,
-			calls: journal.filter((entry) => entry.at >= session.start && (session.end === null || entry.at <= session.end)).length,
-		}));
-	},
-	report: async ({ id }: { id?: string }) => {
-		const session = id ? state.sessions.find((s) => s.id === id) : state.sessions.at(-1);
-		if (!session) return null;
-		await refreshTasks(true);
-		return buildReport(session, readJournal(journalPath()), tasks);
-	},
 	openTask: async ({ id }: { id: string }) => {
 		const task = tasks.find((t) => t.id === id);
 		return task ? openTask(task) : { ok: false, message: "That task isn't in the registry anymore." };
 	},
-	openView: async ({ view, reportId }: { view: View; reportId?: string }) => {
-		openWindow(view, reportId);
+	openView: async ({ view }: { view: View }) => {
+		openWindow(view);
 	},
 	settings: async () => {
 		const server = serverClient();
@@ -453,7 +379,6 @@ const handlers = {
 			projects: document ? readProjects(document) : [],
 			instructions: config.instructions ?? "",
 			instructionsMode: config.instructionsMode ?? "append",
-			awayMinutes: state.awayMinutes,
 			launchAtLogin: state.launchAtLogin,
 			showIn: state.showIn,
 			error,
@@ -466,15 +391,14 @@ const handlers = {
 	},
 	deleteCommand: async ({ name }: { name: string }) => withConfig((document) => removeCommand(document, name)),
 	saveSettings: async (params: Parameters<EarpieceHandlers["saveSettings"]>[0]) => {
-		if (params.awayMinutes !== undefined || params.launchAtLogin !== undefined || params.showIn !== undefined) {
+		if (params.launchAtLogin !== undefined || params.showIn !== undefined) {
 			if (params.launchAtLogin !== undefined && params.launchAtLogin !== state.launchAtLogin) {
 				const result = await setLaunchAtLogin(params.launchAtLogin);
 				if (!result.ok) return { ok: false, error: result.stderr.trim() || "System Events refused the login item." } satisfies SaveResult;
 			}
-			state = { ...state, ...(params.awayMinutes !== undefined ? { awayMinutes: Math.max(1, Math.round(params.awayMinutes)) } : {}), ...(params.launchAtLogin !== undefined ? { launchAtLogin: params.launchAtLogin } : {}), ...(params.showIn !== undefined ? { showIn: params.showIn } : {}) };
+			state = { ...state, ...(params.launchAtLogin !== undefined ? { launchAtLogin: params.launchAtLogin } : {}), ...(params.showIn !== undefined ? { showIn: params.showIn } : {}) };
 			saveState(state);
 			if (params.showIn !== undefined) applyShowIn(state.showIn);
-			away = new AwayTracker(state.awayMinutes * 60);
 		}
 		const touchesConfig = ["freefall", "instructions", "instructionsMode", "projects"].some((key) => key in params);
 		if (!touchesConfig) return { ok: true, message: "Saved.", restartNeeded: false } satisfies SaveResult;
@@ -486,7 +410,6 @@ const handlers = {
 		});
 	},
 	quit: async () => {
-		releaseAwake();
 		client?.stop();
 		tray?.remove();
 		setTimeout(() => process.exit(0), 50);
@@ -499,9 +422,8 @@ handlers satisfies EarpieceHandlers;
 // ---------- start ----------
 trayIconState = "idle";
 applyShowIn(state.showIn);
-if (openSession(state)) holdAwake();
 void refresh();
-setInterval(() => void refresh().then(() => watchAway()), POLL_MS);
+setInterval(() => void refresh(), POLL_MS);
 void checkForUpdate();
 setInterval(() => void checkForUpdate(), UPDATE_MS);
 
@@ -512,9 +434,6 @@ try {
 } catch {
 	// Polling still covers it.
 }
-
-// Quit leaves Claude Desktop and Earpiece running. Only the app's own assertion ends.
-process.on("exit", () => releaseAwake());
 
 // Test hook, only with EARPIECE_DESKTOP_DRIVE set: each line appended to that file is
 // {"tray":true} to click the tray icon, or {"view":"app","js":"..."} to run script

@@ -1,11 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { awakeHolders, buildChecks, summarize, type Probes } from "../src/bun/checks";
-import { AwayTracker } from "../src/bun/state";
 
 const now = new Date("2026-12-19T20:00:00Z");
 const probes = (patch: Partial<Probes> = {}): Probes => ({
 	assertions: [{ pid: 412, process: "Claude", type: "PreventUserIdleSystemSleep", name: "Electron" }],
-	holdingAwake: false,
 	power: { source: "ac", percent: 80 },
 	clamshell: { closed: false, causesSleep: false },
 	network: { online: true, interface: "en0" },
@@ -46,20 +44,5 @@ describe("checks", () => {
 	test("awakeHolders names apps, not system daemons", () => {
 		const a = (process: string) => ({ pid: 1, process, type: "PreventUserIdleSystemSleep", name: "" });
 		expect(awakeHolders([a("sharingd"), a("powerd"), a("Claude"), a("Hammerspoon"), a("Claude")])).toEqual(["Claude Desktop", "Hammerspoon"]);
-	});
-});
-
-describe("AwayTracker", () => {
-	test("fires once when input resumes after the away threshold", () => {
-		const tracker = new AwayTracker(300);
-		expect([0, 120, 320, 400].map((idle) => tracker.observe(idle))).toEqual([false, false, false, false]);
-		expect(tracker.observe(2)).toBe(true);
-		expect(tracker.observe(3)).toBe(false);
-	});
-
-	test("short breaks don't count", () => {
-		const tracker = new AwayTracker(300);
-		tracker.observe(200);
-		expect(tracker.observe(1)).toBe(false);
 	});
 });

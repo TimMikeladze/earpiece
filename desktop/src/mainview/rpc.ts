@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import type { EarpieceRPC, Snapshot } from "../shared/types";
 
 const snapshotListeners = new Set<(snapshot: Snapshot) => void>();
-const reportListeners = new Set<(id: string) => void>();
 
 const rpc = Electroview.defineRPC<EarpieceRPC>({
 	maxRequestTime: 60_000,
@@ -11,7 +10,6 @@ const rpc = Electroview.defineRPC<EarpieceRPC>({
 		requests: {},
 		messages: {
 			snapshotChanged: (snapshot) => snapshotListeners.forEach((listener) => listener(snapshot)),
-			showReport: ({ id }) => reportListeners.forEach((listener) => listener(id)),
 		},
 	},
 });
@@ -28,9 +26,4 @@ export function useSnapshot() {
 		return () => void snapshotListeners.delete(setSnapshot);
 	}, []);
 	return [snapshot, setSnapshot] as const;
-}
-
-export function onShowReport(listener: (id: string) => void) {
-	reportListeners.add(listener);
-	return () => void reportListeners.delete(listener);
 }

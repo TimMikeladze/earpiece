@@ -12,7 +12,7 @@ export interface Check {
 
 export type CheckActionId = "open-claude" | "restart-claude" | "run-setup" | "test-line" | "open-config" | "reveal-config";
 
-export type TrayState = "idle" | "on-call" | "acting" | "screen" | "problem";
+export type TrayState = "idle" | "acting" | "screen" | "problem";
 
 export interface ActivityEntry {
 	at: string;
@@ -51,19 +51,11 @@ export interface LiveTask {
 	};
 }
 
-export interface OnCallSession {
-	id: string;
-	start: string;
-	end: string | null;
-}
-
 export interface Snapshot {
 	checks: Check[];
 	summary: string;
 	ready: boolean;
 	tray: TrayState;
-	session: OnCallSession | null;
-	live: ActivityEntry[];
 	waiting: number;
 	running: number;
 	lastCall: string | null;
@@ -77,28 +69,6 @@ export interface UpdateInfo {
 	latest: string;
 	server: string | null;
 	app: string | null;
-}
-
-export interface ReportItem {
-	at: string;
-	title: string;
-	detail: string;
-}
-
-export interface Report {
-	session: OnCallSession;
-	calls: number;
-	waiting: LiveTask[];
-	started: LiveTask[];
-	approved: ReportItem[];
-	screen: ReportItem[];
-	notRun: ReportItem[];
-	all: ActivityEntry[];
-}
-
-export interface SessionSummary {
-	session: OnCallSession;
-	calls: number;
 }
 
 export interface CommandForm {
@@ -140,7 +110,6 @@ export interface SettingsData {
 	projects: ProjectForm[];
 	instructions: string;
 	instructionsMode: "append" | "replace";
-	awayMinutes: number;
 	launchAtLogin: boolean;
 	showIn: ShowIn;
 	error: string | null;
@@ -150,7 +119,7 @@ export type SaveResult =
 	| { ok: true; message: string; restartNeeded: boolean }
 	| { ok: false; error: string };
 
-export type View = "app" | "report";
+export type View = "app";
 
 // Electrobun RPC schema. "bun" requests are handled in the main process.
 export type EarpieceRPC = {
@@ -158,13 +127,9 @@ export type EarpieceRPC = {
 		requests: {
 			snapshot: { params: { refresh?: boolean }; response: Snapshot };
 			runAction: { params: { id: CheckActionId }; response: { ok: boolean; message: string } };
-			goOut: { params: {}; response: Snapshot };
-			comeBack: { params: {}; response: Snapshot };
 			startTestLine: { params: {}; response: Snapshot };
-			sessions: { params: {}; response: SessionSummary[] };
-			report: { params: { id?: string }; response: Report | null };
 			openTask: { params: { id: string }; response: { ok: boolean; message: string } };
-			openView: { params: { view: View; reportId?: string }; response: void };
+			openView: { params: { view: View }; response: void };
 			settings: { params: {}; response: SettingsData };
 			saveCommand: { params: { original: string | null; form: CommandForm }; response: SaveResult };
 			deleteCommand: { params: { name: string }; response: SaveResult };
@@ -174,7 +139,6 @@ export type EarpieceRPC = {
 					instructions?: string;
 					instructionsMode?: "append" | "replace";
 					projects?: ProjectForm[];
-					awayMinutes?: number;
 					launchAtLogin?: boolean;
 					showIn?: ShowIn;
 				};
@@ -188,7 +152,6 @@ export type EarpieceRPC = {
 		requests: {};
 		messages: {
 			snapshotChanged: Snapshot;
-			showReport: { id: string };
 		};
 	};
 };

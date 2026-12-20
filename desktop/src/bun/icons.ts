@@ -1,5 +1,5 @@
-// Draws the menu bar icons as PNGs at startup: a pair of earbuds (idle), with a
-// sound wave off each bud (on call), two waves (acting), and a color dot for
+// Draws the menu bar icons as PNGs at startup: a pair of earbuds (idle), with
+// two sound waves off each bud (acting), and a color dot for
 // screen in use and problems. Template images follow the menu bar's light or
 // dark look.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -88,7 +88,6 @@ const badge = (color: RGBA): Shape[] => [disc(10, 3.2, 2.9, CLEAR), disc(10, 3.2
 
 export const ICONS: Record<TrayState, { shapes: Shape[]; template: boolean }> = {
 	idle: { shapes: earbuds(BLACK), template: true },
-	"on-call": { shapes: [...earbuds(BLACK), ...waves(4.3, BLACK)], template: true },
 	acting: { shapes: [...earbuds(BLACK), ...waves(3.9, BLACK, 1.15), ...waves(5.7, BLACK, 1.15)], template: true },
 	screen: { shapes: [...earbuds(GRAY), ...badge(ORANGE)], template: false },
 	problem: { shapes: [...earbuds(GRAY), ...badge(RED)], template: false },
