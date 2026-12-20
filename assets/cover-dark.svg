@@ -87,7 +87,7 @@ SOFTWARE.
 <path d="M56 60.5v7" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <text x="77" y="58" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">“Catch me up before</text>
 <text x="77" y="92" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">my next meeting.”</text>
-<path d="M387 64C455 64 426 231 489 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M387 64C455 64 426 199 481 199" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M14 194.5v9" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M20 186v26" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M26 190v18" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
@@ -98,7 +98,7 @@ SOFTWARE.
 <path d="M56 195v8" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <text x="77" y="193" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">“What’s blocking the</text>
 <text x="77" y="227" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">launch? Get it fixed.”</text>
-<path d="M387 199C455 199 426 231 489 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M387 199C455 199 426 199 481 199" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M14 361.5v7" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M20 357v16" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M26 350.5v29" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
@@ -116,17 +116,11 @@ SOFTWARE.
 <text x="77" y="427" font-size="26" font-weight="520" fill="#ffffff" textLength="134" lengthAdjust="spacingAndGlyphs">Deploy it to</text>
 <use xlink:href="#vercel-icon" x="219.5" y="404.5" width="25" height="25" color="#ffffff"/>
 <text x="252" y="427" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">Vercel.”</text>
-<path d="M387 365C455 365 426 231 489 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M387 365C455 365 426 199 481 199" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <g transform="translate(50 0)">
-<path d="M431 224l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<use xlink:href="#claude-color" x="457.5" y="188.5" width="85" height="85" color="#ffffff"/>
-<text x="500" y="314" font-size="27" font-weight="650" fill="#ffffff" text-anchor="middle">Claude Desktop</text>
-<text x="500" y="345" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">or another MCP host</text>
-<path d="M500 169V111Q500 54 557 54H916" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M560 231H670" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M662 224l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<rect x="691" y="182" width="98" height="98" rx="25" fill="#ffffff"/>
-<g transform="translate(740 231)">
+<path d="M423 192l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="451" y="150" width="98" height="98" rx="25" fill="#ffffff"/>
+<g transform="translate(500 199)">
 <g transform="scale(-1 1) rotate(-14)" fill="#111111">
       <path d="M-10-26c-11 0-18 6-18 17 0 7 3 11 8 14v18a5 5 0 0 0 10 0V6c5 0 8-4 8-10v-14c0-5-3-8-8-8Z"/>
       <rect x="-10" y="-20" width="5" height="16" rx="2.5" fill="#ffffff"/>
@@ -136,9 +130,15 @@ SOFTWARE.
       <rect x="-10" y="-20" width="5" height="16" rx="2.5" fill="#ffffff"/>
     </g>
 </g>
-<text x="740" y="314" font-size="27" font-weight="680" fill="#ffffff" text-anchor="middle">Earpiece</text>
-<text x="740" y="345" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">Local MCP server</text>
-<path d="M807 231H859M859 231V207Q859 172 894 172H916M859 231V373Q859 408 894 408H916M859 290H916" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="500" y="282" font-size="27" font-weight="680" fill="#ffffff" text-anchor="middle">Earpiece</text>
+<text x="500" y="313" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">Local MCP server</text>
+<path d="M567 199H680M575 192l-8 7 8 7" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M672 192l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<use xlink:href="#claude-color" x="697.5" y="156.5" width="85" height="85" color="#ffffff"/>
+<text x="740" y="282" font-size="27" font-weight="650" fill="#ffffff" text-anchor="middle">Claude Desktop</text>
+<text x="740" y="313" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">or another MCP host</text>
+<path d="M740 137V111Q740 54 797 54H916" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M500 336V351Q500 408 557 408H916M819 408Q859 408 859 368V207Q859 172 894 172H916M859 290H916" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M908 47l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <text x="1106" y="49" font-size="26" font-weight="650" fill="#ffffff" text-anchor="start">Connected apps</text>
 <text x="1106" y="80" font-size="22" font-weight="400" fill="#bcbcbc" text-anchor="start">Slack, Gmail, Calendar</text>

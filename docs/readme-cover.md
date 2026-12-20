@@ -1,6 +1,6 @@
 # README cover
 
-Lead with the phone and computer. You can speak from anywhere in a connected conversation while the computer stays awake and online with Claude Desktop open and Earpiece connected via MCP. Claude Desktop is the example MCP host. One path leads directly to services the user has connected. The other goes through Earpiece to coding agents, desktop apps via optional Freefall, and custom adapters for CLIs or MCP servers.
+Lead with the phone and computer. You can speak from anywhere in a connected conversation while the computer stays awake and online with Claude Desktop open and Earpiece connected via MCP. Place Earpiece on the left of Claude Desktop and show the two-way MCP connection. Claude Desktop handles voice and connects to the user’s services. Route the local tools from Earpiece to coding agents, desktop apps via optional Freefall, and custom adapters for CLIs or MCP servers.
 
 Use short spoken requests on the left. Keep the type, waveforms and connections monochrome, with color reserved for product logos. Leave out scenery, people and avatars. Keep the desktop requirement visible in the diagram and explain how to check the connection in the README. Link the first prompt to a meeting briefing recipe that combines available connections with local task status. The last prompt turns voice notes into invoices. Show the Orca and Vercel marks beside their names and explain the project and deployment requirements in the README.
 

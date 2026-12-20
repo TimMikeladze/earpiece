@@ -38,7 +38,7 @@ function render(ink, paper, muted, line) {
   stroke("M14 96H1436", line, 1);
   draw('<g transform="translate(0 112)">');
 
-  // Spoken requests go to the assistant. Only the local branch uses Earpiece.
+  // Examples of requests made through the voice assistant.
   const orca = (x, y, size) => {
     tile(x, y, size, size * .27, "#0874de");
     logo("orca", x, y, size * .8);
@@ -75,21 +75,13 @@ function render(ink, paper, muted, line) {
       else logo(mark, cx, baseline - 10, 25);
       text(cx + 20, baseline, suffix, 26, 520, ink, "start");
     });
-    stroke(`M387 ${y}C455 ${y} 426 231 489 231`, line, 2.3);
+    stroke(`M387 ${y}C455 ${y} 426 199 481 199`, line, 2.3);
   });
 
   draw('<g transform="translate(50 0)">');
-  arrow(439, 231);
-  logo("claude-color", 500, 231, 85);
-  text(500, 314, "Claude Desktop", 27, 650, ink);
-  text(500, 345, "or another MCP host", 21, 400, muted);
-
-  stroke("M500 169V111Q500 54 557 54H916", line, 2.3);
-  stroke("M560 231H670", line, 2.3);
-  arrow(670, 231);
-
-  tile(740, 231, 98, 25, ink);
-  draw('<g transform="translate(740 231)">');
+  arrow(431, 199);
+  tile(500, 199, 98, 25, ink);
+  draw('<g transform="translate(500 199)">');
   for (const dir of [-1, 1]) {
     draw(`<g transform="scale(${dir} 1) rotate(-14)" fill="${paper}">
       <path d="M-10-26c-11 0-18 6-18 17 0 7 3 11 8 14v18a5 5 0 0 0 10 0V6c5 0 8-4 8-10v-14c0-5-3-8-8-8Z"/>
@@ -97,10 +89,19 @@ function render(ink, paper, muted, line) {
     </g>`);
   }
   draw("</g>");
-  text(740, 314, "Earpiece", 27, 680, ink);
-  text(740, 345, "Local MCP server", 21, 400, muted);
+  text(500, 282, "Earpiece", 27, 680, ink);
+  text(500, 313, "Local MCP server", 21, 400, muted);
 
-  stroke("M807 231H859M859 231V207Q859 172 894 172H916M859 231V373Q859 408 894 408H916M859 290H916", line, 2.3);
+  // The host calls Earpiece and receives the results over MCP.
+  stroke("M567 199H680M575 192l-8 7 8 7", line, 2.3);
+  arrow(680, 199);
+  logo("claude-color", 740, 199, 85);
+  text(740, 282, "Claude Desktop", 27, 650, ink);
+  text(740, 313, "or another MCP host", 21, 400, muted);
+
+  // Claude's connected services sit above the local adapter branches.
+  stroke("M740 137V111Q740 54 797 54H916", line, 2.3);
+  stroke("M500 336V351Q500 408 557 408H916M819 408Q859 408 859 368V207Q859 172 894 172H916M859 290H916", line, 2.3);
   const groups = [
     ["Connected apps", "Slack, Gmail, Calendar"],
     ["Coding agents", "Orca, Claude Code, Codex"],
