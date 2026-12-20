@@ -75,7 +75,7 @@ The app window's other sections, rarely opened. A sidebar in the style of System
 - **Adapters.** Each adapter with its binary path and its tools as chips coloured by tag; hover one for its description. Freefall's switch saves right away, after a confirm that repeats the screen-access warning from [freefall.md](freefall.md).
 - **Projects.** A list and a form for `defaultAgent`, `launchCommand` and `worktreeRoot` per project. Blank and duplicate project keys block Save.
 - **Instructions.** The `instructions` text and `instructionsMode` as Append / Replace, with a warning when Replace is picked.
-- **General.** The away threshold and launch at login (a login item through System Events; macOS asks once for permission). Both live in `desktop.json` and apply on change. Open or Show in Finder for `config.yaml`, and a Claude Desktop restart.
+- **General.** The away threshold, where the app shows itself (menu bar, Dock or both) and launch at login (a login item through System Events; macOS asks once for permission). All three live in `desktop.json` and apply on change. Open or Show in Finder for `config.yaml`, and a Claude Desktop restart.
 
 ## What it doesn't do
 
@@ -114,10 +114,10 @@ The one change to the Node server, and useful without the app. After each `tools
 ### App
 
 - Electrobun 2, with Bun as the main process and React, Tailwind and shadcn in the webviews. `desktop/src/bun` is the main process, `desktop/src/mainview` the two windows (the app window with Status and settings sections, and the away report), `desktop/src/shared` the RPC types.
-- No Dock icon: a `postBuild` hook sets `LSUIElement` in the bundle's `Info.plist`, because Electrobun has no option for it.
+- No Dock icon by default: a `postBuild` hook sets `LSUIElement` in the bundle's `Info.plist`, because Electrobun has no option for it. **Show in** under General switches at runtime with `Utils.setDockIconVisible`, so Dock or Both needs no rebuild. Dock only removes the tray icon. With a Dock icon the app also gets a menu bar with Settings (Cmd+,), Quit (Cmd+Q), Edit and Window. Clicking the Dock icon, or opening the app again from Finder or Spotlight, opens the app window. Electrobun shows the Dock icon on every reopen, so in menu-bar mode the app hides it again.
 - Clicking the tray icon opens or focuses the app window; it opens on Status. An earlier popover under the icon was dropped: macOS often refused to focus it, so it closed itself right after opening. The tray icons are drawn as PNGs at startup. Electrobun's `setImage` drops the template flag, so a state change recreates the tray.
 - System facts come from `pmset`, `ioreg`, `ps` and `route`, polled every 5 seconds. Tasks are refreshed every 30 seconds through the app's server copy.
-- App state (on-call sessions, away threshold) is in `~/.earpiece/desktop.json`.
+- App state (on-call sessions, away threshold, `showIn`, launch at login) is in `~/.earpiece/desktop.json`. An unknown `showIn` falls back to `menu-bar`, so a bad edit can't hide both icons.
 - Node is still required. Run setup opens Terminal with `npx earpiece`.
 - To try it without touching your real setup, start it with `EARPIECE_HOME` pointing at a scratch folder and `EARPIECE_CLAUDE_CONFIG` at a copy of `claude_desktop_config.json`. `EARPIECE_DESKTOP_DRIVE=<file>` makes the app read steps from that file (click the tray icon, run script in one of its windows), which is how the windows were clicked through without a mouse.
 

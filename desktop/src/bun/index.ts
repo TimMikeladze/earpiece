@@ -1,8 +1,8 @@
-import { BrowserView, BrowserWindow, Tray, Utils } from "electrobun/main";
+import { ApplicationMenu, BrowserView, BrowserWindow, Tray, Utils, app } from "electrobun/main";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, watch } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import type { CheckActionId, EarpieceRPC, LiveTask, SaveResult, Snapshot, TrayState, View } from "../shared/types";
+import type { CheckActionId, EarpieceRPC, LiveTask, SaveResult, ShowIn, Snapshot, TrayState, View } from "../shared/types";
 import { readJournal, isScreen } from "./activity";
 import { buildChecks, summarize } from "./checks";
 import {
@@ -161,7 +161,7 @@ function refresh(): Promise<Snapshot> {
 }
 
 // ---------- tray ----------
-let tray: Tray;
+let tray: Tray | null = null;
 let trayIconState: TrayState | null = null;
 
 function createTray(stateName: TrayState) {
@@ -170,14 +170,60 @@ function createTray(stateName: TrayState) {
 	tray.on("tray-clicked", () => openWindow("app"));
 }
 
+const showsTray = () => state.showIn !== "dock";
+
 // Electrobun's setImage drops the template flag, which turns a template icon
 // black on a dark menu bar. A new tray keeps it.
 function applyTray(next: TrayState) {
 	if (next === trayIconState) return;
 	trayIconState = next;
 	tray?.remove();
-	createTray(next);
+	tray = null;
+	if (showsTray()) createTray(next);
 }
+
+// ---------- menu bar and Dock ----------
+// LSUIElement starts the app without a Dock icon; showing one switches the activation
+// policy at runtime, which also brings up the app menu below.
+function applyShowIn(showIn: ShowIn) {
+	tray?.remove();
+	tray = null;
+	if (showIn !== "dock") createTray(trayIconState ?? "idle");
+	Utils.setDockIconVisible(showIn !== "menu-bar");
+	// Hiding the Dock icon deactivates the app, which sends its windows behind others.
+	for (const { window } of views.values()) window.activate();
+}
+
+ApplicationMenu.setApplicationMenu([
+	{
+		submenu: [
+			{ label: "Settings…", action: "open-app", accelerator: "CommandOrControl+," },
+			{ type: "separator" },
+			{ role: "hide" },
+			{ role: "hideOthers" },
+			{ role: "showAll" },
+			{ type: "separator" },
+			{ label: "Quit Earpiece", action: "quit", accelerator: "CommandOrControl+Q" },
+		],
+	},
+	{
+		label: "Edit",
+		submenu: [{ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "selectAll" }],
+	},
+	{ label: "Window", submenu: [{ role: "minimize" }, { role: "zoom" }, { role: "close" }, { type: "separator" }, { role: "bringAllToFront" }] },
+]);
+ApplicationMenu.on("application-menu-clicked", (event) => {
+	const action = (event as { data?: { action?: string } }).data?.action;
+	if (action === "open-app") openWindow("app");
+	if (action === "quit") void handlers.quit();
+});
+
+// Clicking the Dock icon, or opening the app again from Finder or Spotlight while it runs.
+// Electrobun shows the Dock icon on reopen, so menu-bar-only hides it again.
+app.on("reopen", () => {
+	if (state.showIn === "menu-bar") Utils.setDockIconVisible(false);
+	openWindow("app");
+});
 
 // ---------- windows ----------
 type WindowEntry = { window: BrowserWindow; rpc: ReturnType<typeof makeRPC> | null };
@@ -382,6 +428,7 @@ const handlers = {
 			instructionsMode: config.instructionsMode ?? "append",
 			awayMinutes: state.awayMinutes,
 			launchAtLogin: state.launchAtLogin,
+			showIn: state.showIn,
 			error,
 		};
 	},
@@ -392,13 +439,14 @@ const handlers = {
 	},
 	deleteCommand: async ({ name }: { name: string }) => withConfig((document) => removeCommand(document, name)),
 	saveSettings: async (params: Parameters<EarpieceHandlers["saveSettings"]>[0]) => {
-		if (params.awayMinutes !== undefined || params.launchAtLogin !== undefined) {
+		if (params.awayMinutes !== undefined || params.launchAtLogin !== undefined || params.showIn !== undefined) {
 			if (params.launchAtLogin !== undefined && params.launchAtLogin !== state.launchAtLogin) {
 				const result = await setLaunchAtLogin(params.launchAtLogin);
 				if (!result.ok) return { ok: false, error: result.stderr.trim() || "System Events refused the login item." } satisfies SaveResult;
 			}
-			state = { ...state, ...(params.awayMinutes !== undefined ? { awayMinutes: Math.max(1, Math.round(params.awayMinutes)) } : {}), ...(params.launchAtLogin !== undefined ? { launchAtLogin: params.launchAtLogin } : {}) };
+			state = { ...state, ...(params.awayMinutes !== undefined ? { awayMinutes: Math.max(1, Math.round(params.awayMinutes)) } : {}), ...(params.launchAtLogin !== undefined ? { launchAtLogin: params.launchAtLogin } : {}), ...(params.showIn !== undefined ? { showIn: params.showIn } : {}) };
 			saveState(state);
+			if (params.showIn !== undefined) applyShowIn(state.showIn);
 			away = new AwayTracker(state.awayMinutes * 60);
 		}
 		const touchesConfig = ["freefall", "instructions", "instructionsMode", "projects"].some((key) => key in params);
@@ -413,7 +461,7 @@ const handlers = {
 	quit: async () => {
 		releaseAwake();
 		client?.stop();
-		tray.remove();
+		tray?.remove();
 		setTimeout(() => process.exit(0), 50);
 	},
 };
@@ -422,8 +470,8 @@ type EarpieceHandlers = { [K in keyof EarpieceRPC["bun"]["requests"]]: (params: 
 handlers satisfies EarpieceHandlers;
 
 // ---------- start ----------
-createTray("idle");
 trayIconState = "idle";
+applyShowIn(state.showIn);
 if (openSession(state)) holdAwake();
 void refresh();
 setInterval(() => void refresh().then(() => watchAway()), POLL_MS);

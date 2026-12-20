@@ -1,19 +1,22 @@
 // The app's own state: on-call sessions and preferences, in ~/.earpiece/desktop.json.
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { OnCallSession } from "../shared/types";
+import type { OnCallSession, ShowIn } from "../shared/types";
 import { earpieceHome } from "./earpiece";
 
 export interface DesktopState {
 	sessions: OnCallSession[];
 	awayMinutes: number;
 	launchAtLogin: boolean;
+	showIn: ShowIn;
 	testLineSince: string | null;
 }
 
 const MAX_SESSIONS = 50;
 
-export const defaultState = (): DesktopState => ({ sessions: [], awayMinutes: 5, launchAtLogin: false, testLineSince: null });
+export const defaultState = (): DesktopState => ({ sessions: [], awayMinutes: 5, launchAtLogin: false, showIn: "menu-bar", testLineSince: null });
+
+const SHOW_IN: ShowIn[] = ["menu-bar", "dock", "both"];
 
 export function statePath() {
 	return join(earpieceHome(), "desktop.json");
@@ -21,7 +24,9 @@ export function statePath() {
 
 export function loadState(path = statePath()): DesktopState {
 	try {
-		return { ...defaultState(), ...(JSON.parse(readFileSync(path, "utf8")) as Partial<DesktopState>) };
+		const state = { ...defaultState(), ...(JSON.parse(readFileSync(path, "utf8")) as Partial<DesktopState>) };
+		// A hand-edited or future value would otherwise hide both the tray and the Dock icon.
+		return SHOW_IN.includes(state.showIn) ? state : { ...state, showIn: "menu-bar" };
 	} catch {
 		return defaultState();
 	}

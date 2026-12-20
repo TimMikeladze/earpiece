@@ -120,6 +120,9 @@ export interface ProjectForm {
 	worktreeRoot: string;
 }
 
+// Where the app shows itself: the tray icon, the Dock icon, or both.
+export type ShowIn = "menu-bar" | "dock" | "both";
+
 export interface SettingsData {
 	configPath: string;
 	commands: CommandForm[];
@@ -131,6 +134,7 @@ export interface SettingsData {
 	instructionsMode: "append" | "replace";
 	awayMinutes: number;
 	launchAtLogin: boolean;
+	showIn: ShowIn;
 	error: string | null;
 }
 
@@ -164,6 +168,7 @@ export type EarpieceRPC = {
 					projects?: ProjectForm[];
 					awayMinutes?: number;
 					launchAtLogin?: boolean;
+					showIn?: ShowIn;
 				};
 				response: SaveResult;
 			};

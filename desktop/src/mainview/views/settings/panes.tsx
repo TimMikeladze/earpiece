@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileCog, FolderGit2, FolderOpen, Loader2, Plus, RotateCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import type { ProjectForm, SaveResult, SettingsData } from "../../../shared/types";
+import type { ProjectForm, SaveResult, SettingsData, ShowIn } from "../../../shared/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -17,11 +17,18 @@ type PaneProps = { data: SettingsData; active: boolean; onSaved: (result: SaveRe
 
 // ---------- General ----------
 const AWAY_PRESETS = [2, 5, 10, 15, 20, 30, 45, 60];
+const SHOW_IN: { value: ShowIn; label: string; saved: string }[] = [
+	{ value: "menu-bar", label: "Menu bar", saved: "Earpiece shows in the menu bar only." },
+	{ value: "dock", label: "Dock", saved: "Earpiece shows in the Dock only." },
+	{ value: "both", label: "Both", saved: "Earpiece shows in the menu bar and the Dock." },
+];
 
 export function GeneralPane({ data, onSaved }: PaneProps) {
 	const [minutes, setMinutes] = useState(data.awayMinutes);
 	const [login, setLogin] = useState(data.launchAtLogin);
 	const [savingLogin, setSavingLogin] = useState(false);
+	const [showIn, setShowIn] = useState(data.showIn);
+	useEffect(() => setShowIn(data.showIn), [data.showIn]);
 	useEffect(() => setMinutes(data.awayMinutes), [data.awayMinutes]);
 	useEffect(() => setLogin(data.launchAtLogin), [data.launchAtLogin]);
 	const presets = AWAY_PRESETS.includes(minutes) ? AWAY_PRESETS : [...AWAY_PRESETS, minutes].sort((a, b) => a - b);
@@ -48,9 +55,19 @@ export function GeneralPane({ data, onSaved }: PaneProps) {
 		} else onSaved({ ...result, message: value ? "Earpiece opens at login." : "Removed the login item." });
 	}
 
+	async function saveShowIn(value: ShowIn) {
+		const previous = showIn;
+		setShowIn(value);
+		const result = await api.saveSettings({ showIn: value });
+		if (!result.ok) {
+			setShowIn(previous);
+			toast.error(result.error);
+		} else onSaved({ ...result, message: SHOW_IN.find((option) => option.value === value)!.saved });
+	}
+
 	return (
 		<div className="flex h-full min-h-0 flex-col">
-			<PaneHeader title="General" description="How on-call mode behaves on this Mac. These apply right away." />
+			<PaneHeader title="General" description="How on-call mode and the app behave on this Mac. These apply right away." />
 			<div className="min-h-0 flex-1 overflow-y-auto">
 				<div className="mx-auto flex max-w-3xl flex-col gap-6 px-8 pb-8">
 					<Group title="On call">
@@ -67,6 +84,11 @@ export function GeneralPane({ data, onSaved }: PaneProps) {
 									))}
 								</SelectContent>
 							</Select>
+						</Row>
+					</Group>
+					<Group title="App">
+						<Row label="Show in" hint="Clicking either icon opens this window. So does opening Earpiece again from Finder or Spotlight.">
+							<Segmented label="Show in" value={showIn} options={SHOW_IN} onChange={(value) => void saveShowIn(value)} />
 						</Row>
 						<Row label="Launch at login" hint="Adds a login item through System Events. macOS asks once for permission.">
 							{savingLogin && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
