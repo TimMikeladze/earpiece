@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1400" height="574" viewBox="0 0 1400 574" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1500" height="574" viewBox="0 0 1500 574" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="title">Talk to your computer from anywhere</title>
-<desc id="desc">Keep Claude Desktop open with Earpiece connected over MCP. Claude uses connected apps and calls Earpiece for coding agents, desktop apps via Freefall and custom tools. ChatGPT requires remote MCP.</desc>
+<desc id="desc">Keep Claude Desktop open with Earpiece connected over MCP. Ask Claude to check today’s calendar and reminders, build a fantasy NFL app in Orca and deploy it to Vercel, or prioritize this morning’s Slack messages. ChatGPT requires remote MCP.</desc>
 <!-- Icon licenses
 MIT License
 
@@ -77,19 +77,20 @@ SOFTWARE.
 <path d="M430 46H489" stroke="#888888" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>
 <path d="M530 57V32q0-5 5-5h44q5 0 5 5v25M522 58h70l-5 7h-60Z" stroke="#111111" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <text x="616" y="55" font-size="26" font-weight="500" fill="#111111" text-anchor="start">Keep Claude Desktop open with Earpiece connected via MCP.</text>
-<path d="M14 96H1386" stroke="#888888" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M14 96H1486" stroke="#888888" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <g transform="translate(0 112)">
-<path d="M14 72v8" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M20 67v18" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M26 58.5v35" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M32 65v22" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M38 70v12" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M44 61.5v29" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M50 68v16" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M56 72.5v7" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="77" y="70" font-size="26" font-weight="520" fill="#111111" text-anchor="start">“What do I need for</text>
-<text x="77" y="104" font-size="26" font-weight="520" fill="#111111" text-anchor="start">my 2 o’clock?”</text>
-<path d="M337 76C405 76 376 231 439 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M14 57v8" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M20 52v18" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M26 43.5v35" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M32 50v22" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M38 55v12" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M44 46.5v29" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M50 53v16" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M56 57.5v7" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="77" y="38" font-size="26" font-weight="520" fill="#111111" text-anchor="start">“Check my calendar and</text>
+<text x="77" y="71" font-size="26" font-weight="520" fill="#111111" text-anchor="start">reminders. What’s on the</text>
+<text x="77" y="104" font-size="26" font-weight="520" fill="#111111" text-anchor="start">agenda today?”</text>
+<path d="M437 61C505 61 476 231 539 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M14 226.5v9" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M20 218v26" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M26 222v18" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
@@ -98,20 +99,25 @@ SOFTWARE.
 <path d="M44 219.5v23" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M50 223v16" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M56 227v8" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="77" y="225" font-size="26" font-weight="520" fill="#111111" text-anchor="start">“Ask Codex why</text>
-<text x="77" y="259" font-size="26" font-weight="520" fill="#111111" text-anchor="start">the build failed.”</text>
-<path d="M337 231C405 231 376 231 439 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M14 382.5v7" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M20 378v16" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M26 371.5v29" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M32 377.5v17" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M38 367.5v37" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M44 380v12" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M50 374.5v23" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M56 381.5v9" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="77" y="380" font-size="26" font-weight="520" fill="#111111" text-anchor="start">“What’s that dialog</text>
-<text x="77" y="414" font-size="26" font-weight="520" fill="#111111" text-anchor="start">asking me to do?”</text>
-<path d="M337 386C405 386 376 231 439 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="77" y="175" font-size="26" font-weight="520" fill="#111111" text-anchor="start">“Let’s build a fantasy NFL</text>
+<text x="77" y="208" font-size="26" font-weight="520" fill="#111111" text-anchor="start">app. Start a new project in</text>
+<text x="77" y="241" font-size="26" font-weight="520" fill="#111111" text-anchor="start">Orca, build it end to end,</text>
+<text x="77" y="274" font-size="26" font-weight="520" fill="#111111" text-anchor="start">and deploy it to Vercel</text>
+<text x="77" y="307" font-size="26" font-weight="520" fill="#111111" text-anchor="start">when it’s done.”</text>
+<path d="M437 231C505 231 476 231 539 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M14 397.5v7" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M20 393v16" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M26 386.5v29" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M32 392.5v17" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M38 382.5v37" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M44 395v12" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M50 389.5v23" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M56 396.5v9" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="77" y="378" font-size="26" font-weight="520" fill="#111111" text-anchor="start">“Summarize and prioritize</text>
+<text x="77" y="411" font-size="26" font-weight="520" fill="#111111" text-anchor="start">my Slack messages from</text>
+<text x="77" y="444" font-size="26" font-weight="520" fill="#111111" text-anchor="start">this morning.”</text>
+<path d="M437 401C505 401 476 231 539 231" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g transform="translate(100 0)">
 <path d="M431 224l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <rect x="451" y="182" width="98" height="98" rx="25" fill="#111111"/>
 <g transform="translate(500 231)">
@@ -161,5 +167,5 @@ SOFTWARE.
 <path d="M955 400l8 8-8 8M967 416h12" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M1007 408h15M1014.5 400.5v15" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <use xlink:href="#mcp" x="1037" y="386" width="44" height="44" color="#111111"/>
-</g>
+</g></g>
 </svg>

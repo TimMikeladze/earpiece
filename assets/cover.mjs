@@ -14,7 +14,7 @@ const symbols = marks.map(name => {
   return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
 }).join("\n");
 
-const desc = "Keep Claude Desktop open with Earpiece connected over MCP. Claude uses connected apps and calls Earpiece for coding agents, desktop apps via Freefall and custom tools. ChatGPT requires remote MCP.";
+const desc = "Keep Claude Desktop open with Earpiece connected over MCP. Ask Claude to check today’s calendar and reminders, build a fantasy NFL app in Orca and deploy it to Vercel, or prioritize this morning’s Slack messages. ChatGPT requires remote MCP.";
 const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 function render(ink, paper, muted, line) {
@@ -36,22 +36,29 @@ function render(ink, paper, muted, line) {
   draw(`<path d="M430 46H489" stroke="${line}" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>`);
   stroke("M530 57V32q0-5 5-5h44q5 0 5 5v25M522 58h70l-5 7h-60Z", ink, 3.5);
   text(616, 55, "Keep Claude Desktop open with Earpiece connected via MCP.", 26, 500, ink, "start");
-  stroke("M14 96H1386", line, 1);
+  stroke("M14 96H1486", line, 1);
   draw('<g transform="translate(0 112)">');
 
   // Spoken requests go to the assistant. Only the local branch uses Earpiece.
   const requests = [
-    ["“What do I need for", "my 2 o’clock?”", [8, 18, 35, 22, 12, 29, 16, 7]],
-    ["“Ask Codex why", "the build failed.”", [9, 26, 18, 10, 36, 23, 16, 8]],
-    ["“What’s that dialog", "asking me to do?”", [7, 16, 29, 17, 37, 12, 23, 9]],
+    [61, [8, 18, 35, 22, 12, 29, 16, 7], [
+      "“Check my calendar and", "reminders. What’s on the", "agenda today?”",
+    ]],
+    [231, [9, 26, 18, 10, 36, 23, 16, 8], [
+      "“Let’s build a fantasy NFL", "app. Start a new project in", "Orca, build it end to end,", "and deploy it to Vercel", "when it’s done.”",
+    ]],
+    [401, [7, 16, 29, 17, 37, 12, 23, 9], [
+      "“Summarize and prioritize", "my Slack messages from", "this morning.”",
+    ]],
   ];
-  requests.forEach(([first, second, wave], i) => {
-    const y = 76 + 155 * i;
+  requests.forEach(([y, wave, lines]) => {
     wave.forEach((h, j) => stroke(`M${14 + 6 * j} ${y - h / 2}v${h}`, ink, 4));
-    text(77, y - 6, first, 26, 520, ink, "start");
-    text(77, y + 28, second, 26, 520, ink, "start");
-    stroke(`M337 ${y}C405 ${y} 376 231 439 231`, line, 2.3);
+    lines.forEach((words, i) => {
+      text(77, y + 10 + (i - (lines.length - 1) / 2) * 33, words, 26, 520, ink, "start");
+    });
+    stroke(`M437 ${y}C505 ${y} 476 231 539 231`, line, 2.3);
   });
+  draw('<g transform="translate(100 0)">');
   arrow(439, 231);
   tile(500, 231, 98, 25, ink);
   draw('<g transform="translate(500 231)">');
@@ -106,8 +113,8 @@ function render(ink, paper, muted, line) {
   stroke("M1007 408h15M1014.5 400.5v15", line, 2.5);
   logo("mcp", 1059, 408, 44);
 
-  draw("</g>");
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1400" height="574" viewBox="0 0 1400 574" role="img" aria-labelledby="title desc" font-family="${sans}">
+  draw("</g></g>");
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1500" height="574" viewBox="0 0 1500 574" role="img" aria-labelledby="title desc" font-family="${sans}">
 <title id="title">Talk to your computer from anywhere</title>
 <desc id="desc">${desc}</desc>
 <!-- Icon licenses

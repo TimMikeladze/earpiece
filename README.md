@@ -6,7 +6,7 @@ Earpiece runs locally as an MCP server for Claude Desktop. Keep your computer aw
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/voice-dark.svg">
-  <img src="./assets/voice-light.svg" width="100%" alt="Keep Claude Desktop open with Earpiece connected over MCP. Claude uses connected apps and calls Earpiece for coding agents, desktop apps via Freefall and custom tools. ChatGPT requires remote MCP.">
+  <img src="./assets/voice-light.svg" width="100%" alt="Keep Claude Desktop open with Earpiece connected over MCP. Ask Claude to check today’s calendar and reminders, build a fantasy NFL app in Orca and deploy it to Vercel, or prioritize this morning’s Slack messages. ChatGPT requires remote MCP.">
 </picture>
 
 ## Get started
