@@ -1,121 +1,138 @@
-// bun run cover writes self-contained images for both GitHub themes.
-import { readFileSync, writeFileSync } from "node:fs";
+// Run bun run cover to regenerate the README images for both GitHub themes.
+import { writeFileSync } from "node:fs";
 
-const source = name => readFileSync(new URL(`cover/${name}`, import.meta.url));
-const photo = source("walk.jpg").toString("base64");
-const licenses = ["orca", "lobe-icons"].map(name =>
-  source(`LICENSE-${name}.txt`).toString().trim()).join("\n\n");
 const themes = {
   light: {
-    page: "#fffaf1", ink: "#10213d", secondary: "#46566e", rule: "#d9d9d2",
-    voice: "#1646cf", wave: "#98dcff", connector: "#76859d",
-    reply: "#d5f5dc", answer: "#104832", success: "#0c7650",
-    orange: "#fff0dc", violet: "#e9e7ff", blue: "#dcecff",
+    bg: "#ffffff", panel: "#f6f8fa", border: "#c8d1db", text: "#1f2328", muted: "#536171",
+    request: "#0969da", requestBg: "#ddf4ff", result: "#16753c", resultBg: "#dafbe1",
+    focus: "#eef6ff", focusBorder: "#82b7f6",
   },
   dark: {
-    page: "#0d1930", ink: "#f7f9ff", secondary: "#b8c9df", rule: "#30415e",
-    voice: "#204cc9", wave: "#96e2ff", connector: "#96acce",
-    reply: "#103f39", answer: "#e0ffed", success: "#6ce6ad",
-    orange: "#492c25", violet: "#2c2b55", blue: "#153a60",
+    bg: "#0d1117", panel: "#151b23", border: "#404c5c", text: "#f0f6fc", muted: "#a7b3c2",
+    request: "#65b2ff", requestBg: "#102f56", result: "#62d88b", resultBg: "#103b26",
+    focus: "#102439", focusBorder: "#316998",
   },
 };
 
-const marks = {};
-for (const name of ["claude-color", "orca", "vercel", "codex-color", "github"]) {
-  const svg = source(name + ".svg").toString();
-  const viewBox = svg.match(/viewBox="([^"]+)"/)[1];
-  const body = svg.match(/<svg\s[^>]*>([\s\S]+)<\/svg>/)[1].replace(/<title>.*?<\/title>/, "");
-  marks[name] = `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${body}</symbol>`;
-}
-
-const title = "A walk with Earpiece";
-const description = "A walker wearing AirPods asks for a trail map in Orca and a Vercel preview. Claude Desktop passes the request to Earpiece. While Codex builds, the walker checks on Checkout, Mobile and Docs, then sends the docs agent a decision.";
-const family = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+const sans = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+const mono = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+const escape = s => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const icons = {
+  host: "M3 4h26v19H3z M11 29h10 M16 23v6 M8 10l4 4-4 4 M16 18h6",
+  server: "M3 4h26v10H3z M3 18h26v10H3z M8 9h1 M8 23h1 M20 9h4 M20 23h4",
+  branch: "M8 10v12 M8 10a4 4 0 1 1 .01 0 M8 30a4 4 0 1 1 .01 0 M24 10a4 4 0 1 1 .01 0 M24 10q0 8-8 8t-8 5",
+  code: "M10 8l-8 8 8 8 M22 8l8 8-8 8 M19 4l-6 24",
+  cli: "M4 7l9 9-9 9 M16 25h12",
+  add: "M16 5v22 M5 16h22",
+  desktop: "M3 6h26v20H3z M3 12h26 M8 9h.2 M12 9h.2 M17 17l8 4-4 1-1 4z",
+  files: "M2 8h11l3 4h14v15H2z M3 17h26",
+};
 
 function render(p) {
   const parts = [];
   const draw = fragment => parts.push(fragment);
-  const rect = (x, y, w, h, color, radius) =>
-    draw(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}" rx="${radius}"/>`);
-  const stroke = (d, color, width = 2) =>
-    draw(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`);
-  const text = (x, y, value, size, weight = 500, color = p.ink, anchor = "start") =>
-    draw(`<text x="${x}" y="${y}" fill="${color}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}">${value}</text>`);
-  const logo = (name, cx, cy, size, color = p.ink) =>
-    draw(`<use xlink:href="#${name}" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" color="${color}"/>`);
-  const wave = (x, y, color, scale = 1) => {
-    [10, 23, 36, 18, 28, 13, 6].forEach((height, i) =>
-      stroke(`M${x + i * 6 * scale} ${y - height * scale / 2}v${height * scale}`, color, 3.6 * scale));
+  const rect = (x, y, w, h, fill = "bg", stroke = "border", r = 14) =>
+    draw(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${p[fill]}" stroke="${p[stroke] ?? "none"}" stroke-width="1.5"/>`);
+  const path = (d, color, width = 2) =>
+    draw(`<path d="${d}" fill="none" stroke="${p[color]}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const text = (x, y, s, size = 16, color = "text", weight = 400, center = false, font = sans) =>
+    draw(`<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" font-weight="${weight}" text-anchor="${center ? "middle" : "start"}" fill="${p[color]}">${escape(s)}</text>`);
+  const code = (x, y, s, color = "muted") => text(x, y, s, 14, color, 500, false, mono);
+  const icon = (x, y, name, color = "muted", scale = 1) => {
+    draw(`<g transform="translate(${x} ${y}) scale(${scale})">`);
+    path(icons[name], color, 2.2);
+    draw("</g>");
   };
-  const speak = (y, words) => {
-    rect(510, y, 660, 62, p.voice, 20);
-    wave(532, y + 31, p.wave, 0.8);
-    text(581, y + 39, words, 22, 600, "#fff");
+  const arrow = (from, to, y, color, label) => {
+    const dx = Math.sign(from - to) * 8;
+    path(`M${from} ${y}H${to}m${dx} -5L${to} ${y}l${dx} 5`, color, 2.5);
+    if (label) text((from + to) / 2, y + (from < to ? -10 : 23), label, 14, color, 600, true);
   };
 
-  rect(0, 0, 1200, 720, p.page, 0);
-  draw(`<image width="480" height="720" xlink:href="data:image/jpeg;base64,${photo}"/>`);
+  rect(0, 0, 1120, 520, "bg", null, 0);
+  rect(252, 14, 854, 492, "panel", "border", 20);
+  text(290, 56, "Your computer", 19, "text", 600);
+  arrow(516, 550, 50, "request");
+  text(562, 55, "Tool call", 15, "muted");
+  arrow(690, 656, 50, "result");
+  text(702, 55, "Result", 15, "muted");
 
-  // The tail points back to the walker. The rest of the conversation stays clear of the scene.
-  rect(451, 28, 719, 112, p.voice, 26);
-  draw(`<path d="M455 79Q423 119 343 136Q423 140 485 108Z" fill="${p.voice}"/>`);
-  wave(477, 84, p.wave);
-  text(537, 75, "Start a new project in Orca. Build a trail map", 27, 650, "#fff");
-  text(537, 111, "and deploy a preview to Vercel.", 27, 650, "#fff");
+  // The example follows an existing task through check_in.
+  rect(18, 56, 192, 328, "bg", "text", 28);
+  rect(84, 70, 60, 7, "text", null, 4);
+  rect(32, 106, 164, 74, "requestBg", null);
+  text(114, 137, "“How’s the", 18, "text", 500, true);
+  text(114, 160, "checkout fix?”", 18, "text", 500, true);
+  [10, 20, 34, 17, 46, 64, 32, 19, 45, 29, 14, 25, 10].forEach((h, i) =>
+    path(`M${48 + i * 11} ${228 - h / 2}v${h}`, "request", 5));
+  rect(32, 276, 164, 74, "resultBg", null);
+  text(114, 307, "“Codex is running", 17, "text", 500, true);
+  text(114, 330, "the tests.”", 17, "text", 500, true);
+  rect(80, 366, 68, 4, "text", null, 2);
+  text(114, 421, "Voice assistant", 21, "text", 650, true);
+  text(114, 448, "Picks a tool and reads", 16, "muted", 400, true);
+  text(114, 470, "the answer aloud.", 16, "muted", 400, true);
 
-  // The agent running in Orca uses the Vercel CLI. Vercel is not an Earpiece adapter.
-  const flow = [
-    [587, "Claude Desktop", "MCP host"],
-    [757, "Earpiece", "Starts a task"],
-    [927, "Orca", "Runs Codex"],
-    [1097, "Vercel", "Hosts the preview"],
+  rect(290, 92, 176, 264);
+  icon(309, 114, "host");
+  text(310, 181, "MCP host", 21, "text", 650);
+  text(310, 206, "Claude Desktop", 16, "muted");
+  text(310, 250, "Starts Earpiece", 16);
+  text(310, 273, "and relays calls", 16);
+  text(310, 296, "and results.", 16);
+  text(310, 331, "Keep it open.", 15, "muted");
+
+  rect(554, 92, 220, 264, "focus", "focusBorder");
+  icon(574, 114, "server", "request");
+  text(574, 181, "Earpiece", 26, "text", 700);
+  text(574, 206, "Local MCP server", 16, "muted");
+  text(574, 250, "Finds the task and", 17);
+  text(574, 273, "reads the agent’s", 17);
+  text(574, 296, "latest output.", 17);
+  code(574, 331, "check_in", "request");
+
+  // Leave an opening in the computer outline for the request and reply.
+  rect(250, 157, 5, 140, "panel", null, 0);
+  arrow(216, 284, 190, "request", "Call");
+  arrow(284, 216, 258, "result", "Reply");
+  arrow(473, 547, 190, "request", "MCP");
+  arrow(547, 473, 258, "result", "Result");
+  text(510, 229, "stdio", 14, "muted", 500, true, mono);
+  arrow(781, 832, 230, "request");
+  arrow(832, 781, 265, "result");
+
+  // Keep the integrations in one list so the diagram gives each the same weight.
+  rect(839, 37, 244, 445);
+  text(859, 71, "Adapters", 21, "text", 650);
+  const rows = [
+    ["branch", "Orca", "Agents and worktrees"],
+    ["code", "Claude Code", "Tasks and plan mode"],
+    ["cli", "Codex", "Tasks and questions"],
+    ["host", "tmux", "Any command-line tool"],
+    ["desktop", "Freefall", "Optional desktop control"],
+    ["add", "Your own adapter", "A CLI or MCP server"],
   ];
-  for (const [index, [x, label, detail]] of flow.entries()) {
-    if (index) stroke(`M${x - 124} 197h78m-8 -7l8 7-8 7`, p.connector, 2.5);
-    text(x, 253, label, 19, 680, p.ink, "middle");
-    text(x, 276, detail, 16, 450, p.secondary, "middle");
-  }
-  rect(558, 168, 58, 58, p.orange, 17);
-  logo("claude-color", 587, 197, 42);
-  rect(728, 168, 58, 58, p.voice, 17);
-  wave(739, 197, "#fff");
-  rect(898, 168, 58, 58, "#0969cb", 17);
-  logo("orca", 927, 197, 45);
-  rect(1068, 168, 58, 58, "#080a11", 17);
-  logo("vercel", 1097, 198, 38, "#fff");
-
-  speak(304, "While that builds, how are my other projects doing?");
-  const projects = [
-    ["codex-color", p.violet, "Checkout", "Codex fixed the cart bug. All 18 tests pass."],
-    ["github", p.blue, "Mobile", "The iOS app’s pull request is ready to review."],
-    ["claude-color", p.orange, "Docs", "Claude asks, “Bun or npm in the quickstart?”"],
-  ];
-  projects.forEach(([mark, fill, project, update], i) => {
-    const y = 407 + i * 57;
-    if (i) stroke(`M520 ${y - 28}H1160`, p.rule, 1.3);
-    rect(520, y - 20, 40, 40, fill, 12);
-    logo(mark, 540, y, 28);
-    text(577, y + 7, project, 20, 680);
-    text(705, y + 7, update, 20, 450);
+  rows.forEach(([glyph, name, detail], i) => {
+    const y = 88 + i * 64;
+    path(`M858 ${y}h206`, "border", 1);
+    icon(858, y + 20, glyph, "muted", 0.74);
+    text(893, y + 26, name, 17, "text", 600);
+    text(893, y + 47, detail, 15, "muted");
   });
 
-  speak(564, "Tell Claude to use Bun. Is the map ready?");
-  rect(510, 637, 660, 58, p.reply, 20);
-  draw(`<circle cx="546" cy="666" r="13" fill="${p.success}"/>`);
-  stroke("M540 666l4 4 8-9", p.reply, 3);
-  text(581, 674, "I told Claude. Your trail map is ready on Vercel.", 21, 600, p.answer);
+  path("M664 357V390", "border", 2);
+  rect(290, 390, 484, 92);
+  icon(309, 419, "files");
+  code(360, 428, "config.yaml", "text");
+  code(360, 457, "tasks.yaml", "text");
+  text(481, 428, "Settings and voice commands", 16, "muted");
+  text(481, 457, "Task IDs and session details", 16, "muted");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc" font-family="${family}">
-<title id="title">${title}</title>
-<desc id="desc">${description}</desc>
-<!-- Product icon licenses
-${licenses}
--->
-<defs><clipPath id="frame"><rect width="1200" height="720" rx="26"/></clipPath>
-${Object.values(marks).join("\n")}</defs>
-<g clip-path="url(#frame)">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="520" viewBox="0 0 1120 520" role="img" aria-labelledby="title desc">
+<title id="title">Checking in on a coding task with Earpiece</title>
+<desc id="desc">You ask how the checkout fix is going. Claude Desktop passes the check_in call to Earpiece, which looks up the task and reads the latest output. The assistant tells you Codex is running the tests.</desc>
 ${parts.join("\n")}
-</g></svg>\n`;
+</svg>\n`;
 }
 
 for (const [name, palette] of Object.entries(themes)) {

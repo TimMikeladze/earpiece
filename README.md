@@ -1,39 +1,16 @@
 # earpiece
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
-  <img src="./assets/cover-light.svg" width="100%" alt="A walker wearing AirPods asks for a trail map in Orca and a Vercel preview. Claude Desktop passes the request to Earpiece. While Codex builds, the walker checks on Checkout, Mobile and Docs, then sends the docs agent a decision.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-dark.svg">
+  <img src="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-light.svg" width="100%" alt="You ask how the checkout fix is going. Claude Desktop passes the check_in call to Earpiece, which looks up the task and reads the latest output. The assistant tells you Codex is running the tests.">
 </picture>
 
-Talk to your coding agents while you’re out for a walk. Earpiece runs on your computer as a local MCP server. Your voice assistant starts tasks, reads back progress and passes your answers to the right agent.
+Use a voice assistant to start a coding agent, check its progress or ask what’s on your screen. Earpiece runs on your computer as a local MCP server. Your assistant listens, chooses a tool and reads the result aloud.
 
-<details>
-<summary>Follow the conversation in the diagram</summary>
-
-**You**<br>
-“Start a new project in Orca. Build a trail map and deploy a preview to Vercel.”
-
-Claude Desktop passes the request to Earpiece. In this example you already have a starter repo in Orca. `orca_start_task` creates a worktree and starts Codex. Codex builds the app and uses the configured Vercel CLI for the preview.
-
-**You**<br>
-“While that builds, how are my other projects doing?”
-
-The assistant calls `tasks` and `check_in` to read the latest output.
-
-| Project | What you hear |
-|---|---|
-| Checkout | Codex fixed the cart bug. All 18 tests pass. |
-| Mobile | The iOS app’s pull request is ready to review. |
-| Docs | Claude asks, “Bun or npm in the quickstart?” |
-
-**You**<br>
-“Tell Claude to use Bun. Is the map ready?”
-
-The assistant calls `orca_send` for the Docs terminal and `check_in` for the map. Once the agent reports the preview URL, you hear “I told Claude. Your trail map is ready on Vercel.”
-
-</details>
-
-You can also run Claude Code, Codex or another CLI in tmux, add your own [voice commands](config.example.yaml) or [enable Freefall](#use-freefall) for screen questions and desktop control.
+- “Find the checkout bug in my-app.” Orca can start an agent in a new Git worktree. Claude Code, Codex and other CLIs can also run directly in tmux.
+- “What’s waiting on me?” The assistant checks your tasks and reads back questions from your agents.
+- “What does this dialog say?” With [Freefall enabled](#use-freefall), the assistant gets a screenshot and can read the dialog without clicking it.
+- “Brief me.” A [voice command](config.example.yaml) can combine Earpiece with tools your assistant already has, such as your calendar or Slack.
 
 ## Getting started
 
