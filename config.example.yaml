@@ -80,3 +80,17 @@ commands:
       with the pull request link if it opened one. Mention when a Freefall task was a dry run.
       Ask which coding sessions to stop and stop only the ones I approve. Never call freefall_stop to clean up finished tasks.
       Finish with what is still running or waiting on me, one line each.
+
+  # Requires a writable local folder connected to your assistant.
+  brainstorm:
+    description: Start a voice brainstorming session and keep local Markdown notes.
+    triggers: ["let's start a brainstorming session", "start a brainstorming session"]
+    prompt: >-
+      Ask what I want to explore. Use the connected local folder I choose for notes.
+      If you cannot write there, tell me and ask me to connect a writable folder.
+      Create a new Markdown file named YYYY-MM-DD-topic.md using today's date
+      and a short topic slug. Never overwrite an existing file. If the name is taken,
+      add a numeric suffix. Ask one question at a time. As we talk, update only
+      this session's file under Ideas, Decisions and Next steps. Keep proposals
+      separate from decisions. When I say we're done, verify the saved file,
+      read back the next steps and tell me the path.

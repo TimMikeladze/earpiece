@@ -85,7 +85,7 @@ A command keeps its tool's approval rule, so one built on an approval-gated tool
 
 ### Command recipes
 
-[config.example.yaml](../config.example.yaml) has these commands. Copy the ones you want into your config. Each one returns a plan that the assistant carries out with Earpiece's tools.
+[config.example.yaml](../config.example.yaml) has these commands. Copy the ones you want into your config. Each one returns instructions for the assistant to follow using the tools available in the conversation.
 
 | Say | What the assistant does |
 |---|---|
@@ -93,5 +93,6 @@ A command keeps its tool's approval rule, so one built on an approval-gated tool
 | "catch me up on my-app" | Summarizes what changed in the last few days, what's in flight and what's blocked, in five sentences or fewer. |
 | "build dark mode in my-app" | Starts an agent that writes a spec, opens a draft PR and builds it. When the pieces are large and independent, the agent stops after the spec and the assistant asks whether to build them in parallel. Say "with codex" to pick the agent. |
 | "wrap up" | Reads one sentence per finished or idle task with its PR link, then asks which sessions to stop. |
+| “Let’s start a brainstorming session.” | Asks one question at a time and saves [Markdown notes](voice-commands.md#brainstorming-session) in a connected local folder with write access. |
 
 "brief me" and "catch me up" need `gh` logged in. `claude_ask` runs Claude Code in plan mode, which can run `gh` and `git` but edits nothing.

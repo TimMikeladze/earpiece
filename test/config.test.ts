@@ -82,6 +82,7 @@ test("reports the file and invalid fields when YAML config does not match the sc
 test("the example config loads and the generated JSON Schema covers commands", async () => {
   const env = { EARPIECE_CONFIG: join(root, "config.example.yaml"), ORCA_BIN: executableFixture("fake-orca", directory) };
   expect(await call("brief-me", {}, env)).toContain("Call tasks");
+  expect(await call("brainstorm", {}, env)).toContain("Create a new Markdown file");
   const schema = JSON.parse(readFileSync(join(root, "config.schema.json"), "utf8"));
   expect(schema.additionalProperties).toBe(false);
   expect(schema.properties.commands.additionalProperties.properties.args.description).toContain("confirmed");
@@ -91,7 +92,7 @@ test("check-config reports commands or the invalid field", () => {
   const check = (path: string) => spawnSync("node", [join(root, "dist", "cli.js"), "check", path], { encoding: "utf8" });
   const ok = check(join(root, "config.example.yaml"));
   expect(ok.status).toBe(0);
-  expect(ok.stdout).toContain("Commands: brief-me, catch-me-up, build, wrap-up");
+  expect(ok.stdout).toContain("Commands: brief-me, catch-me-up, build, wrap-up, brainstorm");
 
   const path = join(directory, "bad.yaml");
   writeFileSync(path, "commands:\n  bad:\n    description: x\n    tool: nope\n");

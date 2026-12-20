@@ -39,6 +39,16 @@ commands:
       Mention any sources you could not check. Do not send messages or change anything.
 ```
 
+## Brainstorming session
+
+Say “Let’s start a brainstorming session.” The `brainstorm` preset gives your assistant instructions to ask one question at a time and keep a Markdown file on your computer. The assistant uses its own local file tools to write the notes.
+
+1. Connect a writable folder on your computer to the conversation, for example `Documents/Brainstorms`.
+2. Copy the `brainstorm` entry from [config.example.yaml](../config.example.yaml) under `commands` in `~/.earpiece/config.yaml` and restart your MCP host.
+3. Say the trigger phrase and name your topic and folder. For example, “Let’s explore turning voice notes into invoices. Save this in Brainstorms.”
+
+The assistant creates a dated file such as `2026-12-19-voice-invoices.md` and updates it as you talk. Say “We’re done” to hear the next steps and where the file was saved. If the assistant lacks write access, it will ask you to connect a folder.
+
 ## Not included
 
 - Hot reload. Config is read at startup; restart the MCP host after an edit.

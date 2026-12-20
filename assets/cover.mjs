@@ -11,7 +11,7 @@ const symbols = marks.map(name => {
   return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
 }).join("\n");
 
-const desc = "Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing, fix launch blockers or start a new project in Orca that turns voice notes into invoices and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.";
+const desc = "Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing, start a brainstorming session with a preset command that saves Markdown notes locally or start a new project in Orca that turns voice notes into invoices and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.";
 const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 function render(ink, paper, muted, line) {
@@ -45,15 +45,15 @@ function render(ink, paper, muted, line) {
   };
   const requests = [
     {
-      y: 64, wave: [8, 18, 35, 22, 12, 29, 16, 7],
+      y: 51, wave: [8, 18, 35, 22, 12, 29, 16, 7],
       lines: ["“Catch me up before", "my next meeting.”"],
     },
     {
-      y: 199, wave: [9, 26, 18, 10, 36, 23, 16, 8],
-      lines: ["“What’s blocking the", "launch? Get it fixed.”"],
+      y: 166, wave: [9, 26, 18, 10, 36, 23, 16, 8],
+      lines: ["“Let’s start a", "brainstorming session.”"],
     },
     {
-      y: 365, wave: [7, 16, 29, 17, 37, 12, 23, 9],
+      y: 376, wave: [7, 16, 29, 17, 37, 12, 23, 9],
       lines: [
         "“Let’s turn voice notes", "into invoices. Start a",
         { prefix: "new project in", width: 161, mark: "orca", suffix: "Orca." },
@@ -77,6 +77,11 @@ function render(ink, paper, muted, line) {
     });
     stroke(`M387 ${y}C455 ${y} 426 199 481 199`, line, 2.3);
   });
+
+  // The note describes the configured action, outside the spoken quote.
+  stroke("M79 217h16l8 8v23H79ZM95 217v9h8M85 232h12M85 238h8", muted, 2);
+  text(115, 228, "Preset command saves", 21, 450, muted, "start");
+  text(115, 254, "Markdown notes locally.", 21, 450, muted, "start");
 
   draw('<g transform="translate(50 0)">');
   arrow(431, 199);
