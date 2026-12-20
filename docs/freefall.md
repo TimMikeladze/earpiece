@@ -1,8 +1,9 @@
 # Using Freefall from Earpiece
 
+[Install the app and CLI on macOS](../README.md#install-on-an-apple-silicon-mac) or use the [upstream CLI instructions](https://github.com/walidboulanouar/freefall#command-line). From an Earpiece checkout, point setup at the directory containing the Freefall executable.
+
 ```bash
-# From this checkout, with the Freefall CLI on PATH
-bun run setup --freefall --no-install
+PATH="$HOME/freefall/.venv/bin:$PATH" bun run setup --freefall --no-install
 ```
 
 Quit and reopen the MCP host. Ask "List my Freefall tasks" to test the connection without taking a screenshot. Setup checks the [Freefall MCP interface](https://github.com/walidboulanouar/freefall#use-it-from-other-agents-mcp) and saves the CLI path. To configure by hand, put these settings in `~/.earpiece/config.yaml` and adjust the path.

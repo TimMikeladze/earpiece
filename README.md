@@ -2,29 +2,21 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-dark.svg">
-  <img src="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-light.svg" width="100%" alt="You speak to a voice assistant app on your phone or computer and hear its spoken reply. The assistant calls an Earpiece tool. An MCP host on your computer, Claude Desktop by default, passes the call to Earpiece over MCP stdio. Earpiece runs its adapters: Orca, tmux, Claude Code, Codex or one you add. Output comes back the same way and the assistant reads it to you.">
+  <img src="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-light.svg" width="100%" alt="You ask a voice assistant what a dialog says. Claude Desktop passes the tool call to Earpiece. The optional Freefall adapter returns a screenshot and the assistant reads the dialog aloud. Coding tasks use Orca, Claude Code, Codex or tmux. Earpiece saves task records locally without screenshots.">
 </picture>
 
-Control your computer by talking to a voice assistant. Earpiece is a local MCP server. The assistant calls its tools to start coding agents, send them follow-ups, run command-line tools and read back what happened.
+Use a voice assistant to start a coding agent, check its progress or ask what’s on your screen. Earpiece runs on your computer as a local MCP server. Your assistant listens, chooses a tool and reads the result aloud.
 
-It ships adapters for Orca, Claude Code, Codex and any CLI in tmux. Enable [Freefall](#use-freefall) to ask about your screen or control an app without a CLI. An adapter for another app is one file that maps actions to that app's CLI, and a voice command turns a phrase into a multi-step workflow. Your coding agent can write both, so the set of things you can do by voice grows as you use it.
-
-The assistant keeps its other tools during the call. If it can already reach Slack, your browser or your calendar, one spoken request can use those and Earpiece together.
-
-## What you can do with it
-
-- Start an agent on a task in any project. Each one gets its own worktree and branch, so you can start several at once.
-- Ask what's running. Tasks that are waiting on you, blocked or finished are read out first.
-- Check in on one agent and hear its recent output, then tell it what to do next.
-- Ask questions about a codebase. `claude_ask` runs Claude Code in plan mode and doesn't edit anything.
-- Add your own phrases, like "brief me" or "wrap up", that run a plan across all your projects.
-- Add an adapter for any app with a CLI. Its actions become tools the assistant can call.
+- “Find the checkout bug in my-app.” Orca can start an agent in a new Git worktree. Claude Code, Codex and other CLIs can also run directly in tmux.
+- “What’s waiting on me?” The assistant checks your tasks and reads back questions from your agents.
+- “What does this dialog say?” With [Freefall enabled](#use-freefall), the assistant gets a screenshot and can read the dialog without clicking it.
+- “Brief me.” A [voice command](config.example.yaml) can combine Earpiece with tools your assistant already has, such as your calendar or Slack.
 
 ## Getting started
 
-You need Node.js 18 or newer and Claude Desktop or another MCP host that runs local servers. The built-in adapters use Orca or tmux. The installer runs on macOS and Linux. On Windows, register the server with your MCP host by hand, as in [Which assistants work](#which-assistants-work). I haven't tested Windows.
+You need Node.js 18 or newer and Claude Desktop or another MCP host that runs local servers. Install Orca or tmux for coding sessions. Screen access requires the optional Freefall CLI. The installer runs on macOS and Linux. On Windows, register the server with your MCP host by hand, as in [Which assistants work](#which-assistants-work). I haven't tested Windows.
 
-1. Run the installer:
+1. Run the installer. For desktop control, follow [Use Freefall](#use-freefall) instead.
 
    ```bash
    npx earpiece
@@ -34,8 +26,8 @@ You need Node.js 18 or newer and Claude Desktop or another MCP host that runs lo
 
 2. Quit and reopen Claude Desktop if setup didn't restart it. It has to stay open for Earpiece to answer.
 3. Start a voice conversation with Claude, on the computer or on your phone, and say "What's running?". On a first run nothing is running yet.
-4. Start a task in one of your projects: "Find why checkout returns 500 in my-app. Don't change code yet." Then ask "Check in on my-app" to hear what the agent is doing.
-5. Add your own phrases. Copy a recipe such as "brief me" from [config.example.yaml](config.example.yaml) into `~/.earpiece/config.yaml`, run `npx earpiece check`, and restart Claude Desktop.
+4. Start a task in one of your projects. Try "Find why checkout returns 500 in my-app. Don't change code yet." Ask "Check in on my-app" to hear what the agent is doing.
+5. Add your own phrases. Copy a recipe such as "brief me" from [config.example.yaml](config.example.yaml) into `~/.earpiece/config.yaml`, [check the config](#configure) and restart Claude Desktop.
 
 Run the installer again to update. Your config edits are kept. Earpiece used to be called agentic-voice-relay. Setup moves an old install to `~/.earpiece` and replaces its Claude Desktop entry. [Onboarding](docs/onboarding.md) lists each step.
 
@@ -46,7 +38,7 @@ npx earpiece check                # start Earpiece against your config and repor
 npx github:TimMikeladze/earpiece  # run the latest main instead of the npm release
 ```
 
-To have your coding agent do the setup instead, install the skill:
+You can also install the setup skill for your coding agent.
 
 ```bash
 npx skills add TimMikeladze/earpiece -g
@@ -58,7 +50,7 @@ Then ask it to "set up Earpiece". The same skill adds voice commands and edits y
 
 Earpiece speaks MCP over stdio, so the assistant's app has to run local MCP servers. Setup registers Earpiece with Claude Desktop. Claude's voice mode reaches it on that computer, and on your phone while Claude Desktop is open there. Setup writes the registration to `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and `~/.config/Claude/claude_desktop_config.json` on Linux.
 
-Any other MCP host that starts a local command can run it too. Point the host at the installed server, using the absolute path to your home folder:
+Any other MCP host that starts a local command can run it too. Point the host at the installed server, using the absolute path to your home folder.
 
 ```json
 { "command": "node", "args": ["/home/<you>/.earpiece/app/dist/server.js"] }
@@ -68,23 +60,37 @@ ChatGPT only connects to remote MCP servers over SSE or streamable HTTP ([OpenAI
 
 ## Use Freefall
 
-Install the [Freefall CLI](https://github.com/walidboulanouar/freefall#command-line) separately. With `freefall` on your PATH, run
+Earpiece calls `freefall mcp`. The CLI can preview actions on its own. Live control also needs the Freefall app running. Setup leaves Freefall off by default, even with `--yes`.
 
-```bash
-npx github:TimMikeladze/earpiece setup --freefall --no-install
-```
+### Install on an Apple silicon Mac
 
-Setup checks which tools `freefall mcp` provides and saves the executable path. Restart Claude Desktop and say "List my Freefall tasks". This checks the connection without taking a screenshot. For live input, open Freefall and grant permissions in the app.
+1. Build the [Freefall app and CLI](https://github.com/walidboulanouar/freefall#install) together. You need macOS 14 or newer, Apple’s Command Line Tools and either `uv` or Python 3.11 or newer. If you already have the CLI on your PATH, skip to step 3.
 
-- "What does the dialog on my screen say?" sends the current JPEG to your assistant.
-- "Preview scrolling down in Freefall" starts a dry run after you approve. It can read the screen and send frames to the configured model. It won't scroll.
-- "Check in on desktop" reads the latest notes for a single matching task. If several match, use the task name or Earpiece ID.
+   ```bash
+   git clone https://github.com/walidboulanouar/freefall.git ~/freefall
+   make -C ~/freefall app
+   open ~/freefall/app/build/Freefall.app
+   ```
 
-Freefall is off by default, including with `--yes`. Earpiece starts it on demand. A second Claude Desktop registration is unnecessary. See [modes, privacy and voice commands](docs/freefall.md).
+2. In Freefall, choose a model and review where frames go. In System Settings → Privacy & Security, grant **Freefall** Screen Recording and Accessibility. Enable Microphone for voice input in Freefall. Keep the checkout in place. The app uses its Python environment.
 
-## Example
+3. Enable the adapter using Earpiece from GitHub. The PATH change applies to this command only. Setup checks Freefall’s MCP tool list and saves the CLI path in `~/.earpiece/config.yaml`.
 
-One 25-minute call from a phone, nothing typed:
+   ```bash
+   PATH="$HOME/freefall/.venv/bin:$PATH" npx github:TimMikeladze/earpiece setup --freefall --no-install
+   ```
+
+4. Restart Claude Desktop and say **“List my Freefall tasks.”** This checks the connection without taking a screenshot. You only need the Earpiece registration.
+
+### Try a desktop task
+
+Say “Preview scrolling down in Freefall.” After you approve the prompt and mode, `freefall_start_task` starts the preview. Ask “Check in on desktop” to hear the notes. A completed dry run means the preview finished. For live input, request Background or Drive explicitly. Freefall also requires consent in the app for Drive.
+
+**Screen access** can send a JPEG to your assistant or frames to Freefall’s configured model, even during a dry run. Earpiece keeps screenshots out of the task registry. See [Freefall modes, permissions and voice commands](docs/freefall.md) for manual setup and how to disable the adapter.
+
+## Example call
+
+These requests came from one 25-minute phone call.
 
 - "What's overdue?" The assistant reads the to-do list, closes what's done and moves the rest.
 - "What blocks launching my-app?" `claude_ask` reads the docs and code and lists the blockers.
@@ -100,21 +106,26 @@ One 25-minute call from a phone, nothing typed:
 | "Tell the my-app agent to keep the current colors." | `orca_send` types it into that agent's terminal. |
 | "Check in on the audit." | `check_in` reads the agent's state and last 60 lines of output. |
 | "Stop the Expo agent." | Closes its terminal after you say yes. |
+| "Is the sign-in dialog still open?" | `freefall_decide` asks the configured decision model a yes/no question about the screen. |
+| "Read the dialog to me." | `freefall_observe` returns the current JPEG to the assistant. |
+| "Stop Freefall." | After approval, `freefall_stop` cancels the current task and pending commands across the connected session. |
 | "Brief me" | Tasks waiting on you, red CI, PRs to review, across every project. |
 | "Build dark mode in my-app" | An agent writes a spec and opens a draft PR, then the assistant offers to build independent pieces in parallel. |
 | "Wrap up" | One line per finished task with its PR link, then asks which sessions to stop. |
 
-The last three are recipes from [config.example.yaml](config.example.yaml). Copy them into your config. "Brief me" needs `gh` logged in.
+The Freefall examples require [setup](#use-freefall). The last three are recipes from [config.example.yaml](config.example.yaml). Copy them into your config. "Brief me" needs `gh` logged in.
 
 ## How it works
 
-Earpiece only sees tool calls. The assistant does the listening and talking, and chooses tools from their descriptions and Earpiece's instructions. Each task you start is recorded in `~/.earpiece/tasks.yaml`, so `tasks` and `check_in` can find it later. Orca, tmux and Freefall own the sessions themselves.
+The MCP host starts Earpiece over stdio. Earpiece tells the assistant which tools are available and when to use them. The assistant picks a dedicated CLI tool for coding work. For screen questions and desktop actions, it can use the optional Freefall adapter. Earpiece starts `freefall mcp` on demand and reuses the connection.
 
-Stopping an agent, closing a tab and moving a worktree need your yes. Orca tools need an explicit project, worktree or terminal, and the assistant asks when it's unclear.
+`tasks` reads `~/.earpiece/tasks.yaml` and checks each recorded session with Orca, tmux or Freefall. `check_in` returns recent output or Freefall notes. A Freefall task that ends with a question shows up as `waiting on you`. Use `freefall_status` without an ID to include tasks started outside Earpiece in the current Freefall session.
+
+Starting or stopping a Freefall task, stopping an agent, closing a tab and moving a worktree need your approval. Orca tools require an explicit target.
 
 ## Configure
 
-Edit `~/.earpiece/config.yaml`, then restart the MCP host (quit and reopen Claude Desktop). All settings are optional. Paths can start with `~/` or be relative to the YAML file. Every key, with its default:
+Edit `~/.earpiece/config.yaml`, then restart the MCP host (quit and reopen Claude Desktop). All settings are optional. Paths can start with `~/` or be relative to the YAML file. The example includes overrides for a project named `my-app`.
 
 ```yaml
 # Agent Orca starts for a new task: claude, codex, opencode, ...
@@ -124,7 +135,7 @@ defaultAgent: claude
 # Base folder for plain project names in the Claude Code, Codex and tmux tools.
 projectsRoot: ~/workspace
 
-# Maximum characters of tool output returned to the assistant.
+# Maximum characters per text block. Images pass through intact.
 maxOutput: 20000
 
 # Allow screen observation and approved GUI tasks through the Freefall CLI.
@@ -133,13 +144,14 @@ freefall: false
 # Task registry used by tasks and check_in.
 stateFile: ~/.earpiece/tasks.yaml
 
-# Folder of compiled adapters to load next to the built-in ones.
-adaptersDir: ./adapters
+# Optional alternate folder of compiled adapters. Replaces the default directory.
+# adaptersDir: ./adapters
 
 # Executable paths. Without one, Earpiece searches PATH, Homebrew and your login shell.
 binaries:
   orca: /usr/local/bin/orca
   claude: ~/.local/bin/claude
+  freefall: ~/freefall/.venv/bin/freefall
 
 # Per project. Keys are Orca repo names, IDs or paths.
 projects:
@@ -168,14 +180,13 @@ commands:
 A requested agent takes precedence over the project's agent, the global agent, and Orca's default. The installer adds a `$schema` line pointing at [config.schema.json](config.schema.json), so editors with the YAML language server autocomplete keys and flag type errors.
 
 ```bash
-npx earpiece check   # validate the config and name any bad field
+node ~/.earpiece/app/dist/cli.js check   # use the installed version
+bun run check-config                     # from a development checkout
 ```
 
 [Configuration](docs/configuration.md) covers launch commands, instructions, voice commands, environment overrides, and the recipes in [config.example.yaml](config.example.yaml).
 
 ## Adapters
-
-These ship with Earpiece:
 
 | Adapter | What it runs |
 |---|---|
@@ -187,16 +198,17 @@ These ship with Earpiece:
 
 `tasks`, `check_in` and `bridge_adapters` come from Earpiece itself. [Orca tools](docs/orca-tools.md) lists each Orca tool and its arguments.
 
-To drive another app, copy `adapters/_template.ts`, set `bin` to the app's executable and map each action to its arguments. Each action becomes a tool named `<app>_<action>`. Load adapters from outside this repo with `adaptersDir`. [Adapter authoring](docs/adapter-authoring.md) has the details, and a coding agent can follow it to write one for you.
+To drive another app, copy `adapters/_template.ts`, set `bin` to the app's executable and map each action to its arguments. For another local MCP server, call `ctx.mcp` from the action. Each action becomes a tool named `<app>_<action>`. Load adapters from outside this repo with `adaptersDir`. [Adapter authoring](docs/adapter-authoring.md) has the details, and a coding agent can follow it to write one for you.
 
 ## Develop
 
 ```bash
 bun install
-bun run setup   # the same wizard, registering this checkout in place
+bun run setup   # register this checkout in place
+bun run cover   # regenerate both README diagrams after editing assets/cover.mjs
 ```
 
-After a code change, run `bun run build` and restart the MCP host. The build also regenerates `config.schema.json` from the zod schema in `config.ts`. `bun run test` runs the suite against fake CLIs, temporary Git repositories and an isolated tmux socket. `bun run typecheck` checks types without building. [The implementation plan](docs/PLAN.md) documents the runtime and tool contracts.
+After a code change, run `bun run build` and restart the MCP host. The build also regenerates `config.schema.json` from the zod schema in `config.ts`. `bun run test` runs the suite against fake CLIs, a simulated Freefall MCP server, temporary Git repositories and an isolated tmux socket. `bun run typecheck` checks types without building. [The implementation plan](docs/PLAN.md) documents the runtime and tool contracts.
 
 ### Release
 
