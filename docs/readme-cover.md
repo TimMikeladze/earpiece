@@ -1,6 +1,8 @@
 # README cover
 
-The first icon shows a person wearing an earbud and speaking to a voice assistant. The assistant reaches Earpiece through an MCP host. Earpiece connects to coding agents, command-line tools and desktop apps. Use neutral type and connecting lines, with color reserved for product logos.
+Show a morning walk through four places, with no people or avatars. A dotted path connects a park, a bridge, a café and home. The words underneath follow one idea from a voice prompt to a Vercel preview, with time to check on other projects. The example assumes a repo registered in Orca and an agent with Vercel access.
+
+Keep the landscape monochrome and reserve color for the product marks. Below the walk, show how the voice assistant reaches Earpiece through an MCP host and which tools can do the work.
 
 Edit [cover.mjs](../assets/cover.mjs) and run `bun run cover`. Both [light](../assets/cover-light.svg) and [dark](../assets/cover-dark.svg) images use the same layout. Check both at README width and keep the alternative text in sync.
 

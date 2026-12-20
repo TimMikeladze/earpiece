@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
-  <img src="./assets/cover-light.svg" width="100%" alt="A person wearing an earbud asks “What’s running?” The voice assistant calls Earpiece through an MCP host. Earpiece connects to Orca, Claude Code, Codex and other tools through adapters.">
+  <img src="./assets/cover-light.svg" width="100%" alt="On a morning walk, you ask Codex in Orca to build Earlybird, a map of cafés open before 7. Over coffee, you ask for a Vercel preview. On the way home, you check on checkout and docs. Your voice assistant reaches Earpiece through an MCP host.">
 </picture>
 
 Use a voice assistant to start a coding agent, check its progress or ask what’s on your screen. Earpiece runs on your computer as a local MCP server. Your assistant listens, chooses a tool and reads the result aloud.
@@ -87,6 +87,16 @@ Earpiece calls `freefall mcp`. The CLI can preview actions on its own. Live cont
 Say “Preview scrolling down in Freefall.” After you approve the prompt and mode, `freefall_start_task` starts the preview. Ask “Check in on desktop” to hear the notes. A completed dry run means the preview finished. For live input, request Background or Drive explicitly. Freefall also requires consent in the app for Drive.
 
 **Screen access** can send a JPEG to your assistant or frames to Freefall’s configured model, even during a dry run. Earpiece keeps screenshots out of the task registry. See [Freefall modes, permissions and voice commands](docs/freefall.md) for manual setup and how to disable the adapter.
+
+## A morning walk with Earpiece
+
+You pass a closed café and wonder which ones open before seven. You have a starter repo called Earlybird in Orca. You start a voice conversation through your earbuds.
+
+- **By the river** you say, “In Orca, ask Codex to build a map in Earlybird. Show only cafés that open before seven on weekdays.”
+- **Over coffee** you ask, “How’s Earlybird coming along?” When the map is ready, say, “Tell the Earlybird agent to deploy a Vercel preview and check that the map loads.”
+- **On the walk home** you ask, “Did checkout pass CI? Is the docs rewrite waiting on me?” Your assistant reads back the latest updates from both tasks.
+
+For this example, the Earlybird agent needs permission to deploy previews to Vercel. The checkout agent needs access to CI.
 
 ## Example call
 
