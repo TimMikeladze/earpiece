@@ -27,7 +27,7 @@ You need Node.js 18 or newer and Claude Desktop or another MCP host that runs lo
    npx earpiece
    ```
 
-   On macOS it asks before installing anything missing with Homebrew. On Linux it lists what's missing for your package manager. Then it writes `~/.earpiece/config.yaml`, registers Earpiece with Claude Desktop (after backing up its config), checks that Earpiece starts, and on macOS offers to restart Claude Desktop.
+   On macOS it asks before installing anything missing with Homebrew. On Linux it lists what's missing for your package manager. Then it writes `~/.earpiece/config.yaml`, registers Earpiece with Claude Desktop (after backing up its config), checks that Earpiece starts, and on macOS offers to restart Claude Desktop. On Apple Silicon Macs it also offers to install the [menu bar app](#menu-bar-app).
 
 2. Quit and reopen Claude Desktop if setup didn't restart it. It has to stay open for Earpiece to answer.
 3. In Claude Desktop, connect a conversation to this computer. Open the same conversation on your phone and ask in voice mode, “Which Earpiece adapters are available?” Claude should call `bridge_adapters` and read back the list.
@@ -40,6 +40,7 @@ Run the installer again to update. Your config edits are kept. Earpiece used to 
 npx earpiece --yes                # accept every default and install missing tools
 npx earpiece --no-install         # never run installers
 npx earpiece check                # start Earpiece against your config and report errors
+npx earpiece app                  # install or update the menu bar app (Apple Silicon Macs)
 npx github:TimMikeladze/earpiece  # run the latest main instead of the npm release
 ```
 
@@ -215,12 +216,20 @@ bun run check-config                     # from a development checkout
 `desktop/` is a macOS menu bar app for leaving the Mac on call. It checks that a call would get through (awake, lid, network, Claude Desktop, registration, config), keeps the Mac awake while you're out, shows when voice is acting or reading the screen, and opens an away report when you're back. It also edits voice commands, running `earpiece check` before it saves.
 
 ```bash
+npx earpiece app
+```
+
+This copies `Earpiece.app` to `~/Applications` (or replaces a copy in `/Applications`) and opens it. The app comes from `earpiece-darwin-arm64`, an optional dependency npm installs only on Apple Silicon Macs. Run it again after an update; it replaces the app when the build differs and restarts it. Set `EARPIECE_MENU_BAR_APP` to install another build, such as `desktop/build/stable-macos-arm64/Earpiece.app`.
+
+To work on the app:
+
+```bash
 cd desktop
 bun install
 bun run dev
 ```
 
-`bun run build` writes an unsigned DMG to `desktop/artifacts/`. It isn't notarized, so right-click the app and choose Open the first time. [The macOS app design](docs/macos-app.md) covers each check and how the report is built.
+`bun run build` writes the app to `desktop/build/stable-macos-arm64/` and a DMG to `desktop/artifacts/`. Without `ELECTROBUN_DEVELOPER_ID` set the app is unsigned, so Gatekeeper blocks the DMG's copy; right-click it and choose Open. [Shipping the menu bar app through npm](docs/desktop-distribution.md) covers signing, and [the macOS app design](docs/macos-app.md) covers each check and how the report is built.
 
 ## Adapters
 
@@ -249,8 +258,9 @@ After a code change, run `bun run build` and restart the MCP host. The build als
 ### Release
 
 ```bash
-bun run release   # pick the next version, then commit "chore: release vX.Y.Z", tag and push
-npm publish       # typecheck, test, build and publish earpiece (prompts for OTP)
+bun run release                        # pick the next version for earpiece and the menu bar app, commit, tag and push
+cd desktop && bun run npm:publish      # build signed and notarized, then publish earpiece-darwin-arm64
+cd .. && npm publish                   # typecheck, test, build and publish earpiece (prompts for OTP)
 ```
 
-Run both from `main`. `prepublishOnly` runs the typecheck and the test suite, and `prepare` builds `dist` and `config.schema.json` before npm packs them.
+Run them from `main`, in that order. `npm:publish` needs the signing variables listed in `desktop/electrobun.config.ts` and refuses an app that `spctl` doesn't report as `Notarized Developer ID`. `prepublishOnly` runs the typecheck and the test suite, then refuses if `earpiece-darwin-arm64` at the same version isn't on npm. `prepare` builds `dist` and `config.schema.json` before npm packs them.

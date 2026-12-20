@@ -10,6 +10,7 @@ import { isMap } from "yaml";
 import * as z from "zod";
 import { probeMcpTools } from "./mcp-client.js";
 import { probeServer } from "./check-config.js";
+import { appPackage, appSupported, bundledApp, installMenuBarApp } from "./menu-bar-app.js";
 import {
   bridgeConfigPath, bridgeHome, configFromEnvironment, legacyConfigEnv, readBridgeConfig, resolveConfigPaths,
   type BridgeConfig,
@@ -455,6 +456,19 @@ export async function setup(options: SetupOptions) {
       if (desktop.servers.freefall) console.log(yellow("  A separate Freefall registration also exists. Its calls bypass Earpiece approval and tracking."));
     }
     if (next.binaries?.orca) checkOrca(process.execPath, [server], { ...process.env, ...env });
+
+    if (appSupported()) {
+      step("Menu bar app");
+      const source = bundledApp();
+      if (!source) {
+        missing("Earpiece.app", `${appPackage} isn't installed. Run: npx earpiece@latest app`);
+      } else if (await prompt.confirm("Install the Earpiece menu bar app?", { initial: true })) {
+        const app = await installMenuBarApp({ source, open: prompt.options.interactive });
+        ok("Earpiece.app", `${app.status}, ${app.path}`);
+      } else {
+        console.log(dim("  Skipped. Install it later with: npx earpiece app"));
+      }
+    }
 
     const restarted = await restartClaude(prompt);
     console.log(`\n${green("Done.")} ${restarted ? "Claude Desktop restarted." : "Quit and reopen Claude Desktop to load Earpiece."}`);

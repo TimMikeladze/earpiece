@@ -28,7 +28,8 @@ npx github:TimMikeladze/earpiece   # the latest main
 5. Register with Desktop after a timestamped backup.
 6. Link `~/.claude/skills/earpiece` when `~/.claude` exists. Ask before replacing anything already there. Remove `agentic-voice-relay`, `agent-bridge` and `agent-bridge-config` links from earlier versions.
 7. Check: start the registered server and count tools; list Orca projects when Orca is configured.
-8. Offer to restart Claude Desktop if it's running, on macOS only. Never without an interactive yes.
+8. Menu bar app, Apple Silicon Macs only: ask, then copy `Earpiece.app` from the `earpiece-darwin-arm64` optional dependency to `~/Applications` (or over a copy in `/Applications`) and open it. `--yes` installs without opening; a run with no TTY and no `--yes` skips it. Same as `earpiece app`.
+9. Offer to restart Claude Desktop if it's running, on macOS only. Never without an interactive yes.
 
 ## Freefall
 

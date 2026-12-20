@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bridgeConfigPath, readBridgeConfig } from "./config.js";
 import { probeServer, serverPath } from "./check-config.js";
+import { installMenuBarApp } from "./menu-bar-app.js";
 import { packageRoot, setup } from "./setup.js";
 
 const usage = `Usage: earpiece [command] [options]
@@ -11,6 +12,7 @@ Commands:
   setup          Install tools, write the config, and register with Claude Desktop (default)
   check [path]   Start Earpiece against a config file and report errors
   serve          Run the MCP server on stdio (what the MCP host runs)
+  app            Install the menu bar app to ~/Applications and open it (Apple Silicon Macs)
 
 Setup options:
   --yes          Accept every default and install missing tools without asking
@@ -56,6 +58,15 @@ if (flags.has("--help") || flags.has("-h") || command === "help") {
   }
 } else if (command === "check") {
   process.exitCode = check(bridgeConfigPath(rest[0]));
+} else if (command === "app") {
+  try {
+    const app = await installMenuBarApp({ open: true });
+    const verb = { installed: "Installed", updated: "Updated", unchanged: "Already up to date:" }[app.status];
+    console.log(`${verb} ${app.path}${app.version ? ` (${app.version})` : ""}`);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
 } else if (command === "serve") {
   await import("./server.js");
 } else {
