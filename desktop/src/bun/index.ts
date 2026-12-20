@@ -210,10 +210,13 @@ function openWindow(view: View, hash = "") {
 		rpc,
 		titleBarStyle: "hiddenInset",
 		frame: { ...size, x: 160, y: 120 },
+		// Centered before it's shown, so it doesn't appear at x/y and then jump.
+		hidden: true,
 	});
 	window.on("close", () => views.delete(view));
 	views.set(view, { window, rpc });
 	window.center();
+	window.show();
 	window.activate();
 }
 
