@@ -1,8 +1,8 @@
 # earpiece
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-dark.svg">
-  <img src="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-light.svg" width="100%" alt="You ask how the checkout fix is going. Claude Desktop passes the check_in call to Earpiece, which looks up the task and reads the latest output. The assistant tells you Codex is running the tests.">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
+  <img src="./assets/cover-light.svg" width="100%" alt="A voice assistant calls Earpiece through an MCP host. Earpiece connects to Orca, Claude Code, Codex and other tools through adapters.">
 </picture>
 
 Use a voice assistant to start a coding agent, check its progress or ask what’s on your screen. Earpiece runs on your computer as a local MCP server. Your assistant listens, chooses a tool and reads the result aloud.

@@ -1,140 +1,96 @@
-// Run bun run cover to regenerate the README images for both GitHub themes.
-import { writeFileSync } from "node:fs";
+// bun run cover generates both README themes without network access.
+import { readFileSync, writeFileSync } from "node:fs";
 
-const themes = {
-  light: {
-    bg: "#ffffff", panel: "#f6f8fa", border: "#c8d1db", text: "#1f2328", muted: "#536171",
-    request: "#0969da", requestBg: "#ddf4ff", result: "#16753c", resultBg: "#dafbe1",
-    focus: "#eef6ff", focusBorder: "#82b7f6",
-  },
-  dark: {
-    bg: "#0d1117", panel: "#151b23", border: "#404c5c", text: "#f0f6fc", muted: "#a7b3c2",
-    request: "#65b2ff", requestBg: "#102f56", result: "#62d88b", resultBg: "#103b26",
-    focus: "#102439", focusBorder: "#316998",
-  },
-};
+const asset = name => readFileSync(new URL(`marks/${name}`, import.meta.url), "utf8").trim();
+const licenses = ["orca", "lobe-icons"].map(name => asset(`LICENSE-${name}.txt`)).join("\n\n");
+const symbols = ["claude-color", "codex-color", "orca", "mcp"].map(name => {
+  const svg = asset(name + ".svg");
+  const viewBox = svg.match(/viewBox="([^"]+)"/)[1];
+  const paths = svg.match(/<svg\s[^>]*>([\s\S]+)<\/svg>/)[1].replace(/<title>.*?<\/title>/, "");
+  return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
+}).join("\n");
 
-const sans = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
-const mono = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
-const escape = s => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-const icons = {
-  host: "M3 4h26v19H3z M11 29h10 M16 23v6 M8 10l4 4-4 4 M16 18h6",
-  server: "M3 4h26v10H3z M3 18h26v10H3z M8 9h1 M8 23h1 M20 9h4 M20 23h4",
-  branch: "M8 10v12 M8 10a4 4 0 1 1 .01 0 M8 30a4 4 0 1 1 .01 0 M24 10a4 4 0 1 1 .01 0 M24 10q0 8-8 8t-8 5",
-  code: "M10 8l-8 8 8 8 M22 8l8 8-8 8 M19 4l-6 24",
-  cli: "M4 7l9 9-9 9 M16 25h12",
-  add: "M16 5v22 M5 16h22",
-  desktop: "M3 6h26v20H3z M3 12h26 M8 9h.2 M12 9h.2 M17 17l8 4-4 1-1 4z",
-  files: "M2 8h11l3 4h14v15H2z M3 17h26",
-};
+const desc = "A voice assistant calls Earpiece through an MCP host. Earpiece connects to Orca, Claude Code, Codex and other tools through adapters.";
+const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
-function render(p) {
+function render(ink, paper, muted, line) {
   const parts = [];
-  const draw = fragment => parts.push(fragment);
-  const rect = (x, y, w, h, fill = "bg", stroke = "border", r = 14) =>
-    draw(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${p[fill]}" stroke="${p[stroke] ?? "none"}" stroke-width="1.5"/>`);
-  const path = (d, color, width = 2) =>
-    draw(`<path d="${d}" fill="none" stroke="${p[color]}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`);
-  const text = (x, y, s, size = 16, color = "text", weight = 400, center = false, font = sans) =>
-    draw(`<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" font-weight="${weight}" text-anchor="${center ? "middle" : "start"}" fill="${p[color]}">${escape(s)}</text>`);
-  const code = (x, y, s, color = "muted") => text(x, y, s, 14, color, 500, false, mono);
-  const icon = (x, y, name, color = "muted", scale = 1) => {
-    draw(`<g transform="translate(${x} ${y}) scale(${scale})">`);
-    path(icons[name], color, 2.2);
-    draw("</g>");
-  };
-  const arrow = (from, to, y, color, label) => {
-    const dx = Math.sign(from - to) * 8;
-    path(`M${from} ${y}H${to}m${dx} -5L${to} ${y}l${dx} 5`, color, 2.5);
-    if (label) text((from + to) / 2, y + (from < to ? -10 : 23), label, 14, color, 600, true);
+  const draw = s => parts.push(s);
+  const text = (x, y, label, size, weight, color, align = "middle") =>
+    draw(`<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${color}" text-anchor="${align}">${label}</text>`);
+  const stroke = (d, color, width = 2) =>
+    draw(`<path d="${d}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`);
+  const tile = (cx, cy, size, r, color) =>
+    draw(`<rect x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" rx="${r}" fill="${color}"/>`);
+  const logo = (id, cx, cy, size) =>
+    draw(`<use xlink:href="#${id}" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" color="${ink}"/>`);
+  const stage = (x, label, sub) => {
+    text(x, 214, label, 23, 650, ink);
+    text(x, 241, sub, 18, 400, muted);
   };
 
-  rect(0, 0, 1120, 520, "bg", null, 0);
-  rect(252, 14, 854, 492, "panel", "border", 20);
-  text(290, 56, "Your computer", 19, "text", 600);
-  arrow(516, 550, 50, "request");
-  text(562, 55, "Tool call", 15, "muted");
-  arrow(690, 656, 50, "result");
-  text(702, 55, "Result", 15, "muted");
+  // The same path carries tool calls and results.
+  draw('<g transform="translate(0 16)">');
+  for (const [start, end] of [[172, 277], [377, 480]]) {
+    stroke(`M${start} 136H${end}m-7 -6 7 6-7 6M${start + 7} 130l-7 6 7 6`, line);
+  }
+  stroke("M608 136H665", line);
 
-  // The example follows an existing task through check_in.
-  rect(18, 56, 192, 328, "bg", "text", 28);
-  rect(84, 70, 60, 7, "text", null, 4);
-  rect(32, 106, 164, 74, "requestBg", null);
-  text(114, 137, "“How’s the", 18, "text", 500, true);
-  text(114, 160, "checkout fix?”", 18, "text", 500, true);
-  [10, 20, 34, 17, 46, 64, 32, 19, 45, 29, 14, 25, 10].forEach((h, i) =>
-    path(`M${48 + i * 11} ${228 - h / 2}v${h}`, "request", 5));
-  rect(32, 276, 164, 74, "resultBg", null);
-  text(114, 307, "“Codex is running", 17, "text", 500, true);
-  text(114, 330, "the tests.”", 17, "text", 500, true);
-  rect(80, 366, 68, 4, "text", null, 2);
-  text(114, 421, "Voice assistant", 21, "text", 650, true);
-  text(114, 448, "Picks a tool and reads", 16, "muted", 400, true);
-  text(114, 470, "the answer aloud.", 16, "muted", 400, true);
+  [10, 26, 44, 22, 64, 38, 14, 30, 10].forEach((height, i) =>
+    stroke(`M${73 + 9 * i} ${136 - height / 2}v${height}`, ink, 5.5));
+  stage(109, "Voice assistant", "Phone or computer");
 
-  rect(290, 92, 176, 264);
-  icon(309, 114, "host");
-  text(310, 181, "MCP host", 21, "text", 650);
-  text(310, 206, "Claude Desktop", 16, "muted");
-  text(310, 250, "Starts Earpiece", 16);
-  text(310, 273, "and relays calls", 16);
-  text(310, 296, "and results.", 16);
-  text(310, 331, "Keep it open.", 15, "muted");
+  logo("mcp", 327, 136, 60);
+  stage(327, "MCP host", "Claude Desktop");
 
-  rect(554, 92, 220, 264, "focus", "focusBorder");
-  icon(574, 114, "server", "request");
-  text(574, 181, "Earpiece", 26, "text", 700);
-  text(574, 206, "Local MCP server", 16, "muted");
-  text(574, 250, "Finds the task and", 17);
-  text(574, 273, "reads the agent’s", 17);
-  text(574, 296, "latest output.", 17);
-  code(574, 331, "check_in", "request");
+  tile(544, 136, 98, 25, ink);
+  draw(`<g transform="translate(544 136)" fill="${paper}">`);
+  for (const dir of [-1, 1]) {
+    draw(`<g transform="scale(${dir} 1) rotate(-14)">
+      <path d="M-10-26c-11 0-18 6-18 17 0 7 3 11 8 14v18a5 5 0 0 0 10 0V6c5 0 8-4 8-10v-14c0-5-3-8-8-8Z"/>
+      <rect x="-10" y="-20" width="5" height="16" rx="2.5" fill="${ink}"/>
+    </g>`);
+  }
+  draw("</g>");
+  stage(544, "Earpiece", "Local MCP server");
 
-  // Leave an opening in the computer outline for the request and reply.
-  rect(250, 157, 5, 140, "panel", null, 0);
-  arrow(216, 284, 190, "request", "Call");
-  arrow(284, 216, 258, "result", "Reply");
-  arrow(473, 547, 190, "request", "MCP");
-  arrow(547, 473, 258, "result", "Result");
-  text(510, 229, "stdio", 14, "muted", 500, true, mono);
-  arrow(781, 832, 230, "request");
-  arrow(832, 781, 265, "result");
-
-  // Keep the integrations in one list so the diagram gives each the same weight.
-  rect(839, 37, 244, 445);
-  text(859, 71, "Adapters", 21, "text", 650);
-  const rows = [
-    ["branch", "Orca", "Agents and worktrees"],
-    ["code", "Claude Code", "Tasks and plan mode"],
-    ["cli", "Codex", "Tasks and questions"],
-    ["host", "tmux", "Any command-line tool"],
-    ["desktop", "Freefall", "Optional desktop control"],
-    ["add", "Your own adapter", "A CLI or MCP server"],
+  draw("</g>");
+  stroke("M710 42H689Q665 42 665 66V270Q665 294 689 294H710", line);
+  stroke("M665 126H710M665 210H710", line);
+  const adapters = [
+    ["Orca", "Start a task in a worktree"],
+    ["Claude Code", "Ask about a codebase"],
+    ["Codex", "Check on a running task"],
+    ["Other adapters", "tmux, Freefall or your own"],
   ];
-  rows.forEach(([glyph, name, detail], i) => {
-    const y = 88 + i * 64;
-    path(`M858 ${y}h206`, "border", 1);
-    icon(858, y + 20, glyph, "muted", 0.74);
-    text(893, y + 26, name, 17, "text", 600);
-    text(893, y + 47, detail, 15, "muted");
+  adapters.forEach(([name, detail], i) => {
+    const y = 42 + i * 84;
+    text(797, y - 1, name, 21, 630, ink, "start");
+    text(797, y + 24, detail, 17.5, 400, muted, "start");
   });
+  tile(753, 42, 44, 12, "#0874de");
+  logo("orca", 753, 42, 35);
+  logo("claude-color", 753, 126, 42);
+  logo("codex-color", 753, 210, 46);
+  stroke("M740 294h26M753 281v26", ink, 3);
 
-  path("M664 357V390", "border", 2);
-  rect(290, 390, 484, 92);
-  icon(309, 419, "files");
-  code(360, 428, "config.yaml", "text");
-  code(360, 457, "tasks.yaml", "text");
-  text(481, 428, "Settings and voice commands", 16, "muted");
-  text(481, 457, "Task IDs and session details", 16, "muted");
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="520" viewBox="0 0 1120 520" role="img" aria-labelledby="title desc">
-<title id="title">Checking in on a coding task with Earpiece</title>
-<desc id="desc">You ask how the checkout fix is going. Claude Desktop passes the check_in call to Earpiece, which looks up the task and reads the latest output. The assistant tells you Codex is running the tests.</desc>
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="336" viewBox="0 0 1080 336" role="img" aria-labelledby="title desc" font-family="${sans}">
+<title id="title">How Earpiece connects to your tools</title>
+<desc id="desc">${desc}</desc>
+<!-- Icon licenses
+${licenses}
+-->
+<defs>
+${symbols}
+</defs>
 ${parts.join("\n")}
 </svg>\n`;
 }
 
-for (const [name, palette] of Object.entries(themes)) {
-  writeFileSync(new URL(`cover-${name}.svg`, import.meta.url), render(palette));
+const themes = {
+  light: ["#111111", "#ffffff", "#555555", "#888888"],
+  dark: ["#ffffff", "#111111", "#bcbcbc", "#888888"],
+};
+for (const [theme, palette] of Object.entries(themes)) {
+  writeFileSync(new URL(`cover-${theme}.svg`, import.meta.url), render(...palette));
 }

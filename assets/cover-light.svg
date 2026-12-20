@@ -1,115 +1,114 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="520" viewBox="0 0 1120 520" role="img" aria-labelledby="title desc">
-<title id="title">Checking in on a coding task with Earpiece</title>
-<desc id="desc">You ask how the checkout fix is going. Claude Desktop passes the check_in call to Earpiece, which looks up the task and reads the latest output. The assistant tells you Codex is running the tests.</desc>
-<rect x="0" y="0" width="1120" height="520" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5"/>
-<rect x="252" y="14" width="854" height="492" rx="20" fill="#f6f8fa" stroke="#c8d1db" stroke-width="1.5"/>
-<text x="290" y="56" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#1f2328">Your computer</text>
-<path d="M516 50H550m-8 -5L550 50l-8 5" fill="none" stroke="#0969da" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="562" y="55" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#536171">Tool call</text>
-<path d="M690 50H656m8 -5L656 50l8 5" fill="none" stroke="#16753c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="702" y="55" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#536171">Result</text>
-<rect x="18" y="56" width="192" height="328" rx="28" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
-<rect x="84" y="70" width="60" height="7" rx="4" fill="#1f2328" stroke="none" stroke-width="1.5"/>
-<rect x="32" y="106" width="164" height="74" rx="14" fill="#ddf4ff" stroke="none" stroke-width="1.5"/>
-<text x="114" y="137" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="500" text-anchor="middle" fill="#1f2328">“How’s the</text>
-<text x="114" y="160" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="500" text-anchor="middle" fill="#1f2328">checkout fix?”</text>
-<path d="M48 223v10" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M59 218v20" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M70 211v34" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M81 219.5v17" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M92 205v46" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M103 196v64" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M114 212v32" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M125 218.5v19" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M136 205.5v45" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M147 213.5v29" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M158 221v14" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M169 215.5v25" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M180 223v10" fill="none" stroke="#0969da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="32" y="276" width="164" height="74" rx="14" fill="#dafbe1" stroke="none" stroke-width="1.5"/>
-<text x="114" y="307" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="500" text-anchor="middle" fill="#1f2328">“Codex is running</text>
-<text x="114" y="330" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="500" text-anchor="middle" fill="#1f2328">the tests.”</text>
-<rect x="80" y="366" width="68" height="4" rx="2" fill="#1f2328" stroke="none" stroke-width="1.5"/>
-<text x="114" y="421" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="21" font-weight="650" text-anchor="middle" fill="#1f2328">Voice assistant</text>
-<text x="114" y="448" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#536171">Picks a tool and reads</text>
-<text x="114" y="470" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#536171">the answer aloud.</text>
-<rect x="290" y="92" width="176" height="264" rx="14" fill="#ffffff" stroke="#c8d1db" stroke-width="1.5"/>
-<g transform="translate(309 114) scale(1)">
-<path d="M3 4h26v19H3z M11 29h10 M16 23v6 M8 10l4 4-4 4 M16 18h6" fill="none" stroke="#536171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="336" viewBox="0 0 1080 336" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="title">How Earpiece connects to your tools</title>
+<desc id="desc">A voice assistant calls Earpiece through an MCP host. Earpiece connects to Orca, Claude Code, Codex and other tools through adapters.</desc>
+<!-- Icon licenses
+MIT License
+
+Copyright (c) 2026 Lovecast Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License
+
+Copyright (c) 2023 LobeHub
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<defs>
+<symbol id="claude-color" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" fill-rule="nonzero"></path></symbol>
+<symbol id="codex-color" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z" fill="#fff"></path><path d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z" fill="url(#lobe-icons-codex-_R_0_)"></path><defs><linearGradient gradientUnits="userSpaceOnUse" id="lobe-icons-codex-_R_0_" x1="12" x2="12" y1="3" y2="21"><stop stop-color="#B1A7FF"></stop><stop offset=".5" stop-color="#7A9DFF"></stop><stop offset="1" stop-color="#3941FF"></stop></linearGradient></defs></symbol>
+<symbol id="orca" viewBox="0 0 318.60232 202.66667" fill="currentColor" fill-rule="evenodd">
+  <defs
+     id="defs1" />
+  <g
+     id="g1"
+     style="display:inline"
+     transform="translate(-6.6666669,-70.666669)">
+    <path
+       style="display:inline;fill:#ffffff"
+       d="m 177.81311,248.33334 c 23.82304,-41.29793 40.54045,-66.84626 49.51207,-75.66667 6.81685,-6.70196 10.07373,-8.7374 20.07265,-12.54475 34.57822,-13.16655 61.04674,-26.78733 72.37222,-37.24295 9.62924,-8.88966 9.34286,-9.01142 -23.43671,-9.964 -35.71756,-1.03796 -43.72989,0.42119 -62.17546,11.323 -16.72118,9.88265 -34.20103,30.11225 -42.74704,49.47157 -2.57353,5.82985 -14.81294,44.3056 -27.96399,87.90747 -2.86036,9.48343 -3.02466,11.71633 -0.86213,11.71633 0.44382,0 7.29659,-11.25 15.22839,-25 z m -65.14644,-8.32267 C 120,239.3326 130.5,237.50979 136,235.95998 c 5.5,-1.5498 12.25,-3.13783 15,-3.52895 2.75,-0.39111 5,-0.95485 5,-1.25275 0,-0.29789 2.15135,-7.58487 4.78078,-16.19328 8.49209,-27.80201 12.21334,-40.41629 21.13747,-71.65166 4.81891,-16.86667 11.23502,-39.185 14.25802,-49.596301 5.12803,-17.66103 5.74763,-23.07037 2.64253,-23.07037 -1.84887,0 -4.07048,6.908293 -16.72243,52.000001 -21.78975,77.65896 -20.80806,74.74393 -26.84794,79.72251 -7.5925,6.25838 -25.03916,14.82524 -36.10856,17.73044 -17.0947,4.48656 -33.410599,3.86724 -53.116765,-2.01622 -18.569242,-5.54403 -23.142662,-5.80284 -33.639754,-1.9037 -5.875424,2.18242 -9.864152,5.04363 -16.716684,11.99127 -4.95,5.0187 -9.0000001,10.02884 -9.0000001,11.13364 0,1.75174 5.9276921,2.00299 46.3333351,1.96383 25.483334,-0.0247 52.333338,-0.59969 59.666668,-1.27777 z M 252.69513,104.63708 c 12.18267,-3.48651 15.77304,-7.895503 9.63821,-11.835773 -10.19296,-6.546726 -36.19849,-1.77301 -41.19436,7.561863 -1.2556,2.3461 -0.98698,3.2037 1.68353,5.375 2.69471,2.19098 4.59991,2.47691 12.53928,1.88189 5.14899,-0.3859 12.94899,-1.72824 17.33334,-2.98298 z"
+       id="path1" />
+  </g>
+</symbol>
+<symbol id="mcp" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M15.688 2.343a2.588 2.588 0 00-3.61 0l-9.626 9.44a.863.863 0 01-1.203 0 .823.823 0 010-1.18l9.626-9.44a4.313 4.313 0 016.016 0 4.116 4.116 0 011.204 3.54 4.3 4.3 0 013.609 1.18l.05.05a4.115 4.115 0 010 5.9l-8.706 8.537a.274.274 0 000 .393l1.788 1.754a.823.823 0 010 1.18.863.863 0 01-1.203 0l-1.788-1.753a1.92 1.92 0 010-2.754l8.706-8.538a2.47 2.47 0 000-3.54l-.05-.049a2.588 2.588 0 00-3.607-.003l-7.172 7.034-.002.002-.098.097a.863.863 0 01-1.204 0 .823.823 0 010-1.18l7.273-7.133a2.47 2.47 0 00-.003-3.537z"></path><path d="M14.485 4.703a.823.823 0 000-1.18.863.863 0 00-1.204 0l-7.119 6.982a4.115 4.115 0 000 5.9 4.314 4.314 0 006.016 0l7.12-6.982a.823.823 0 000-1.18.863.863 0 00-1.204 0l-7.119 6.982a2.588 2.588 0 01-3.61 0 2.47 2.47 0 010-3.54l7.12-6.982z"></path></symbol>
+</defs>
+<g transform="translate(0 16)">
+<path d="M172 136H277m-7 -6 7 6-7 6M179 130l-7 6 7 6" stroke="#888888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M377 136H480m-7 -6 7 6-7 6M384 130l-7 6 7 6" stroke="#888888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M608 136H665" stroke="#888888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M73 131v10" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M82 123v26" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M91 114v44" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M100 125v22" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M109 104v64" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M118 117v38" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M127 129v14" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M136 121v30" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M145 131v10" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="109" y="214" font-size="23" font-weight="650" fill="#111111" text-anchor="middle">Voice assistant</text>
+<text x="109" y="241" font-size="18" font-weight="400" fill="#555555" text-anchor="middle">Phone or computer</text>
+<use xlink:href="#mcp" x="297" y="106" width="60" height="60" color="#111111"/>
+<text x="327" y="214" font-size="23" font-weight="650" fill="#111111" text-anchor="middle">MCP host</text>
+<text x="327" y="241" font-size="18" font-weight="400" fill="#555555" text-anchor="middle">Claude Desktop</text>
+<rect x="495" y="87" width="98" height="98" rx="25" fill="#111111"/>
+<g transform="translate(544 136)" fill="#ffffff">
+<g transform="scale(-1 1) rotate(-14)">
+      <path d="M-10-26c-11 0-18 6-18 17 0 7 3 11 8 14v18a5 5 0 0 0 10 0V6c5 0 8-4 8-10v-14c0-5-3-8-8-8Z"/>
+      <rect x="-10" y="-20" width="5" height="16" rx="2.5" fill="#111111"/>
+    </g>
+<g transform="scale(1 1) rotate(-14)">
+      <path d="M-10-26c-11 0-18 6-18 17 0 7 3 11 8 14v18a5 5 0 0 0 10 0V6c5 0 8-4 8-10v-14c0-5-3-8-8-8Z"/>
+      <rect x="-10" y="-20" width="5" height="16" rx="2.5" fill="#111111"/>
+    </g>
 </g>
-<text x="310" y="181" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="21" font-weight="650" text-anchor="start" fill="#1f2328">MCP host</text>
-<text x="310" y="206" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#536171">Claude Desktop</text>
-<text x="310" y="250" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#1f2328">Starts Earpiece</text>
-<text x="310" y="273" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#1f2328">and relays calls</text>
-<text x="310" y="296" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#1f2328">and results.</text>
-<text x="310" y="331" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#536171">Keep it open.</text>
-<rect x="554" y="92" width="220" height="264" rx="14" fill="#eef6ff" stroke="#82b7f6" stroke-width="1.5"/>
-<g transform="translate(574 114) scale(1)">
-<path d="M3 4h26v10H3z M3 18h26v10H3z M8 9h1 M8 23h1 M20 9h4 M20 23h4" fill="none" stroke="#0969da" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="544" y="214" font-size="23" font-weight="650" fill="#111111" text-anchor="middle">Earpiece</text>
+<text x="544" y="241" font-size="18" font-weight="400" fill="#555555" text-anchor="middle">Local MCP server</text>
 </g>
-<text x="574" y="181" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#1f2328">Earpiece</text>
-<text x="574" y="206" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#536171">Local MCP server</text>
-<text x="574" y="250" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#1f2328">Finds the task and</text>
-<text x="574" y="273" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#1f2328">reads the agent’s</text>
-<text x="574" y="296" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#1f2328">latest output.</text>
-<text x="574" y="331" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="500" text-anchor="start" fill="#0969da">check_in</text>
-<rect x="250" y="157" width="5" height="140" rx="0" fill="#f6f8fa" stroke="none" stroke-width="1.5"/>
-<path d="M216 190H284m-8 -5L284 190l-8 5" fill="none" stroke="#0969da" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="250" y="180" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#0969da">Call</text>
-<path d="M284 258H216m8 -5L216 258l8 5" fill="none" stroke="#16753c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="250" y="281" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#16753c">Reply</text>
-<path d="M473 190H547m-8 -5L547 190l-8 5" fill="none" stroke="#0969da" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="510" y="180" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#0969da">MCP</text>
-<path d="M547 258H473m8 -5L473 258l8 5" fill="none" stroke="#16753c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="510" y="281" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#16753c">Result</text>
-<text x="510" y="229" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="500" text-anchor="middle" fill="#536171">stdio</text>
-<path d="M781 230H832m-8 -5L832 230l-8 5" fill="none" stroke="#0969da" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M832 265H781m8 -5L781 265l8 5" fill="none" stroke="#16753c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="839" y="37" width="244" height="445" rx="14" fill="#ffffff" stroke="#c8d1db" stroke-width="1.5"/>
-<text x="859" y="71" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="21" font-weight="650" text-anchor="start" fill="#1f2328">Adapters</text>
-<path d="M858 88h206" fill="none" stroke="#c8d1db" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<g transform="translate(858 108) scale(0.74)">
-<path d="M8 10v12 M8 10a4 4 0 1 1 .01 0 M8 30a4 4 0 1 1 .01 0 M24 10a4 4 0 1 1 .01 0 M24 10q0 8-8 8t-8 5" fill="none" stroke="#536171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<text x="893" y="114" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#1f2328">Orca</text>
-<text x="893" y="135" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#536171">Agents and worktrees</text>
-<path d="M858 152h206" fill="none" stroke="#c8d1db" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<g transform="translate(858 172) scale(0.74)">
-<path d="M10 8l-8 8 8 8 M22 8l8 8-8 8 M19 4l-6 24" fill="none" stroke="#536171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<text x="893" y="178" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#1f2328">Claude Code</text>
-<text x="893" y="199" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#536171">Tasks and plan mode</text>
-<path d="M858 216h206" fill="none" stroke="#c8d1db" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<g transform="translate(858 236) scale(0.74)">
-<path d="M4 7l9 9-9 9 M16 25h12" fill="none" stroke="#536171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<text x="893" y="242" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#1f2328">Codex</text>
-<text x="893" y="263" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#536171">Tasks and questions</text>
-<path d="M858 280h206" fill="none" stroke="#c8d1db" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<g transform="translate(858 300) scale(0.74)">
-<path d="M3 4h26v19H3z M11 29h10 M16 23v6 M8 10l4 4-4 4 M16 18h6" fill="none" stroke="#536171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<text x="893" y="306" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#1f2328">tmux</text>
-<text x="893" y="327" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#536171">Any command-line tool</text>
-<path d="M858 344h206" fill="none" stroke="#c8d1db" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<g transform="translate(858 364) scale(0.74)">
-<path d="M3 6h26v20H3z M3 12h26 M8 9h.2 M12 9h.2 M17 17l8 4-4 1-1 4z" fill="none" stroke="#536171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<text x="893" y="370" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#1f2328">Freefall</text>
-<text x="893" y="391" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#536171">Optional desktop control</text>
-<path d="M858 408h206" fill="none" stroke="#c8d1db" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<g transform="translate(858 428) scale(0.74)">
-<path d="M16 5v22 M5 16h22" fill="none" stroke="#536171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<text x="893" y="434" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#1f2328">Your own adapter</text>
-<text x="893" y="455" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#536171">A CLI or MCP server</text>
-<path d="M664 357V390" fill="none" stroke="#c8d1db" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="290" y="390" width="484" height="92" rx="14" fill="#ffffff" stroke="#c8d1db" stroke-width="1.5"/>
-<g transform="translate(309 419) scale(1)">
-<path d="M2 8h11l3 4h14v15H2z M3 17h26" fill="none" stroke="#536171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<text x="360" y="428" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="500" text-anchor="start" fill="#1f2328">config.yaml</text>
-<text x="360" y="457" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="500" text-anchor="start" fill="#1f2328">tasks.yaml</text>
-<text x="481" y="428" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#536171">Settings and voice commands</text>
-<text x="481" y="457" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#536171">Task IDs and session details</text>
+<path d="M710 42H689Q665 42 665 66V270Q665 294 689 294H710" stroke="#888888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M665 126H710M665 210H710" stroke="#888888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="797" y="41" font-size="21" font-weight="630" fill="#111111" text-anchor="start">Orca</text>
+<text x="797" y="66" font-size="17.5" font-weight="400" fill="#555555" text-anchor="start">Start a task in a worktree</text>
+<text x="797" y="125" font-size="21" font-weight="630" fill="#111111" text-anchor="start">Claude Code</text>
+<text x="797" y="150" font-size="17.5" font-weight="400" fill="#555555" text-anchor="start">Ask about a codebase</text>
+<text x="797" y="209" font-size="21" font-weight="630" fill="#111111" text-anchor="start">Codex</text>
+<text x="797" y="234" font-size="17.5" font-weight="400" fill="#555555" text-anchor="start">Check on a running task</text>
+<text x="797" y="293" font-size="21" font-weight="630" fill="#111111" text-anchor="start">Other adapters</text>
+<text x="797" y="318" font-size="17.5" font-weight="400" fill="#555555" text-anchor="start">tmux, Freefall or your own</text>
+<rect x="731" y="20" width="44" height="44" rx="12" fill="#0874de"/>
+<use xlink:href="#orca" x="735.5" y="24.5" width="35" height="35" color="#111111"/>
+<use xlink:href="#claude-color" x="732" y="105" width="42" height="42" color="#111111"/>
+<use xlink:href="#codex-color" x="730" y="187" width="46" height="46" color="#111111"/>
+<path d="M740 294h26M753 281v26" stroke="#111111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>
