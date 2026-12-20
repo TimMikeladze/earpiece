@@ -18,6 +18,7 @@ import { callMcp, closeMcpClients, type ToolResult } from "./mcp-client.js";
 import { getBridgeConfig, placeholders, resolveBinaryPath, type CommandConfig } from "./config.js";
 import { checkIn, listVoiceTasks } from "./task-tools.js";
 import { serializeAdapterInventory, type AdapterInventory } from "./state.js";
+import { clipText, recordActivity, summarizeArgs, type ActivityOutcome } from "./activity.js";
 import type { Action, Adapter, AdapterContext, CommandOptions, CommandResult, ParameterSchema, ToolArguments } from "./adapters/_types.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -305,22 +306,23 @@ function matchesType(value: unknown, schema: ParameterSchema): boolean {
   }
 }
 
+class ArgumentError extends Error {}
+const NOT_APPROVED = "Not run: this step needs the user's explicit approval. Ask them, then call again with confirmed: true.";
+
 async function callTool({ adapter, action }: ToolEntry, args: ToolArguments): Promise<string | ToolResult> {
   for (const name of action.required || []) {
-    if (!Object.hasOwn(args, name) || args[name] === "") throw new Error(`Missing required argument: ${name}`);
+    if (!Object.hasOwn(args, name) || args[name] === "") throw new ArgumentError(`Missing required argument: ${name}`);
   }
   const properties = propertiesFor(action);
   for (const [name, value] of Object.entries(args)) {
-    if (!Object.hasOwn(properties, name)) throw new Error(`Unknown argument: ${name}`);
+    if (!Object.hasOwn(properties, name)) throw new ArgumentError(`Unknown argument: ${name}`);
     const schema = properties[name];
     if (!matchesType(value, schema)) {
       const type = schema.type === "array" && schema.items ? `an array of ${schema.items.type}` : schema.type;
-      throw new Error(`Argument ${name} must be ${schema.enum?.join(" or ") ?? type}.`);
+      throw new ArgumentError(`Argument ${name} must be ${schema.enum?.join(" or ") ?? type}.`);
     }
   }
-  if (action.needsApproval && args.confirmed !== true) {
-    return "Not run: this step needs the user's explicit approval. Ask them, then call again with confirmed: true.";
-  }
+  if (action.needsApproval && args.confirmed !== true) return NOT_APPROVED;
   if (action.run) {
     // Multi-step actions: the adapter gets exec(binName, argv, opts) -> {ok, code, stdout, stderr}.
     const ctx: AdapterContext = {
@@ -371,6 +373,25 @@ const send = (msg: object) => process.stdout.write(JSON.stringify(msg) + "\n");
 const reply = (id: RequestId, result: object) => send({ jsonrpc: "2.0", id, result });
 const fail = (id: RequestId | null, code: number, message: string) => send({ jsonrpc: "2.0", id, error: { code, message } });
 
+function journal(tool: string, entry: ToolEntry | undefined, args: ToolArguments, started: number,
+  outcome: ActivityOutcome, result: string, images = 0) {
+  if (!config.activityFile) return;
+  void recordActivity(config.activityFile, {
+    at: new Date(started).toISOString(),
+    pid: process.pid,
+    tool,
+    adapter: entry ? entry.adapter.name : null,
+    readOnly: Boolean(entry?.action.readOnly),
+    needsApproval: Boolean(entry?.action.needsApproval),
+    confirmed: typeof args.confirmed === "boolean" ? args.confirmed : null,
+    args: summarizeArgs(args),
+    outcome,
+    ms: Date.now() - started,
+    images,
+    result: clipText(result),
+  });
+}
+
 async function handle({ id, method, params }: z.infer<typeof requestSchema>) {
   if (id === undefined) return;
   try {
@@ -397,10 +418,24 @@ async function handle({ id, method, params }: z.infer<typeof requestSchema>) {
       case "tools/call": {
         const call = toolCallSchema.safeParse(params);
         if (!call.success) return fail(id, -32602, "Invalid tool call parameters");
-        const { name, arguments: args } = call.data;
+        const { name, arguments: args = {} } = call.data;
         const entry = findTool(name);
-        if (!entry) return fail(id, -32602, `Unknown tool: ${name}`);
-        const output = await callTool(entry, args ?? {});
+        if (!entry) {
+          journal(name, undefined, args, Date.now(), "invalid", `Unknown tool: ${name}`);
+          return fail(id, -32602, `Unknown tool: ${name}`);
+        }
+        const started = Date.now();
+        let output: string | ToolResult;
+        try {
+          output = await callTool(entry, args);
+        } catch (e) {
+          journal(name, entry, args, started, e instanceof ArgumentError ? "invalid" : "error", errorMessage(e));
+          throw e;
+        }
+        const text = typeof output === "string" ? output
+          : output.content.flatMap((block) => block.type === "text" ? [block.text] : []).join("\n");
+        const images = typeof output === "string" ? 0 : output.content.filter((block) => block.type === "image").length;
+        journal(name, entry, args, started, text.startsWith(NOT_APPROVED) ? "refused" : "ok", text, images);
         return reply(id, typeof output === "string" ? { content: [{ type: "text", text: output }] } : output);
       }
       default:

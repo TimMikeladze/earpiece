@@ -2,7 +2,14 @@
 
 A menu bar app that keeps the Mac reachable while you're away, shows when voice is acting on it, and tells you what happened when you come back. It also edits voice commands without hand-writing YAML.
 
-Status: design. Nothing in this document is built yet. The Electrobun build under `app/` (ignored, no source) is an earlier attempt; see [The December 6 build](#the-december-6-build).
+Status: built with Electrobun in [`desktop/`](../desktop). Signing and a DMG are left; see [Pieces](#pieces). The Electrobun build under `app/` (ignored, no source) is an earlier attempt; see [The December 6 build](#the-december-6-build).
+
+```sh
+cd desktop
+bun install
+bun run dev    # builds and opens the menu bar app
+bun test ./test
+```
 
 Mockups of the popover, the away report and the voice command editor: https://claude.ai/artifact/R54HtmS6BrTBXahLTtuDAv (private to the owner).
 
@@ -28,16 +35,16 @@ The menu bar icon shows whether a call would get through. Clicking it opens a po
 
 | Check | Source | Fix offered |
 |---|---|---|
-| Mac stays awake | Existing assertions from `IOPMCopyAssertionsByProcess`, plus our own `PreventUserIdleSystemSleep` while on call | Hold an assertion. Warn that closing the lid sleeps the Mac unless it's on power with an external display |
-| Power | `IOPSCopyPowerSourcesInfo` | Warn under 30% on battery |
-| Online | `NWPathMonitor` | None |
-| Claude Desktop running | `NSWorkspace` running apps, bundle `com.anthropic.claudefordesktop` | Open Claude |
+| Mac stays awake | `pmset -g assertions`, apps only (system daemons are left out), plus our own `caffeinate -i` while on call | Go out holds the assertion |
+| Lid and power | `pmset -g batt`, and `AppleClamshellCausesSleep` from `ioreg`, which says exactly whether closing the lid sleeps this Mac right now | Warn under 30% on battery, and when the lid would sleep it |
+| Online | `route -n get default`, no traffic sent | None |
+| Claude Desktop running | `ps`, `/Applications/Claude.app/Contents/MacOS/Claude` and its start time | Open Claude |
 | Earpiece registered | `claude_desktop_config.json` entry, same parser as setup | Run setup |
 | Config valid | `node ~/.earpiece/app/dist/cli.js check` | Show the error with the YAML line |
 | Config applied | Config mtime newer than Claude Desktop's launch time | Restart Claude Desktop (asks first; open conversations reload) |
-| Last call from the assistant | Newest entry in the activity journal | Test the line |
+| Last call from your phone | Newest entry in the activity journal. An installed server without the journal asks for setup instead | Test the line |
 
-**Go out** turns on on-call mode: holds the sleep assertion, starts the away clock and switches the icon. **Test the line** shows "Ask your phone: which Earpiece adapters are available?" and waits for a `bridge_adapters` entry in the journal. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "Heard from your phone 12s ago" means the whole path works.
+**Go out** turns on on-call mode: holds the sleep assertion, starts the away clock and switches the icon. **Test the line** shows "Ask in voice mode: which Earpiece adapters are available?" and waits up to 10 minutes for the next entry in the journal. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "Heard from your phone 12s ago" means the whole path works.
 
 ### While you're away: visible on the desk
 
@@ -45,7 +52,7 @@ The icon has four states: idle, on call, acting (a tool call in the last 10 seco
 
 ### When you return: the away report
 
-On-call mode ends when HID input resumes after at least 5 minutes idle (`CGEventSource.secondsSinceLastEventType`), or when you click **I'm back**. A window opens with what happened since **Go out**:
+On-call mode ends when keyboard or mouse input resumes after at least 5 minutes idle (`HIDIdleTime` from `ioreg`, polled every 5 seconds), or when you click **I'm back**. A window opens with what happened since **Go out**:
 
 - Waiting on you, first. Agents in Orca or tmux whose state is waiting, from the app's own `tasks` call.
 - Approved actions. Every call that ran with `confirmed: true`: what, when, which target.
@@ -59,11 +66,11 @@ Past reports stay in a list, one per on-call session.
 
 A Settings window, rarely opened.
 
-- **Voice commands.** A form per command: description, triggers, params, and either a prompt or a tool with args. The tool picker lists real tools from the app's own server with their `[read-only]` and `[needs user approval]` tags. Validation runs `earpiece check` against a temp copy before saving. Save writes `config.yaml` with comments kept (the `yaml` package's document API, through a small Node helper), then offers the restart.
+- **Voice commands.** A form per command: description, triggers, params, and either a prompt or a tool with args. The tool picker lists real tools from the app's own server with their `[read-only]` and `[needs user approval]` tags. Save writes a temp copy next to `config.yaml`, runs `earpiece check` on it, and only then renames it over the real file. A failed check shows the error and changes nothing. Only changed fields are rewritten, so comments, folded prompts and inline lists stay as they were. Then it offers the restart.
 - **Adapters.** Each adapter with its actions and binary path. Freefall on/off with the screen-access warning from [freefall.md](freefall.md).
 - **Projects.** `defaultAgent`, `launchCommand` and `worktreeRoot` per project.
 - **Instructions.** The `instructions` text and `instructionsMode`.
-- **General.** Launch at login (`SMAppService.mainApp`), away threshold, journal retention.
+- **General.** Launch at login (a login item through System Events; macOS asks once for permission) and the away threshold.
 
 ## What it doesn't do
 
@@ -80,13 +87,14 @@ A Settings window, rarely opened.
 Claude Desktop ──stdio──> earpiece serve ──appends──> ~/.earpiece/activity.jsonl
                                                          │
 Earpiece.app (menu bar) ── reads ── config.yaml, tasks.yaml, activity.jsonl
-                        ── spawns ── earpiece serve (own copy, read-only calls: tasks, bridge_adapters, tools/list)
+                        ── spawns ── earpiece serve (own copy, EARPIECE_ACTIVITY_FILE=off,
+                                     read-only calls: tasks, bridge_adapters, tools/list)
                         ── runs ──── earpiece check
 ```
 
 ### Server change: the activity journal
 
-The one change to the Node server, and useful without the app. After each `tools/call`, `server.ts` appends one JSON line to `~/.earpiece/activity.jsonl` (`activityFile` in config, file mode 0600):
+The one change to the Node server, and useful without the app. After each `tools/call`, `server.ts` appends one JSON line to `~/.earpiece/activity.jsonl` (file mode 0600). `activityFile` in config moves it, `activityFile: false` turns it off, and `EARPIECE_ACTIVITY_FILE` overrides both (`off` disables):
 
 ```json
 {"at":"2026-12-19T14:02:11.204Z","pid":22140,"tool":"orca_start_task","adapter":"orca","readOnly":false,"needsApproval":false,"confirmed":null,"args":{"project":"my-app","name":"checkout-500","prompt":"Find why checkout returns 500…"},"outcome":"ok","ms":3120,"images":0}
@@ -94,19 +102,23 @@ The one change to the Node server, and useful without the app. After each `tools
 
 - `outcome` is `ok`, `error`, `refused` (approval missing) or `invalid` (bad arguments).
 - String args are clipped to 200 characters. Image content is counted, never written.
-- `pid` separates Claude Desktop's server from the app's own copy, whose calls are skipped in reports.
+- The app starts its own server copy with `EARPIECE_ACTIVITY_FILE=off`, and runs `earpiece check` the same way, so the journal only holds calls from the assistant.
 - Rotates to `activity.1.jsonl` at 5 MB. Append-only lines, so no lock is needed.
 - A write failure never fails the tool call.
 
 ### App
 
-- SwiftUI, macOS 14+. `MenuBarExtra(.window)`, a `Settings` scene and one `Window` for reports. `LSUIElement`, so no Dock icon.
-- File watching with `DispatchSource` on `~/.earpiece`.
-- The app's server copy runs over stdio with a minimal JSON-RPC client in Swift. It's restarted when the config changes.
-- Source in `macos/` in this repo, built with `xcodebuild`. Distributed as a notarized DMG and linked from the README once it works.
-- Node is still required. The app finds it the way setup does, and if Earpiece isn't installed, it runs `npx earpiece --yes --no-install` in a visible log sheet.
+- Electrobun 2, with Bun as the main process and React, Tailwind and shadcn in the webviews. `desktop/src/bun` is the main process, `desktop/src/mainview` the three views (popover, away report, settings), `desktop/src/shared` the RPC types.
+- No Dock icon: a `postBuild` hook sets `LSUIElement` in the bundle's `Info.plist`, because Electrobun has no option for it.
+- The popover is a borderless window placed under the tray icon and hidden on blur. The tray icons are drawn as PNGs at startup. Electrobun's `setImage` drops the template flag, so a state change recreates the tray.
+- System facts come from `pmset`, `ioreg`, `ps` and `route`, polled every 5 seconds. Tasks are refreshed every 30 seconds through the app's server copy.
+- App state (on-call sessions, away threshold) is in `~/.earpiece/desktop.json`.
+- Node is still required. Run setup opens Terminal with `npx earpiece`.
+- To try it without touching your real setup, start it with `EARPIECE_HOME` pointing at a scratch folder and `EARPIECE_CLAUDE_CONFIG` at a copy of `claude_desktop_config.json`. `EARPIECE_DESKTOP_DRIVE=<file>` makes the app read steps from that file (toggle the popover, run script in one of its windows), which is how the windows were clicked through without a mouse.
 
-Why native instead of the Electrobun build: the app lives in the menu bar all day, and needs power assertions, `NSWorkspace`, HID idle time and `SMAppService`. Those are direct calls in Swift and bridges in a webview runtime.
+Why Electrobun after the design said SwiftUI: everything the app needs from macOS is a command-line tool away, and a webview gets shadcn and the same TypeScript as the server. The cost is a polling loop instead of notifications, and a bundled webview runtime.
+
+The macOS webview doesn't restyle an element when an attribute inside `:where()` changes, which broke selected tabs and switches. `index.css` redefines shadcn's `data-active`, `data-checked` and related variants as plain attribute selectors.
 
 ## The December 6 build
 
@@ -120,13 +132,14 @@ Health had the right checks in the wrong form: a page you visit instead of a sta
 - If the Mac goes down, nothing tells your phone. A heartbeat to an outside notifier would, but that sends data off the machine. Not planned.
 - The app can't see which Claude conversation is connected to this computer. Test the line covers it indirectly.
 - The away report only covers calls made after the journal ships.
+- Not signed or notarized yet. Run it from source with `bun run dev`.
 
 ## Pieces
 
-- [ ] Activity journal in `server.ts`, config key, tests for each outcome and clipping
-- [ ] `macos/` Xcode project, menu bar icon and status model
-- [ ] Go-out checklist and on-call mode
-- [ ] Test the line
-- [ ] Away report and history
-- [ ] Settings: voice command editor with check, then adapters, projects, instructions
-- [ ] Signing, notarization, DMG, README section
+- [x] Activity journal in `server.ts`, config key, tests for each outcome and clipping
+- [x] `desktop/` Electrobun app, menu bar icon and status model
+- [x] Go-out checklist and on-call mode
+- [x] Test the line
+- [x] Away report and history
+- [x] Settings: voice command editor with check, then adapters, projects, instructions
+- [ ] Signing, notarization, DMG

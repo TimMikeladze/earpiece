@@ -44,6 +44,19 @@
       "type": "string",
       "pattern": "\\S"
     },
+    "activityFile": {
+      "description": "Activity journal with one JSON line per tool call. false turns it off. Defaults to activity.jsonl next to tasks.yaml.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "boolean",
+          "const": false
+        }
+      ]
+    },
     "projects": {
       "description": "Settings per Orca repo name, ID, or path.",
       "type": "object",

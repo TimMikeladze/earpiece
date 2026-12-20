@@ -1,0 +1,126 @@
+// macOS probes. Each one shells out to a system tool and has a pure parser
+// next to it, so the parsers are tested against captured output.
+import { spawn } from "node:child_process";
+
+export interface RunResult {
+	ok: boolean;
+	code: number | null;
+	stdout: string;
+	stderr: string;
+}
+
+export function run(command: string, args: string[], options: { timeoutMs?: number; env?: NodeJS.ProcessEnv; input?: string } = {}): Promise<RunResult> {
+	return new Promise((resolve) => {
+		let stdout = "";
+		let stderr = "";
+		let child;
+		try {
+			child = spawn(command, args, { env: options.env ?? process.env, stdio: ["pipe", "pipe", "pipe"] });
+		} catch (error) {
+			resolve({ ok: false, code: null, stdout: "", stderr: String(error) });
+			return;
+		}
+		const timer = setTimeout(() => child.kill("SIGKILL"), options.timeoutMs ?? 10_000);
+		child.stdout.on("data", (chunk) => (stdout += chunk));
+		child.stderr.on("data", (chunk) => (stderr += chunk));
+		child.on("error", (error) => {
+			clearTimeout(timer);
+			resolve({ ok: false, code: null, stdout, stderr: stderr || error.message });
+		});
+		child.on("close", (code) => {
+			clearTimeout(timer);
+			resolve({ ok: code === 0, code, stdout, stderr });
+		});
+		child.stdin.end(options.input ?? "");
+	});
+}
+
+export interface SleepAssertion {
+	pid: number;
+	process: string;
+	type: string;
+	name: string;
+}
+
+const SLEEP_TYPES = new Set(["PreventUserIdleSystemSleep", "NoIdleSleepAssertion", "PreventSystemSleep"]);
+
+// `pmset -g assertions`, the "Listed by owning process" section.
+export function parseAssertions(text: string): SleepAssertion[] {
+	const pattern = /^\s*pid (\d+)\((.+?)\): \[[^\]]*\] [\d:]+ (\w+) named: "(.*)"/;
+	return text.split("\n").flatMap((line) => {
+		const match = pattern.exec(line);
+		if (!match || !SLEEP_TYPES.has(match[3])) return [];
+		return [{ pid: Number(match[1]), process: match[2], type: match[3], name: match[4] }];
+	});
+}
+
+export interface Power {
+	source: "ac" | "battery" | "unknown";
+	percent: number | null;
+}
+
+// `pmset -g batt`. Desktops print no battery line.
+export function parseBattery(text: string): Power {
+	const source = /'AC Power'/.test(text) ? "ac" : /'Battery Power'/.test(text) ? "battery" : "unknown";
+	const percent = /(\d+)%/.exec(text);
+	return { source, percent: percent ? Number(percent[1]) : null };
+}
+
+// `ioreg -r -k AppleClamshellState -d 4`. null on a Mac without a lid.
+export function parseClamshell(text: string): { closed: boolean; causesSleep: boolean } | null {
+	const causes = /"AppleClamshellCausesSleep" = (Yes|No)/.exec(text);
+	const state = /"AppleClamshellState" = (Yes|No)/.exec(text);
+	if (!causes) return null;
+	return { closed: state?.[1] === "Yes", causesSleep: causes[1] === "Yes" };
+}
+
+// `ioreg -c IOHIDSystem -d 4`. HIDIdleTime is nanoseconds since the last input.
+export function parseIdleSeconds(text: string): number | null {
+	const match = /"HIDIdleTime" = (\d+)/.exec(text);
+	return match ? Math.floor(Number(match[1]) / 1e9) : null;
+}
+
+export const CLAUDE_EXECUTABLE = "/Contents/MacOS/Claude";
+
+// `ps -axo pid=,lstart=,comm=`. lstart is "Fri Dec 18 16:58:11 2026" in local time.
+export function parseClaudeProcess(text: string): { pid: number; startedAt: Date } | null {
+	for (const line of text.split("\n")) {
+		const match = /^\s*(\d+)\s+(\w{3} \w{3}\s+\d+ [\d:]{8} \d{4})\s+(.+)$/.exec(line);
+		if (!match || !match[3].trim().endsWith(`Claude.app${CLAUDE_EXECUTABLE}`)) continue;
+		const startedAt = new Date(match[2].replace(/\s+/g, " "));
+		if (!Number.isNaN(startedAt.getTime())) return { pid: Number(match[1]), startedAt };
+	}
+	return null;
+}
+
+export async function sleepAssertions() {
+	const result = await run("pmset", ["-g", "assertions"]);
+	return result.ok ? parseAssertions(result.stdout) : [];
+}
+
+export async function power() {
+	const result = await run("pmset", ["-g", "batt"]);
+	return result.ok ? parseBattery(result.stdout) : { source: "unknown" as const, percent: null };
+}
+
+export async function clamshell() {
+	const result = await run("ioreg", ["-r", "-k", "AppleClamshellState", "-d", "4"]);
+	return result.ok ? parseClamshell(result.stdout) : null;
+}
+
+export async function idleSeconds() {
+	const result = await run("ioreg", ["-c", "IOHIDSystem", "-d", "4"]);
+	return result.ok ? parseIdleSeconds(result.stdout) : null;
+}
+
+export async function claudeProcess() {
+	const result = await run("ps", ["-axo", "pid=,lstart=,comm="]);
+	return result.ok ? parseClaudeProcess(result.stdout) : null;
+}
+
+// A default route means the Mac has a network path. It sends nothing.
+export async function online(): Promise<{ online: boolean; interface: string | null }> {
+	const result = await run("route", ["-n", "get", "default"], { timeoutMs: 3000 });
+	const name = /interface: (\S+)/.exec(result.stdout);
+	return { online: result.ok && Boolean(name), interface: name?.[1] ?? null };
+}

@@ -6,6 +6,8 @@ Every key, with its default, is in the [README](../README.md#configure).
 
 `EARPIECE_HOME` moves the whole directory (config, task registry and copied app). To register a config file somewhere else, run setup with `EARPIECE_CONFIG=/path/to/config.yaml` set. The `EARPIECE_DEFAULT_AGENT`, `EARPIECE_PROJECTS_ROOT`, `EARPIECE_ADAPTERS`, `EARPIECE_MAX_OUTPUT` and adapter `*_BIN` environment overrides still work.
 
+Each tool call is appended to `~/.earpiece/activity.jsonl` as one JSON line: tool, arguments clipped to 200 characters, outcome (`ok`, `error`, `refused`, `invalid`) and duration. Images are counted, never written. The file is mode 0600 and rotates to `activity.1.jsonl` at 5 MB. The [menu bar app](macos-app.md) reads it for its away report. Set `activityFile` to move it or `false` to turn it off; `EARPIECE_ACTIVITY_FILE` overrides the config, and `EARPIECE_ACTIVITY_FILE=off` disables it.
+
 To check a config without restarting the host:
 
 ```bash

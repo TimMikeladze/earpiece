@@ -1,0 +1,59 @@
+import { describe, expect, test } from "bun:test";
+import { parseAssertions, parseBattery, parseClamshell, parseClaudeProcess, parseIdleSeconds } from "../src/bun/system";
+import { parseCheckOutput, parseRegistration } from "../src/bun/earpiece";
+
+describe("macOS probe parsers", () => {
+	test("parseAssertions keeps only sleep-preventing assertions", () => {
+		const text = `Listed by owning process:
+   pid 412(Claude): [0x0000a1b2000194c1] 00:12:03 PreventUserIdleSystemSleep named: "Electron"
+   pid 88(sharingd): [0x0000a1b2000194c2] 00:00:04 PreventUserIdleDisplaySleep named: "Handoff"
+   pid 9001(caffeinate): [0x0000a1b2000194c3] 00:01:00 PreventSystemSleep named: "caffeinate command-line tool"`;
+		expect(parseAssertions(text)).toEqual([
+			{ pid: 412, process: "Claude", type: "PreventUserIdleSystemSleep", name: "Electron" },
+			{ pid: 9001, process: "caffeinate", type: "PreventSystemSleep", name: "caffeinate command-line tool" },
+		]);
+	});
+
+	test("parseBattery reads source and percent, and handles desktops", () => {
+		expect(parseBattery("Now drawing from 'Battery Power'\n -InternalBattery-0 (id=1)\t24%; discharging;")).toEqual({ source: "battery", percent: 24 });
+		expect(parseBattery("Now drawing from 'AC Power'\n")).toEqual({ source: "ac", percent: null });
+	});
+
+	test("parseClamshell reads whether closing the lid sleeps the Mac", () => {
+		expect(parseClamshell('"AppleClamshellState" = No\n"AppleClamshellCausesSleep" = Yes')).toEqual({ closed: false, causesSleep: true });
+		expect(parseClamshell("")).toBeNull();
+	});
+
+	test("parseIdleSeconds converts nanoseconds", () => {
+		expect(parseIdleSeconds('    |   "HIDIdleTime" = 61500000000')).toBe(61);
+		expect(parseIdleSeconds("nothing")).toBeNull();
+	});
+
+	test("parseClaudeProcess finds Claude Desktop, not its helpers", () => {
+		const text = ` 501 Fri Dec 18 16:58:11 2026     /Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper
+ 412 Fri Dec 18 16:58:10 2026     /Applications/Claude.app/Contents/MacOS/Claude`;
+		const found = parseClaudeProcess(text);
+		expect(found?.pid).toBe(412);
+		expect(found?.startedAt.getFullYear()).toBe(2026);
+	});
+});
+
+describe("registration", () => {
+	test("derives cli.js and the config path from the Claude Desktop entry", () => {
+		const text = JSON.stringify({ mcpServers: { earpiece: { command: "/usr/bin/node", args: ["/opt/earpiece/dist/server.js"], env: { EARPIECE_CONFIG: "/tmp/e/config.yaml" } } } });
+		const result = parseRegistration(text, "/home/x/.earpiece");
+		expect(result.ok && result.registration).toMatchObject({ cliPath: "/opt/earpiece/dist/cli.js", configPath: "/tmp/e/config.yaml" });
+	});
+
+	test("explains a missing entry", () => {
+		expect(parseRegistration('{"mcpServers":{}}', "/h")).toEqual({ ok: false, reason: "Claude Desktop has no earpiece entry." });
+		expect(parseRegistration("{", "/h").ok).toBe(false);
+	});
+
+	test("parseCheckOutput reads tools and commands, and strips the failure header", () => {
+		expect(parseCheckOutput(true, "Tools: 40\nCommands: brief-me, wrap-up\n", "")).toEqual({ ok: true, tools: 40, commands: ["brief-me", "wrap-up"], error: "" });
+		expect(parseCheckOutput(false, "", "Config check failed for /x/config.yaml\ncommands.a.tool: unknown tool nope\n").error).toBe("commands.a.tool: unknown tool nope");
+		const trace = 'Config check failed for /x/config.yaml\nfile:///e/dist/server.js:143\n    const invalid = ...\n\nError: Invalid command "bad" in config: orca_status does not accept nope.\n    at invalid (file:///e/dist/server.js:143:34)\n';
+		expect(parseCheckOutput(false, "", trace).error).toBe('Invalid command "bad" in config: orca_status does not accept nope.');
+	});
+});

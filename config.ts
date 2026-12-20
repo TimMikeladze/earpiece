@@ -66,6 +66,8 @@ export const bridgeConfigSchema = z.strictObject({
   binaries: z.record(nonblank, nonblank).optional().describe("Executable name to path."),
   freefall: z.boolean().optional().describe("Enable the Freefall desktop adapter. Defaults to false."),
   stateFile: nonblank.optional().describe("Task registry file."),
+  activityFile: z.union([nonblank, z.literal(false)]).optional()
+    .describe("Activity journal with one JSON line per tool call. false turns it off. Defaults to activity.jsonl next to tasks.yaml."),
   projects: z.record(nonblank, orcaProjectSchema).optional().describe("Settings per Orca repo name, ID, or path."),
   instructions: nonblank.optional().describe("Text added to the instructions the assistant receives."),
   instructionsMode: z.enum(["append", "replace"]).optional().describe("replace drops the built-in instructions. Defaults to append."),
@@ -167,6 +169,7 @@ export function resolveConfigPaths(config: BridgeConfig, directory: string): Bri
     ...(config.projectsRoot ? { projectsRoot: resolve(directory, expandHome(config.projectsRoot)) } : {}),
     ...(config.adaptersDir ? { adaptersDir: resolve(directory, expandHome(config.adaptersDir)) } : {}),
     ...(config.stateFile ? { stateFile: resolve(directory, expandHome(config.stateFile)) } : {}),
+    ...(config.activityFile ? { activityFile: resolve(directory, expandHome(config.activityFile)) } : {}),
     ...(config.projects ? {
       projects: Object.fromEntries(Object.entries(config.projects).map(([name, project]) => [
         name, project.worktreeRoot
@@ -180,6 +183,13 @@ export function resolveConfigPaths(config: BridgeConfig, directory: string): Bri
       ])),
     } : {}),
   };
+}
+
+// EARPIECE_ACTIVITY_FILE=off turns the journal off, as the desktop app does for its own server copy.
+function activityFile(configured: string | false | undefined): string | false {
+  const override = process.env.EARPIECE_ACTIVITY_FILE?.trim();
+  if (override) return override === "off" ? false : resolve(expandHome(override));
+  return configured ?? join(bridgeHome(), "activity.jsonl");
 }
 
 type OptionalSetting = "adaptersDir" | "defaultAgent" | "instructions";
@@ -201,6 +211,7 @@ export function getBridgeConfig(): RuntimeConfig {
     binaries: { ...file.binaries, ...env.binaries },
     freefall: file.freefall ?? false,
     stateFile: file.stateFile ?? join(bridgeHome(), "tasks.yaml"),
+    activityFile: activityFile(file.activityFile),
     projects: file.projects ?? {},
     instructions: file.instructions,
     instructionsMode: file.instructionsMode ?? "append",

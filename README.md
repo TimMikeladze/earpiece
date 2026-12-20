@@ -165,6 +165,9 @@ freefall: false
 # Task registry used by tasks and check_in.
 stateFile: ~/.earpiece/tasks.yaml
 
+# One JSON line per tool call, read by the menu bar app's away report. false turns it off.
+activityFile: ~/.earpiece/activity.jsonl
+
 # Optional alternate folder of compiled adapters. Replaces the default directory.
 # adaptersDir: ./adapters
 
@@ -206,6 +209,18 @@ bun run check-config                     # from a development checkout
 ```
 
 [Configuration](docs/configuration.md) covers launch commands, instructions, voice commands, environment overrides, and the recipes in [config.example.yaml](config.example.yaml).
+
+## Menu bar app
+
+`desktop/` is a macOS menu bar app for leaving the Mac on call. It checks that a call would get through (awake, lid, network, Claude Desktop, registration, config), keeps the Mac awake while you're out, shows when voice is acting or reading the screen, and opens an away report when you're back. It also edits voice commands, running `earpiece check` before it saves.
+
+```bash
+cd desktop
+bun install
+bun run dev
+```
+
+It isn't signed yet, so it runs from source. [The macOS app design](docs/macos-app.md) covers each check and how the report is built.
 
 ## Adapters
 
