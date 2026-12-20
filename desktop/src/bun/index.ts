@@ -206,6 +206,11 @@ function popoverPosition() {
 }
 
 let popoverHiddenAt = 0;
+let popoverShownAt = 0;
+// macOS can refuse to activate a menu bar app while another app is in front, so a
+// fresh popover gets focus and loses it right away. A blur that early isn't the
+// person clicking elsewhere; clicking the tray icon again still closes it.
+const EARLY_BLUR_MS = 1500;
 
 function togglePopover() {
 	const existing = views.get("popover");
@@ -218,6 +223,7 @@ function togglePopover() {
 	const { x, y } = popoverPosition();
 	if (existing) {
 		existing.window.setPosition(x, y);
+		popoverShownAt = Date.now();
 		existing.window.show();
 		existing.window.activate();
 		void refresh();
@@ -235,11 +241,13 @@ function togglePopover() {
 	window.setAlwaysOnTop(true);
 	window.setVisibleOnAllWorkspaces(true);
 	window.on("blur", () => {
+		if (Date.now() - popoverShownAt < EARLY_BLUR_MS) return;
 		popoverHiddenAt = Date.now();
 		window.hide();
 	});
 	window.on("close", () => views.delete("popover"));
 	views.set("popover", { window, rpc });
+	popoverShownAt = Date.now();
 	window.activate();
 }
 
