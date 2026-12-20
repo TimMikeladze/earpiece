@@ -113,7 +113,8 @@ SOFTWARE.
 <text x="77" y="336" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">“Let’s build a pickup</text>
 <text x="77" y="370" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">basketball app. Start a</text>
 <text x="77" y="404" font-size="26" font-weight="520" fill="#ffffff" textLength="161" lengthAdjust="spacingAndGlyphs">new project in</text>
-<use xlink:href="#orca" x="244" y="379" width="30" height="30" color="#ffffff"/>
+<rect x="246" y="381" width="26" height="26" rx="6.5" fill="none" stroke="#ffffff" stroke-width="1.56"/>
+<use xlink:href="#orca" x="248.6" y="383.6" width="20.8" height="20.8" color="#ffffff"/>
 <text x="279" y="404" font-size="26" font-weight="520" fill="#ffffff" text-anchor="start">Orca.</text>
 <text x="77" y="438" font-size="26" font-weight="520" fill="#ffffff" textLength="134" lengthAdjust="spacingAndGlyphs">Deploy it to</text>
 <use xlink:href="#vercel-icon" x="219.5" y="415.5" width="25" height="25" color="#ffffff"/>
@@ -159,7 +160,8 @@ SOFTWARE.
 <use xlink:href="#slack-icon" x="935.5" y="35.5" width="37" height="37" color="#ffffff"/>
 <use xlink:href="#google-gmail" x="988" y="34" width="40" height="40" color="#ffffff"/>
 <use xlink:href="#google-calendar" x="1043.5" y="35.5" width="37" height="37" color="#ffffff"/>
-<use xlink:href="#orca" x="931" y="149" width="46" height="46" color="#ffffff"/>
+<rect x="934" y="152" width="40" height="40" rx="10" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<use xlink:href="#orca" x="938" y="156" width="32" height="32" color="#ffffff"/>
 <use xlink:href="#claude-color" x="988" y="152" width="40" height="40" color="#ffffff"/>
 <use xlink:href="#codex-color" x="1040" y="150" width="44" height="44" color="#ffffff"/>
 <path d="M969 306H954Q947 306 947 299V277Q947 270 954 270H996Q1003 270 1003 277V287M947 282H1003M954 276h1M962 276h1" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>

@@ -26,6 +26,10 @@ function render(ink, paper, muted, line) {
     draw(`<rect x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" rx="${r}" fill="${color}"/>`);
   const logo = (id, cx, cy, size) =>
     draw(`<use xlink:href="#${id}" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" color="${ink}"/>`);
+  const orca = (cx, cy, size) => {
+    draw(`<rect x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" rx="${size / 4}" fill="none" stroke="${ink}" stroke-width="${size * 0.06}"/>`);
+    logo("orca", cx, cy, size * 0.8);
+  };
   const arrow = (x, y) => stroke(`M${x - 8} ${y - 7}l8 7-8 7`, line, 2.5);
 
   // Show what travels with you and what stays running on the computer.
@@ -71,7 +75,8 @@ function render(ink, paper, muted, line) {
       const { prefix, width, mark, suffix } = words;
       const cx = 77 + width + 21;
       draw(`<text x="77" y="${baseline}" font-size="26" font-weight="520" fill="${ink}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${prefix}</text>`);
-      logo(mark, cx, baseline - 10, mark === "orca" ? 30 : 25);
+      if (mark === "orca") orca(cx, baseline - 10, 26);
+      else logo(mark, cx, baseline - 10, 25);
       text(cx + 20, baseline, suffix, 26, 520, ink, "start");
     });
     stroke(`M387 ${y}C455 ${y} 426 199 481 199`, line, 2.3);
@@ -122,7 +127,7 @@ function render(ink, paper, muted, line) {
   logo("slack-icon", 954, 54, 37);
   logo("google-gmail", 1008, 54, 40);
   logo("google-calendar", 1062, 54, 37);
-  logo("orca", 954, 172, 46);
+  orca(954, 172, 40);
   logo("claude-color", 1008, 172, 40);
   logo("codex-color", 1062, 172, 44);
 
