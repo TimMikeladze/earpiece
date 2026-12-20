@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-dark.svg">
-  <img src="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-light.svg" width="100%" alt="You ask a voice assistant what a dialog says. Claude Desktop passes the tool call to Earpiece. The optional Freefall adapter returns a screenshot and the assistant reads the dialog aloud. Coding tasks use Orca, Claude Code, Codex or tmux. Earpiece saves task records locally without screenshots.">
+  <img src="https://raw.githubusercontent.com/TimMikeladze/earpiece/main/assets/cover-light.svg" width="100%" alt="You ask how the checkout fix is going. Claude Desktop passes the check_in call to Earpiece, which looks up the task and reads the latest output. The assistant tells you Codex is running the tests.">
 </picture>
 
 Use a voice assistant to start a coding agent, check its progress or ask what’s on your screen. Earpiece runs on your computer as a local MCP server. Your assistant listens, chooses a tool and reads the result aloud.
