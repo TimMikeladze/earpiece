@@ -5,8 +5,8 @@ Use Claude’s voice mode on your phone to run Claude Code or Codex on your comp
 Earpiece runs locally as an MCP server for Claude Desktop. Keep your computer awake and online with Claude Desktop open. Claude handles the connection, so you can use cellular data without opening a port on your computer.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/cover-dark.svg">
-  <img src="assets/cover-light.svg" width="100%" alt="Claude connects your phone to Claude Desktop over the internet. Desktop calls Earpiece locally over MCP. Earpiece starts agents through tmux or Orca.">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
+  <img src="./assets/cover-light.svg" width="100%" alt="Your phone and computer can be on different networks. Claude links your devices over the internet. Keep Claude Desktop open with Earpiece connected locally via MCP. Ask for a meeting briefing, save brainstorming notes as Markdown, or start a pickup basketball app in Orca and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.">
 </picture>
 
 ## Get started
@@ -79,21 +79,6 @@ Open [Status](assets/screenshots/app-status.png) to check the connection or [Pro
 ## How it works
 
 Claude Desktop starts Earpiece over stdio. When you start a task, Earpiece saves the session details in `~/.earpiece/tasks.yaml`. A later call uses that record to find the terminal.
-
-```mermaid
-sequenceDiagram
-    participant C as Claude Desktop
-    participant E as Earpiece
-    participant T as tmux
-    C->>E: codex_start_task
-    E->>T: Start Codex in my-app
-    T-->>E: Session name
-    E-->>C: Task details
-    C->>E: check_in
-    E->>T: Read the pane
-    T-->>E: Recent output
-    E-->>C: State and output
-```
 
 Tool calls are logged to `~/.earpiece/activity.jsonl`, including up to 200 characters of arguments. Set `activityFile: false` to disable logging.
 
