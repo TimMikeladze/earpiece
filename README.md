@@ -219,7 +219,7 @@ bun run check-config                     # from a development checkout
 npx earpiece app
 ```
 
-This copies `Earpiece.app` to `~/Applications` (or replaces a copy in `/Applications`) and opens it. The app comes from `earpiece-darwin-arm64`, an optional dependency npm installs only on Apple Silicon Macs. Run it again after an update; it replaces the app when the build differs and restarts it. Set `EARPIECE_MENU_BAR_APP` to install another build, such as `desktop/build/stable-macos-arm64/Earpiece.app`.
+This copies `Earpiece.app` to `~/Applications` (or replaces a copy in `/Applications`) and opens it. The app comes from `earpiece-darwin-arm64`, an optional dependency npm installs only on Apple Silicon Macs. Run it again after an update; it replaces the app when the build differs and restarts it. The app checks npm every 6 hours and shows an Update card in its sidebar when a newer version is out. Set `EARPIECE_MENU_BAR_APP` to install another build, such as `desktop/build/stable-macos-arm64/Earpiece.app`.
 
 To work on the app:
 

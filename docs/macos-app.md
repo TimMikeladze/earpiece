@@ -12,7 +12,7 @@ bun test ./test
 bun run build  # build/stable-macos-arm64/Earpiece.app and artifacts/macos-arm64-Earpiece.dmg
 ```
 
-`bun run preview:ui` serves the two windows in a browser with canned data (`src/mainview/dev/mock-rpc.ts`), on port 5199 or the next free one. Open `/#app` or `/#report`. `?theme=dark` forces dark mode, `?state=on-call` or `?state=problem` changes the Status section, and a prompt containing `FAIL` makes the mock save fail.
+`bun run preview:ui` serves the two windows in a browser with canned data (`src/mainview/dev/mock-rpc.ts`), on port 5199 or the next free one. Open `/#app` or `/#report`. `?theme=dark` forces dark mode, `?state=on-call` or `?state=problem` changes the Status section, `?update=1` shows the update card, and a prompt containing `FAIL` makes the mock save fail.
 
 `bun run build` waits on a lock while `bun run dev` is running, so quit the dev app first. `bundleMode` is `expanded`, so the built app is the app that runs, with no first-launch unpacking. `bun scripts/app-icon.ts` redraws `icon.iconset` from the tray drawing.
 
@@ -76,6 +76,14 @@ The app window's other sections, rarely opened. A sidebar in the style of System
 - **Projects.** A list and a form for `defaultAgent`, `launchCommand` and `worktreeRoot` per project. Blank and duplicate project keys block Save.
 - **Instructions.** The `instructions` text and `instructionsMode` as Append / Replace, with a warning when Replace is picked.
 - **General.** The away threshold, where the app shows itself (menu bar, Dock or both) and launch at login (a login item through System Events; macOS asks once for permission). All three live in `desktop.json` and apply on change. Open or Show in Finder for `config.yaml`, and a Claude Desktop restart.
+
+### Updates
+
+The app asks npm for the newest `earpiece` at launch and every 6 hours (`GET https://registry.npmjs.org/earpiece/latest`, no headers beyond Bun's defaults). When the installed server (`package.json` next to the registered `dist/server.js`) or the app (`Contents/Resources/version.json`) is older, the sidebar shows a card on every section: "Earpiece 0.2.0 is out", with both installed versions when they differ. **Update** runs `npx -y earpiece@latest` in Terminal. Setup replaces `~/.earpiece/app`, replaces the app when its build differs, reopens it and offers the Claude Desktop restart. **Later** hides the card until the app restarts or a newer version comes out.
+
+Each new version also posts one macOS notification; `notifiedVersion` in `desktop.json` remembers which. Clicking it opens the window. An unsigned dev build isn't allowed to post notifications (`UNErrorDomain Code=1`), so there you only get the card.
+
+`EARPIECE_UPDATE_URL=off` turns the check off. Any other value replaces the registry URL, which is how to test it against a fake registry that answers `{"version":"9.9.9"}`.
 
 ## What it doesn't do
 

@@ -16,10 +16,12 @@ import { buildReport } from "./report";
 import { isRunning, isWaiting, ServerClient } from "./server-client";
 import { AwayTracker, endSession, loadState, openSession, saveState, startSession, type DesktopState } from "./state";
 import * as system from "./system";
+import { appVersion, fetchLatest, serverVersion, updateInfo } from "./updates";
 
 const POLL_MS = 5_000;
 const TASKS_MS = 30_000;
 const TEST_LINE_MS = 10 * 60_000;
+const UPDATE_MS = 6 * 60 * 60_000;
 
 let registration: RegistrationResult = readRegistration();
 let client: ServerClient | null = null;
@@ -31,6 +33,7 @@ let tasks: LiveTask[] = [];
 let tasksAt = 0;
 let snapshot: Snapshot | null = null;
 let away = new AwayTracker(state.awayMinutes * 60);
+let latestVersion: string | null = null;
 
 const icons = writeIcons(join(Utils.paths.userData, "icons"));
 
@@ -139,6 +142,7 @@ async function buildSnapshot(): Promise<Snapshot> {
 		running: tasks.filter(isRunning).length,
 		lastCall: journal.at(-1)?.at ?? null,
 		testLine: testLineSince ? { since: testLineSince, heard: journal.find((entry) => entry.at >= testLineSince) ?? null } : null,
+		update: currentUpdate(),
 		checkedAt: now.toISOString(),
 	};
 }
@@ -159,6 +163,28 @@ function refresh(): Promise<Snapshot> {
 	})();
 	return refreshing;
 }
+
+// ---------- updates ----------
+// Read on every snapshot, so a finished update clears the sidebar card without a new npm request.
+function currentUpdate() {
+	return updateInfo(latestVersion, registration.ok ? serverVersion(registration.registration.serverPath) : null, appVersion());
+}
+
+async function checkForUpdate() {
+	latestVersion = (await fetchLatest()) ?? latestVersion;
+	const update = currentUpdate();
+	if (!update || update.latest === state.notifiedVersion) return;
+	state = { ...state, notifiedVersion: update.latest };
+	saveState(state);
+	try {
+		Utils.showNotification({ id: "update", title: `Earpiece ${update.latest} is out`, body: "Open Earpiece to update." });
+	} catch (error) {
+		console.error("update notification failed:", error);
+	}
+	void refresh();
+}
+
+app.on("notification-clicked", () => openWindow("app"));
 
 // ---------- tray ----------
 let tray: Tray | null = null;
@@ -295,7 +321,8 @@ async function watchAway() {
 
 // ---------- actions ----------
 async function runSetup() {
-	const script = 'tell application "Terminal" to do script "npx earpiece"\ntell application "Terminal" to activate';
+	// @latest, or npx reuses whatever version it cached last time.
+	const script = 'tell application "Terminal" to do script "npx -y earpiece@latest"\ntell application "Terminal" to activate';
 	return system.run("osascript", ["-e", script]);
 }
 
@@ -475,6 +502,8 @@ applyShowIn(state.showIn);
 if (openSession(state)) holdAwake();
 void refresh();
 setInterval(() => void refresh().then(() => watchAway()), POLL_MS);
+void checkForUpdate();
+setInterval(() => void checkForUpdate(), UPDATE_MS);
 
 // Config edits made outside the app show up in the checklist without waiting for a poll.
 try {

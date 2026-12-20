@@ -1,6 +1,7 @@
 // Stand-in for ../rpc when the webview runs in a browser (`bun run preview:ui`).
 // Same exports, canned data, saves kept in memory. `?state=on-call` opens the
-// Status pane on call, `?state=problem` with a failing check.
+// Status pane on call, `?state=problem` with a failing check, `?update=1` with
+// an update available.
 import { useEffect, useState } from "react";
 import type { ActivityEntry, Check, EarpieceRPC, LiveTask, Report, SaveResult, SettingsData, Snapshot } from "../../shared/types";
 
@@ -64,6 +65,7 @@ function snapshot(): Snapshot {
 		running: 1,
 		lastCall: journal.at(-1)!.at,
 		testLine,
+		update: params.get("update") ? { latest: "0.2.0", server: "0.1.0", app: "0.1.0" } : null,
 		checkedAt: new Date().toISOString(),
 	};
 }

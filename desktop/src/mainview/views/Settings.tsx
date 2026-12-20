@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { AudioLines, Blocks, FolderGit2, Loader2, Phone, RotateCw, ScrollText, SlidersHorizontal } from "lucide-react";
+import { ArrowDownToLine, AudioLines, Blocks, FolderGit2, Loader2, Phone, RotateCw, ScrollText, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import type { SaveResult, SettingsData } from "../../shared/types";
+import type { SaveResult, SettingsData, UpdateInfo } from "../../shared/types";
 import { Button } from "@/components/ui/button";
 import { StateIcon } from "@/components/status";
 import { cn } from "@/lib/utils";
-import { api } from "../rpc";
+import { api, useSnapshot } from "../rpc";
 import { CommandsPane } from "./settings/Commands";
 import { AdaptersPane, GeneralPane, InstructionsPane, ProjectsPane } from "./settings/panes";
 import { StatusPane } from "./settings/Status";
@@ -29,6 +29,9 @@ export default function Settings() {
 	const [restart, setRestart] = useState(false);
 	const [section, setSection] = useState<Section>("status");
 	const [dirty, setDirty] = useState<Partial<Record<Section, boolean>>>({});
+	const [snapshot] = useSnapshot();
+	const [dismissed, setDismissed] = useState<string | null>(null);
+	const update = snapshot?.update && snapshot.update.latest !== dismissed ? snapshot.update : null;
 	const reload = () => api.settings({}).then(setData);
 	useEffect(() => void reload(), []);
 
@@ -90,7 +93,10 @@ export default function Settings() {
 						</button>
 					))}
 				</nav>
-				<div className="mt-auto p-2.5">{restart && <RestartCard onDone={() => setRestart(false)} />}</div>
+				<div className="mt-auto flex flex-col gap-2 p-2.5">
+					{update && <UpdateCard update={update} onLater={() => setDismissed(update.latest)} />}
+					{restart && <RestartCard onDone={() => setRestart(false)} />}
+				</div>
 			</aside>
 			<main className="flex min-w-0 flex-1 flex-col">
 				{data?.error && section !== "status" && (
@@ -129,6 +135,46 @@ export default function Settings() {
 					</>
 				)}
 			</main>
+		</div>
+	);
+}
+
+function installed({ server, app }: UpdateInfo) {
+	if (server && app && server !== app) return `This Mac has server ${server} and app ${app}.`;
+	return `This Mac has ${server ?? app ?? "an older version"}.`;
+}
+
+// Update runs setup from npm in Terminal; setup replaces the server and this app, then reopens it.
+function UpdateCard({ update, onLater }: { update: UpdateInfo; onLater: () => void }) {
+	const [busy, setBusy] = useState(false);
+	return (
+		<div className="flex flex-col gap-2 rounded-lg border border-primary/25 bg-primary/8 p-3 text-xs">
+			<div className="flex flex-col gap-0.5">
+				<p className="flex items-start gap-1.5 font-medium">
+					<ArrowDownToLine className="mt-px size-3.5 shrink-0 text-primary" />
+					Earpiece {update.latest} is out.
+				</p>
+				<p className="text-muted-foreground">{installed(update)} Setup opens in Terminal and restarts this app.</p>
+			</div>
+			<div className="flex gap-1.5">
+				<Button
+					size="xs"
+					disabled={busy}
+					className="flex-1"
+					onClick={async () => {
+						setBusy(true);
+						const result = await api.runAction({ id: "run-setup" });
+						setBusy(false);
+						(result.ok ? toast.success : toast.error)(result.message);
+					}}
+				>
+					{busy ? <Loader2 className="animate-spin" /> : <ArrowDownToLine />}
+					Update
+				</Button>
+				<Button size="xs" variant="ghost" onClick={onLater}>
+					Later
+				</Button>
+			</div>
 		</div>
 	);
 }

@@ -10,11 +10,13 @@ export interface DesktopState {
 	launchAtLogin: boolean;
 	showIn: ShowIn;
 	testLineSince: string | null;
+	// The newest version a notification was shown for, so each release notifies once.
+	notifiedVersion: string | null;
 }
 
 const MAX_SESSIONS = 50;
 
-export const defaultState = (): DesktopState => ({ sessions: [], awayMinutes: 5, launchAtLogin: false, showIn: "menu-bar", testLineSince: null });
+export const defaultState = (): DesktopState => ({ sessions: [], awayMinutes: 5, launchAtLogin: false, showIn: "menu-bar", testLineSince: null, notifiedVersion: null });
 
 const SHOW_IN: ShowIn[] = ["menu-bar", "dock", "both"];
 

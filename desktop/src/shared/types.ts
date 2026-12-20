@@ -68,7 +68,15 @@ export interface Snapshot {
 	running: number;
 	lastCall: string | null;
 	testLine: { since: string; heard: ActivityEntry | null } | null;
+	update: UpdateInfo | null;
 	checkedAt: string;
+}
+
+// A newer earpiece is on npm. server and app are the installed versions, null when unknown.
+export interface UpdateInfo {
+	latest: string;
+	server: string | null;
+	app: string | null;
 }
 
 export interface ReportItem {

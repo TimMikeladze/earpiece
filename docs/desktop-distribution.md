@@ -7,7 +7,7 @@
 - **Platform package.** `earpiece-darwin-arm64` holds `Earpiece.app` and declares `"os": ["darwin"], "cpu": ["arm64"]`. `earpiece` lists it under `optionalDependencies`, so npm and bun install it on Apple Silicon Macs and skip it everywhere else. esbuild and swc ship their binaries this way. A missing optional package doesn't fail the install, so `earpiece` still installs if the platform package wasn't published for a version.
 - **Signing.** `desktop/electrobun.config.ts` turns on `codesign` and `notarize` when `ELECTROBUN_DEVELOPER_ID` is set. The `LSUIElement` edit runs in `postBuild`, before Electrobun signs, so the signature covers it. `bundleMode: "expanded"` makes the built app the runnable app, with no self-extracting wrapper, so the package ships `build/stable-macos-arm64/Earpiece.app` as is.
 - **Install.** `earpiece app` copies the app from the platform package to `~/Applications/Earpiece.app` (or replaces an existing copy in `/Applications`), then opens it. The npx cache path changes between versions and gets cleaned, so the app can't run from there: login items and Spotlight need a stable path. Setup offers the same install on Apple Silicon Macs.
-- **Updates.** Running `npx earpiece@latest app` again replaces the app when its code signature hash differs, quitting the running copy first.
+- **Updates.** Running `npx earpiece@latest app` again replaces the app when its code signature hash differs, quitting the running copy first. The app checks npm every 6 hours and shows an Update card that runs `npx -y earpiece@latest` in Terminal; see [Updates](macos-app.md#updates).
 
 ## Release order
 
@@ -61,5 +61,5 @@ npm doesn't set `com.apple.quarantine`, so an ad-hoc signed app from npm opens w
 ### Decisions left
 
 - [ ] Intel Macs: add `earpiece-darwin-x64` (needs an Intel build or a cross-build), or stay Apple Silicon only.
-- [ ] Updates: keep `npx earpiece@latest app` as the update path, or turn on Electrobun's updater with a `release.baseUrl`.
+- [x] Updates: npm stays the update path. The app checks the registry and offers setup in Terminal, which updates the server and the app together. Electrobun's updater would only cover the app.
 - [ ] Signing in CI: a macOS GitHub Actions job with the `.p12` and API key as secrets, or keep releasing from this Mac.
