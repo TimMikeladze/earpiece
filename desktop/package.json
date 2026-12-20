@@ -9,8 +9,7 @@
     "build": "electrobun prepare && vite build && electrobun build --env=stable",
     "npm:stage": "bun scripts/npm-package.ts",
     "typecheck": "electrobun prepare && tsc --noEmit",
-    "test": "bun test ./test",
-    "preview:ui": "EARPIECE_MOCK_RPC=1 vite --port 5199"
+    "test": "bun test ./test"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

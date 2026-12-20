@@ -39,7 +39,7 @@ A second pass over the three windows of the [menu bar app](macos-app.md), after 
 
 ## Preview without the app
 
-`bun run preview:ui` serves the webview with a mock RPC (`src/mainview/dev/mock-rpc.ts`). See [macos-app.md](macos-app.md) for its options.
+The mock RPC preview this pass used has been removed. Check UI changes in `bun run dev`.
 
 ## Found while checking in the app
 

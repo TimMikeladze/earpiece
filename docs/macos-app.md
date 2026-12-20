@@ -12,8 +12,6 @@ bun test ./test
 bun run build  # build/stable-macos-arm64/Earpiece.app and artifacts/macos-arm64-Earpiece.dmg
 ```
 
-`bun run preview:ui` serves the app window in a browser with canned data (`src/mainview/dev/mock-rpc.ts`), on port 5199 or the next free one. Open `/#app`. `?theme=dark` forces dark mode, `?state=problem` adds a failing check (and the not-set-up banner), `?update=1` shows the update card, and a prompt containing `FAIL` makes the mock save fail.
-
 `bun run build` waits on a lock while `bun run dev` is running, so quit the dev app first. `bundleMode` is `expanded`, so the built app is the app that runs, with no first-launch unpacking. `bun scripts/app-icon.ts` redraws `icon.iconset` from the tray drawing.
 
 Mockups of the earlier popover, the removed away report and the voice command editor: https://claude.ai/artifact/R54HtmS6BrTBXahLTtuDAv (private to the owner).
