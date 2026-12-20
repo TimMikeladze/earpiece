@@ -1,23 +1,22 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
-import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-
-export const appPackage = "earpiece-darwin-arm64";
+import { fileURLToPath } from "node:url";
 
 export const appSupported = (platform = process.platform, arch = process.arch) => platform === "darwin" && arch === "arm64";
 
+// This file runs from dist/ when installed and from the repo root under bun test.
+const here = dirname(fileURLToPath(import.meta.url));
+const packageRoot = existsSync(join(here, "package.json")) ? here : dirname(here);
+
+// npm publish stages the desktop build here (desktop/scripts/npm-package.ts).
+export const packagedApp = join(packageRoot, "macos", "Earpiece.app");
+
 // EARPIECE_MENU_BAR_APP points at another Earpiece.app, such as a local desktop build.
 export function bundledApp(env = process.env): string | undefined {
-  if (env.EARPIECE_MENU_BAR_APP) return existsSync(env.EARPIECE_MENU_BAR_APP) ? env.EARPIECE_MENU_BAR_APP : undefined;
-  try {
-    const manifest = createRequire(import.meta.url).resolve(`${appPackage}/package.json`);
-    const app = join(dirname(manifest), "Earpiece.app");
-    return existsSync(app) ? app : undefined;
-  } catch {
-    return undefined;
-  }
+  const app = env.EARPIECE_MENU_BAR_APP || packagedApp;
+  return existsSync(app) ? app : undefined;
 }
 
 // An existing copy in /Applications (from the DMG) is replaced in place; otherwise ~/Applications.
@@ -66,7 +65,7 @@ export async function installMenuBarApp(options: { source?: string; target?: str
   if (!appSupported()) throw new Error("The Earpiece menu bar app runs on Apple Silicon Macs only.");
   const source = options.source ?? bundledApp();
   if (!source) {
-    throw new Error(`The menu bar app package (${appPackage}) isn't installed. Run: npx earpiece@latest app`);
+    throw new Error("This copy of earpiece doesn't include Earpiece.app. Run: npx earpiece@latest app");
   }
   const target = options.target ?? appTarget();
   const existed = existsSync(target);

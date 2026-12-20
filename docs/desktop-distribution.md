@@ -4,17 +4,14 @@
 
 ## Approach
 
-- **Platform package.** `earpiece-darwin-arm64` holds `Earpiece.app` and declares `"os": ["darwin"], "cpu": ["arm64"]`. `earpiece` lists it under `optionalDependencies`, so npm and bun install it on Apple Silicon Macs and skip it everywhere else. esbuild and swc ship their binaries this way. A missing optional package doesn't fail the install, so `earpiece` still installs if the platform package wasn't published for a version.
+- **One package.** `earpiece` ships `Earpiece.app` under `macos/`. `prepublishOnly` builds the desktop app and `desktop/scripts/npm-package.ts` copies it there. The tarball is about 45 MB, mostly the bun runtime inside the app, and Linux installs download it too. A separate `earpiece-darwin-arm64` optional dependency would avoid that, but it means two packages to publish in order for every release.
 - **Signing.** `desktop/electrobun.config.ts` turns on `codesign` and `notarize` when `ELECTROBUN_DEVELOPER_ID` is set. The `LSUIElement` edit runs in `postBuild`, before Electrobun signs, so the signature covers it. `bundleMode: "expanded"` makes the built app the runnable app, with no self-extracting wrapper, so the package ships `build/stable-macos-arm64/Earpiece.app` as is.
-- **Install.** `earpiece app` copies the app from the platform package to `~/Applications/Earpiece.app` (or replaces an existing copy in `/Applications`), then opens it. The npx cache path changes between versions and gets cleaned, so the app can't run from there: login items and Spotlight need a stable path. Setup offers the same install on Apple Silicon Macs.
+- **Install.** `earpiece app` copies the app from the package to `~/Applications/Earpiece.app` (or replaces an existing copy in `/Applications`), then opens it. The npx cache path changes between versions and gets cleaned, so the app can't run from there: login items and Spotlight need a stable path. Setup offers the same install on Apple Silicon Macs.
 - **Updates.** Running `npx earpiece@latest app` again replaces the app when its code signature hash differs, quitting the running copy first. The app checks npm every 6 hours and shows an Update card that runs `npx -y earpiece@latest` in Terminal; see [Updates](macos-app.md#updates).
 
-## Release order
+## Release
 
-1. `cd desktop && bun run npm:publish` builds with signing, checks `spctl` reports `Notarized Developer ID`, stages the app into `desktop/npm/darwin-arm64` and publishes `earpiece-darwin-arm64`.
-2. `npm publish` at the root. `prepublishOnly` refuses if `earpiece-darwin-arm64` at the same version isn't on npm.
-
-`bun run release` bumps every version together: root, `desktop/package.json`, `desktop/electrobun.config.ts`, the platform package and the root `optionalDependencies` entry.
+`bun run release` bumps every version together: root, `desktop/package.json` and `desktop/electrobun.config.ts`. Then `npm publish` at the root typechecks, tests, builds the app, checks it's at the same version and that `spctl` reports `Notarized Developer ID`, stages it into `macos/` and publishes. `EARPIECE_ALLOW_UNSIGNED=1` skips the signature checks.
 
 ## Why not unsigned
 
@@ -25,7 +22,7 @@ npm doesn't set `com.apple.quarantine`, so an ad-hoc signed app from npm opens w
 ### Done
 
 - [x] Signing and notarization driven by environment variables
-- [x] `earpiece-darwin-arm64` package and staging script
+- [x] App staged into the `earpiece` package
 - [x] `earpiece app` command and setup step
 - [x] Version sync and publish guard
 
@@ -47,19 +44,18 @@ npm doesn't set `com.apple.quarantine`, so an ad-hoc signed app from npm opens w
 
 - [ ] Turn on npm 2FA for publishing if it isn't on.
 - [ ] `bun run release` from `main` and pick a minor version (0.2.0); the menu bar app is a new feature.
-- [ ] `cd desktop && bun run npm:publish` (publishes `earpiece-darwin-arm64`).
-- [ ] `npm publish` at the root (publishes `earpiece`; `prepublishOnly` checks the platform package is there).
+- [ ] `npm publish` at the root (builds, checks and stages the app, then publishes `earpiece`).
 - [ ] Attach `desktop/artifacts/macos-arm64-Earpiece.dmg` to the GitHub release for people who don't use npm.
 
 ### Check the release
 
 - [ ] On a second macOS user account or a clean Mac: `npx earpiece@latest`, accept the menu bar app, confirm it opens with no prompt and the checklist goes green after a Claude Desktop restart.
 - [ ] `npx earpiece@latest app` again reports "Already up to date".
-- [ ] On Linux, `npx earpiece@latest` installs without pulling `earpiece-darwin-arm64`.
+- [ ] On Linux, `npx earpiece@latest` installs and `earpiece app` reports it needs an Apple Silicon Mac.
 - [ ] Drop the "unsigned" notes: the Gatekeeper limitation in `macos-app.md` and the build paragraph in the README.
 
 ### Decisions left
 
-- [ ] Intel Macs: add `earpiece-darwin-x64` (needs an Intel build or a cross-build), or stay Apple Silicon only.
+- [ ] Intel Macs: ship an Intel or universal build next to the arm64 one (needs an Intel build or a cross-build), or stay Apple Silicon only.
 - [x] Updates: npm stays the update path. The app checks the registry and offers setup in Terminal, which updates the server and the app together. Electrobun's updater would only cover the app.
 - [ ] Signing in CI: a macOS GitHub Actions job with the `.p12` and API key as secrets, or keep releasing from this Mac.

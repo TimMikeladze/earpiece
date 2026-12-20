@@ -48,8 +48,9 @@
     "check-config": "node dist/cli.js check",
     "cover": "node assets/cover.mjs",
     "test": "bun run build && bun test ./test",
-    "prepublishOnly": "bun run typecheck && bun run test && bun desktop/scripts/version.ts check-published",
-    "release": "bumpp package.json desktop/package.json desktop/npm/darwin-arm64/package.json desktop/electrobun.config.ts --execute \"bun desktop/scripts/version.ts sync\" --commit --push --tag"
+    "app:stage": "cd desktop && bun run build && bun scripts/npm-package.ts --release",
+    "prepublishOnly": "bun run typecheck && bun run test && bun run app:stage",
+    "release": "bumpp package.json desktop/package.json desktop/electrobun.config.ts --execute \"bun desktop/scripts/version.ts sync\" --commit --push --tag"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
@@ -61,9 +62,6 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "optionalDependencies": {
-    "earpiece-darwin-arm64": "0.2.0"
-  },
   "bin": {
     "earpiece": "dist/cli.js"
   },
@@ -73,6 +71,7 @@
     "config.schema.json",
     "config.example.yaml",
     "skills",
+    "macos",
     "README.md",
     "LICENSE"
   ]

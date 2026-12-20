@@ -32,7 +32,7 @@ test.skipIf(!appSupported())("installs the app, leaves an identical copy alone a
   }
 });
 
-test.skipIf(!appSupported())("names the npx command when the platform package is missing", async () => {
+test.skipIf(!appSupported())("names the npx command when the app isn't bundled", async () => {
   const missing = join(tmpdir(), "earpiece-missing", "Earpiece.app");
   expect(bundledApp({ EARPIECE_MENU_BAR_APP: missing })).toBeUndefined();
   const previous = process.env.EARPIECE_MENU_BAR_APP;
@@ -45,7 +45,7 @@ test.skipIf(!appSupported())("names the npx command when the platform package is
   }
 });
 
-test("the desktop app, its npm package and earpiece share one version", () => {
+test("the desktop app and earpiece share one version", () => {
   const version = rootVersion();
   expect(Object.values(versions())).toEqual(Object.values(versions()).map(() => version));
 });

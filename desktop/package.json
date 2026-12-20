@@ -8,7 +8,6 @@
     "dev": "electrobun prepare && vite build && electrobun dev",
     "build": "electrobun prepare && vite build && electrobun build --env=stable",
     "npm:stage": "bun scripts/npm-package.ts",
-    "npm:publish": "bun run build && bun scripts/npm-package.ts --release && cd npm/darwin-arm64 && npm publish",
     "typecheck": "electrobun prepare && tsc --noEmit",
     "test": "bun test ./test",
     "preview:ui": "EARPIECE_MOCK_RPC=1 vite --port 5199"

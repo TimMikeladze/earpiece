@@ -5,5 +5,3 @@ build/
 dist/
 artifacts/
 *.tsbuildinfo
-npm/darwin-arm64/Earpiece.app/
-npm/darwin-arm64/*.tgz
