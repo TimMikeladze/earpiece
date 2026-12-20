@@ -1,6 +1,6 @@
 # README cover
 
-Lead with the phone and computer. You can speak from anywhere in a connected conversation while the computer stays awake and online with Claude Desktop open and Earpiece connected via MCP. Place Earpiece to the left of the Claude and ChatGPT logos. Overlap the two assistant logos with ChatGPT in front. Claude Desktop runs the local server. Label ChatGPT separately because it requires remote MCP. One path leads directly to services the user has connected. The other goes through Earpiece to coding agents, desktop apps via optional Freefall, and custom adapters for CLIs or MCP servers.
+Show Earpiece to the left of the overlapping Claude and OpenAI marks. Claude Desktop and the Codex app are examples of local MCP hosts. Phone access depends on the host. Connected services belong to the host. Earpiece calls local coding agents, Freefall and custom tools.
 
 Use short spoken requests on the left. Keep the type, waveforms and connections monochrome, with color reserved for product logos. Leave out scenery, people and avatars. Keep the desktop requirement visible in the diagram and explain how to check the connection in the README.
 

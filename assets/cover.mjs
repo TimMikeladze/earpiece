@@ -14,7 +14,7 @@ const symbols = marks.map(name => {
   return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
 }).join("\n");
 
-const desc = "Keep Claude Desktop open with Earpiece connected over MCP. Ask Claude to check today’s calendar and reminders, build a fantasy NFL app in Orca and deploy it to Vercel, or prioritize this morning’s Slack messages. ChatGPT requires remote MCP.";
+const desc = "Use voice input in Claude Desktop, the Codex app or another desktop agent with local MCP support. Check your calendar, build a fantasy NFL app in Orca or prioritize Slack messages.";
 const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 function render(ink, paper, muted, line) {
@@ -32,10 +32,10 @@ function render(ink, paper, muted, line) {
 
   // Show what travels with you and what stays running on the computer.
   stroke("M23 19h22q6 0 6 6v42q0 6-6 6H23q-6 0-6-6V25q0-6 6-6ZM29 26h10M30 66h8", ink, 3.5);
-  text(76, 57, "Talk from anywhere", 34, 680, ink, "start");
+  text(76, 57, "Use your voice", 34, 680, ink, "start");
   draw(`<path d="M430 46H489" stroke="${line}" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>`);
   stroke("M530 57V32q0-5 5-5h44q5 0 5 5v25M522 58h70l-5 7h-60Z", ink, 3.5);
-  text(616, 55, "Keep Claude Desktop open with Earpiece connected via MCP.", 26, 500, ink, "start");
+  text(616, 55, "Connect Earpiece to your desktop agent over MCP.", 26, 500, ink, "start");
   stroke("M14 96H1486", line, 1);
   draw('<g transform="translate(0 112)">');
 
@@ -78,8 +78,8 @@ function render(ink, paper, muted, line) {
   logo("claude-color", 715, 231, 80);
   draw("</g>");
   logo("openai", 775, 231, 76);
-  text(745, 314, "Claude · ChatGPT", 26, 650, ink);
-  text(745, 345, "ChatGPT needs remote MCP", 19, 400, muted);
+  text(745, 314, "Claude · Codex", 26, 650, ink);
+  text(745, 345, "or another MCP host", 19, 400, muted);
 
   stroke("M715 174V111Q715 54 772 54H916", line, 2.3);
   stroke("M500 366Q500 408 542 408H916M819 408Q879 408 879 348V207Q879 172 914 172H916M879 290H916", line, 2.3);
