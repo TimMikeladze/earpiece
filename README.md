@@ -219,7 +219,7 @@ bun run check-config                     # from a development checkout
 npx earpiece app
 ```
 
-This copies `Earpiece.app` to `~/Applications` (or replaces a copy in `/Applications`) and opens it. The app ships inside the `earpiece` package, under `macos/Earpiece.app`. Run it again after an update; it replaces the app when the build differs and restarts it. The app checks npm every 6 hours and shows an Update card in its sidebar when a newer version is out. Set `EARPIECE_MENU_BAR_APP` to install another build, such as `desktop/build/stable-macos-arm64/Earpiece.app`.
+This copies `Earpiece.app` to `~/Applications` (or replaces a copy in `/Applications`) and opens it. It downloads the app (about 28 MB) from the GitHub release for the installed `earpiece` version and checks it against the SHA-256 in the package's `macos/app.json`. Run it again after an update; it replaces the app when the build differs and restarts it. The app checks npm every 6 hours and shows an Update card in its sidebar when a newer version is out. Set `EARPIECE_MENU_BAR_APP` to install another build, such as `desktop/build/stable-macos-arm64/Earpiece.app`.
 
 To work on the app:
 
@@ -259,7 +259,7 @@ After a code change, run `bun run build` and restart the MCP host. The build als
 
 ```bash
 bun run release   # pick the next version for earpiece and the menu bar app, commit, tag and push
-npm publish       # typecheck, test, build the app, stage it and publish earpiece (prompts for OTP)
+npm publish       # typecheck, test, build the app, upload it to the GitHub release and publish earpiece (prompts for OTP)
 ```
 
-Run them from `main` on an Apple Silicon Mac. `prepublishOnly` runs the typecheck and the test suite, builds the desktop app and copies it to `macos/Earpiece.app`, which the package ships. It refuses an app whose version doesn't match `package.json`, and one that `spctl` doesn't report as `Notarized Developer ID`; set the signing variables listed in `desktop/electrobun.config.ts` before publishing. Until the Developer ID exists, `EARPIECE_ALLOW_UNSIGNED=1 npm publish` skips the signature checks. `prepare` builds `dist` and `config.schema.json` before npm packs them.
+Run them from `main` on an Apple Silicon Mac. `prepublishOnly` runs the typecheck and the test suite, builds the desktop app, packs it as `Earpiece-<version>-macos-arm64.tar.xz`, uploads it and the DMG to the `v<version>` GitHub release with `gh` (creating the release if needed) and writes `macos/app.json` with the URL and SHA-256. It refuses an app whose version doesn't match `package.json`, and one that `spctl` doesn't report as `Notarized Developer ID`; set the signing variables listed in `desktop/electrobun.config.ts` before publishing. Until the Developer ID exists, `EARPIECE_ALLOW_UNSIGNED=1 npm publish` skips the signature checks. `prepare` builds `dist` and `config.schema.json` before npm packs them.

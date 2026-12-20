@@ -21,7 +21,7 @@ function runSetup(home: string, args: string[], env: NodeJS.ProcessEnv = {}) {
     timeout: 20_000,
     env: {
       HOME: home, PATH: `${join(home, "bin")}:/usr/bin:/bin`, XDG_CONFIG_HOME: undefined, XDG_STATE_HOME: undefined,
-      EARPIECE_HOME: undefined, EARPIECE_MENU_BAR_APP: join(home, "missing", "Earpiece.app"), ...env,
+      EARPIECE_HOME: undefined, EARPIECE_MENU_BAR_APP: join(home, "missing", "Earpiece.app"), EARPIECE_APP_MANIFEST: join(home, "missing", "app.json"), ...env,
     },
   });
 }

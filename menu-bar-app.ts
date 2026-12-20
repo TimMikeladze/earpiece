@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,13 +11,58 @@ export const appSupported = (platform = process.platform, arch = process.arch) =
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = existsSync(join(here, "package.json")) ? here : dirname(here);
 
-// npm publish stages the desktop build here (desktop/scripts/npm-package.ts).
-export const packagedApp = join(packageRoot, "macos", "Earpiece.app");
+// npm publish writes this (desktop/scripts/npm-package.ts) and uploads the archive it names
+// to the GitHub release, so the npm package stays small and only Macs download the app.
+export const manifestPath = join(packageRoot, "macos", "app.json");
+
+export interface AppManifest {
+  version: string;
+  url: string;
+  sha256: string;
+  size: number;
+  // identity() of the published build, to skip the download when it's already installed.
+  identity: string;
+}
+
+// EARPIECE_APP_MANIFEST points at another app.json.
+export function readManifest(path = process.env.EARPIECE_APP_MANIFEST || manifestPath): AppManifest | undefined {
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as AppManifest;
+  } catch {
+    return undefined;
+  }
+}
 
 // EARPIECE_MENU_BAR_APP points at another Earpiece.app, such as a local desktop build.
-export function bundledApp(env = process.env): string | undefined {
-  const app = env.EARPIECE_MENU_BAR_APP || packagedApp;
-  return existsSync(app) ? app : undefined;
+export function localApp(env = process.env): string | undefined {
+  const app = env.EARPIECE_MENU_BAR_APP;
+  return app && existsSync(app) ? app : undefined;
+}
+
+export const appAvailable = (env = process.env) => Boolean(localApp(env) || readManifest());
+
+// Downloads and checks the archive, then unpacks it with the system tar (xz is built in).
+export const downloadMessage = (manifest: AppManifest) =>
+  `Downloading Earpiece.app ${manifest.version} (${Math.round(manifest.size / 1e6)} MB)`;
+
+export async function downloadApp(manifest: AppManifest, directory: string): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch(manifest.url);
+  } catch (error) {
+    throw new Error(`Downloading Earpiece.app failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!response.ok) throw new Error(`Downloading Earpiece.app failed: ${response.status} ${response.statusText} from ${manifest.url}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  if (sha256 !== manifest.sha256) throw new Error(`Earpiece.app from ${manifest.url} doesn't match its checksum.`);
+  const archive = join(directory, "Earpiece.app.tar.xz");
+  writeFileSync(archive, bytes);
+  const unpack = spawnSync("tar", ["-xf", archive, "-C", directory], { encoding: "utf8" });
+  if (unpack.status !== 0) throw new Error(`Unpacking Earpiece.app failed: ${unpack.stderr.trim()}`);
+  const app = join(directory, "Earpiece.app");
+  if (!existsSync(app)) throw new Error(`${manifest.url} doesn't contain Earpiece.app.`);
+  return app;
 }
 
 // An existing copy in /Applications (from the DMG) is replaced in place; otherwise ~/Applications.
@@ -32,7 +78,7 @@ export function appVersion(app: string) {
 
 // A signed bundle's CDHash covers every file. An unsigned build only has the launcher's
 // linker signature, so the build hash Electrobun writes to version.json is compared too.
-function identity(app: string) {
+export function identity(app: string) {
   const result = spawnSync("codesign", ["-d", "-vvv", app], { encoding: "utf8" });
   const cdhash = /^CDHash=(\w+)/m.exec(result.stderr ?? "")?.[1];
   let build: string | undefined;
@@ -61,26 +107,51 @@ export interface InstallResult {
   status: "installed" | "updated" | "unchanged";
 }
 
-export async function installMenuBarApp(options: { source?: string; target?: string; open?: boolean } = {}): Promise<InstallResult> {
-  if (!appSupported()) throw new Error("The Earpiece menu bar app runs on Apple Silicon Macs only.");
-  const source = options.source ?? bundledApp();
-  if (!source) {
-    throw new Error("This copy of earpiece doesn't include Earpiece.app. Run: npx earpiece@latest app");
-  }
-  const target = options.target ?? appTarget();
+export interface InstallOptions {
+  source?: string;
+  manifest?: AppManifest;
+  target?: string;
+  open?: boolean;
+  onDownload?: (manifest: AppManifest) => void;
+}
+
+// Copies source over target unless they're the same build.
+async function place(source: string, target: string): Promise<InstallResult["status"]> {
   const existed = existsSync(target);
-  let status: InstallResult["status"] = "unchanged";
-  if (!existed || identity(source) !== identity(target)) {
-    await quit(target);
-    mkdirSync(dirname(target), { recursive: true });
-    const stage = `${target}.new-${process.pid}`;
-    rmSync(stage, { recursive: true, force: true });
-    // ditto keeps the bundle's permissions and signature intact.
-    const copy = spawnSync("ditto", [source, stage], { encoding: "utf8" });
-    if (copy.status !== 0) throw new Error(`Copying the menu bar app failed: ${copy.stderr.trim()}`);
-    rmSync(target, { recursive: true, force: true });
-    renameSync(stage, target);
-    status = existed ? "updated" : "installed";
+  if (existed && identity(source) === identity(target)) return "unchanged";
+  await quit(target);
+  mkdirSync(dirname(target), { recursive: true });
+  const stage = `${target}.new-${process.pid}`;
+  rmSync(stage, { recursive: true, force: true });
+  // ditto keeps the bundle's permissions and signature intact.
+  const copy = spawnSync("ditto", [source, stage], { encoding: "utf8" });
+  if (copy.status !== 0) throw new Error(`Copying the menu bar app failed: ${copy.stderr.trim()}`);
+  rmSync(target, { recursive: true, force: true });
+  renameSync(stage, target);
+  return existed ? "updated" : "installed";
+}
+
+export async function installMenuBarApp(options: InstallOptions = {}): Promise<InstallResult> {
+  if (!appSupported()) throw new Error("The Earpiece menu bar app runs on Apple Silicon Macs only.");
+  const target = options.target ?? appTarget();
+  const source = options.source ?? localApp();
+  let status: InstallResult["status"];
+  if (source) {
+    status = await place(source, target);
+  } else {
+    const manifest = options.manifest ?? readManifest();
+    if (!manifest) throw new Error("This copy of earpiece doesn't know where to get Earpiece.app. Run: npx earpiece@latest app");
+    if (existsSync(target) && identity(target) === manifest.identity) {
+      status = "unchanged";
+    } else {
+      options.onDownload?.(manifest);
+      const directory = mkdtempSync(join(tmpdir(), "earpiece-app-"));
+      try {
+        status = await place(await downloadApp(manifest, directory), target);
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    }
   }
   if (options.open) spawnSync("open", [target]);
   return { path: target, version: appVersion(target), status };

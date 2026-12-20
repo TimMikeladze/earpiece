@@ -10,7 +10,7 @@ import { isMap } from "yaml";
 import * as z from "zod";
 import { probeMcpTools } from "./mcp-client.js";
 import { probeServer } from "./check-config.js";
-import { appSupported, bundledApp, installMenuBarApp } from "./menu-bar-app.js";
+import { appAvailable, appSupported, downloadMessage, installMenuBarApp } from "./menu-bar-app.js";
 import {
   bridgeConfigPath, bridgeHome, configFromEnvironment, legacyConfigEnv, readBridgeConfig, resolveConfigPaths,
   type BridgeConfig,
@@ -459,11 +459,10 @@ export async function setup(options: SetupOptions) {
 
     if (appSupported()) {
       step("Menu bar app");
-      const source = bundledApp();
-      if (!source) {
-        missing("Earpiece.app", "This copy of earpiece doesn't include it. Run: npx earpiece@latest app");
+      if (!appAvailable()) {
+        missing("Earpiece.app", "This copy of earpiece doesn't know where to get it. Run: npx earpiece@latest app");
       } else if (await prompt.confirm("Install the Earpiece menu bar app?", { initial: true })) {
-        const app = await installMenuBarApp({ source, open: prompt.options.interactive });
+        const app = await installMenuBarApp({ open: prompt.options.interactive, onDownload: manifest => console.log(dim(`  ${downloadMessage(manifest)}`)) });
         ok("Earpiece.app", `${app.status}, ${app.path}`);
       } else {
         console.log(dim("  Skipped. Install it later with: npx earpiece app"));

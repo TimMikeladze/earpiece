@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bridgeConfigPath, readBridgeConfig } from "./config.js";
 import { probeServer, serverPath } from "./check-config.js";
-import { installMenuBarApp } from "./menu-bar-app.js";
+import { downloadMessage, installMenuBarApp } from "./menu-bar-app.js";
 import { packageRoot, setup } from "./setup.js";
 
 const usage = `Usage: earpiece [command] [options]
@@ -60,7 +60,7 @@ if (flags.has("--help") || flags.has("-h") || command === "help") {
   process.exitCode = check(bridgeConfigPath(rest[0]));
 } else if (command === "app") {
   try {
-    const app = await installMenuBarApp({ open: true });
+    const app = await installMenuBarApp({ open: true, onDownload: manifest => console.log(downloadMessage(manifest)) });
     const verb = { installed: "Installed", updated: "Updated", unchanged: "Already up to date:" }[app.status];
     console.log(`${verb} ${app.path}${app.version ? ` (${app.version})` : ""}`);
   } catch (error) {

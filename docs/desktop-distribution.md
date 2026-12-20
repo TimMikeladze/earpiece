@@ -4,14 +4,14 @@
 
 ## Approach
 
-- **One package.** `earpiece` ships `Earpiece.app` under `macos/`. `prepublishOnly` builds the desktop app and `desktop/scripts/npm-package.ts` copies it there. The tarball is about 45 MB, mostly the bun runtime inside the app, and Linux installs download it too. A separate `earpiece-darwin-arm64` optional dependency would avoid that, but it means two packages to publish in order for every release.
+- **One package, app on the GitHub release.** `earpiece` ships only `macos/app.json`: the version, download URL, SHA-256, size and build identity of the app. `prepublishOnly` builds the desktop app, and `desktop/scripts/npm-package.ts` packs it as `Earpiece-<version>-macos-arm64.tar.xz` (28 MB; xz because the macOS `tar` has it built in), uploads it and the DMG to the `v<version>` release, then writes the manifest. The npm tarball stays around 66 KB, so Linux installs don't pay for the app. Bundling the app made the tarball 45 MB, and an `earpiece-darwin-arm64` optional dependency meant publishing two packages in order.
 - **Signing.** `desktop/electrobun.config.ts` turns on `codesign` and `notarize` when `ELECTROBUN_DEVELOPER_ID` is set. The `LSUIElement` edit runs in `postBuild`, before Electrobun signs, so the signature covers it. `bundleMode: "expanded"` makes the built app the runnable app, with no self-extracting wrapper, so the package ships `build/stable-macos-arm64/Earpiece.app` as is.
-- **Install.** `earpiece app` copies the app from the package to `~/Applications/Earpiece.app` (or replaces an existing copy in `/Applications`), then opens it. The npx cache path changes between versions and gets cleaned, so the app can't run from there: login items and Spotlight need a stable path. Setup offers the same install on Apple Silicon Macs.
-- **Updates.** Running `npx earpiece@latest app` again replaces the app when its code signature hash differs, quitting the running copy first. The app checks npm every 6 hours and shows an Update card that runs `npx -y earpiece@latest` in Terminal; see [Updates](macos-app.md#updates).
+- **Install.** `earpiece app` downloads the archive, checks its SHA-256, unpacks it with `tar` and copies the app to `~/Applications/Earpiece.app` (or replaces an existing copy in `/Applications`), then opens it. The npx cache path changes between versions and gets cleaned, so the app can't run from there: login items and Spotlight need a stable path. Setup offers the same install on Apple Silicon Macs.
+- **Updates.** Running `npx earpiece@latest app` again skips the download when the installed app's identity matches the manifest, and otherwise replaces the app, quitting the running copy first. The app checks npm every 6 hours and shows an Update card that runs `npx -y earpiece@latest` in Terminal; see [Updates](macos-app.md#updates).
 
 ## Release
 
-`bun run release` bumps every version together: root, `desktop/package.json` and `desktop/electrobun.config.ts`. Then `npm publish` at the root typechecks, tests, builds the app, checks it's at the same version and that `spctl` reports `Notarized Developer ID`, stages it into `macos/` and publishes. `EARPIECE_ALLOW_UNSIGNED=1` skips the signature checks.
+`bun run release` bumps every version together: root, `desktop/package.json` and `desktop/electrobun.config.ts`. Then `npm publish` at the root typechecks, tests, builds the app, checks it's at the same version and that `spctl` reports `Notarized Developer ID`, uploads it to the GitHub release, writes `macos/app.json` and publishes. Publishing needs `gh` signed in with push access to the repo. `EARPIECE_ALLOW_UNSIGNED=1` skips the signature checks.
 
 ## Why not unsigned
 
@@ -22,7 +22,7 @@ npm doesn't set `com.apple.quarantine`, so an ad-hoc signed app from npm opens w
 ### Done
 
 - [x] Signing and notarization driven by environment variables
-- [x] App staged into the `earpiece` package
+- [x] App uploaded to the GitHub release, `macos/app.json` in the package
 - [x] `earpiece app` command and setup step
 - [x] Version sync and publish guard
 
@@ -44,8 +44,7 @@ npm doesn't set `com.apple.quarantine`, so an ad-hoc signed app from npm opens w
 
 - [ ] Turn on npm 2FA for publishing if it isn't on.
 - [ ] `bun run release` from `main` and pick a minor version (0.2.0); the menu bar app is a new feature.
-- [ ] `npm publish` at the root (builds, checks and stages the app, then publishes `earpiece`).
-- [ ] Attach `desktop/artifacts/macos-arm64-Earpiece.dmg` to the GitHub release for people who don't use npm.
+- [ ] `npm publish` at the root (builds, checks and uploads the app, then publishes `earpiece`).
 
 ### Check the release
 
