@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1500" height="574" viewBox="0 0 1500 574" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1500" height="650" viewBox="0 0 1500 650" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="title">Talk to your computer from anywhere</title>
 <desc id="desc">Keep Claude Desktop open with Earpiece connected over MCP. Ask Claude to check today’s calendar and reminders, build a fantasy NFL app in Orca and deploy it to Vercel, or prioritize this morning’s Slack messages. ChatGPT requires remote MCP.</desc>
 <!-- Icon licenses
@@ -143,29 +143,37 @@ SOFTWARE.
 <path d="M715 174V111Q715 54 772 54H916" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M500 366Q500 408 542 408H916M819 408Q879 408 879 348V207Q879 172 914 172H916M879 290H916" stroke="#888888" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M908 47l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="1106" y="49" font-size="26" font-weight="650" fill="#111111" text-anchor="start">Connected apps</text>
-<text x="1106" y="80" font-size="22" font-weight="400" fill="#555555" text-anchor="start">Slack, Gmail, Calendar</text>
+<text x="942" y="49" font-size="26" font-weight="650" fill="#111111" text-anchor="start">Connected apps</text>
 <path d="M908 165l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="1106" y="167" font-size="26" font-weight="650" fill="#111111" text-anchor="start">Coding agents</text>
-<text x="1106" y="198" font-size="22" font-weight="400" fill="#555555" text-anchor="start">Orca, Claude Code, Codex</text>
+<text x="942" y="167" font-size="26" font-weight="650" fill="#111111" text-anchor="start">Coding agents</text>
 <path d="M908 283l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="1106" y="285" font-size="26" font-weight="650" fill="#111111" text-anchor="start">Desktop apps</text>
-<text x="1106" y="316" font-size="22" font-weight="400" fill="#555555" text-anchor="start">Control apps via Freefall</text>
+<text x="942" y="285" font-size="26" font-weight="650" fill="#111111" text-anchor="start">Desktop apps</text>
 <path d="M908 401l8 7-8 7" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="1106" y="403" font-size="26" font-weight="650" fill="#111111" text-anchor="start">Your own tools</text>
-<text x="1106" y="434" font-size="22" font-weight="400" fill="#555555" text-anchor="start">Scripts, CLIs, MCP servers</text>
-<use xlink:href="#slack-icon" x="935.5" y="35.5" width="37" height="37" color="#111111"/>
-<use xlink:href="#google-gmail" x="988" y="34" width="40" height="40" color="#111111"/>
-<use xlink:href="#google-calendar" x="1043.5" y="35.5" width="37" height="37" color="#111111"/>
-<use xlink:href="#orca" x="932" y="150" width="44" height="44" color="#111111"/>
-<use xlink:href="#claudecode-color" x="986.5" y="149.5" width="43" height="43" color="#111111"/>
-<use xlink:href="#codex-color" x="1038" y="148" width="48" height="48" color="#111111"/>
+<text x="942" y="403" font-size="26" font-weight="650" fill="#111111" text-anchor="start">Your own tools</text>
+<use xlink:href="#slack-icon" x="943.5" y="64.5" width="33" height="33" color="#111111"/>
+<text x="985" y="89" font-size="22" font-weight="450" fill="#111111" text-anchor="start">Slack</text>
+<use xlink:href="#google-gmail" x="1072.5" y="63.5" width="35" height="35" color="#111111"/>
+<text x="1115" y="89" font-size="22" font-weight="450" fill="#111111" text-anchor="start">Gmail</text>
+<use xlink:href="#google-calendar" x="1211.5" y="64.5" width="33" height="33" color="#111111"/>
+<text x="1253" y="89" font-size="22" font-weight="450" fill="#111111" text-anchor="start">Calendar</text>
+<use xlink:href="#orca" x="941.5" y="180.5" width="37" height="37" color="#111111"/>
+<text x="985" y="207" font-size="22" font-weight="450" fill="#111111" text-anchor="start">Orca</text>
+<use xlink:href="#claudecode-color" x="1052" y="181" width="36" height="36" color="#111111"/>
+<text x="1095" y="207" font-size="22" font-weight="450" fill="#111111" text-anchor="start">Claude Code</text>
+<use xlink:href="#codex-color" x="1247" y="176" width="46" height="46" color="#111111"/>
+<text x="1295" y="207" font-size="22" font-weight="450" fill="#111111" text-anchor="start">Codex</text>
+<text x="1034" y="325" font-size="22" font-weight="400" fill="#555555" text-anchor="start">Control apps via Freefall</text>
+<text x="1034" y="443" font-size="22" font-weight="400" fill="#555555" text-anchor="start">Scripts, CLIs, MCP servers</text>
+<g transform="translate(375 143) scale(0.6)">
 <path d="M969 306H954Q947 306 947 299V277Q947 270 954 270H996Q1003 270 1003 277V287M947 282H1003M954 276h1M962 276h1" stroke="#111111" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M976 289l25 10-11 4-4 11Z" fill="#111111"/>
 <path d="M1020 275h57M1020 290h44M1020 305h32" stroke="#555555" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g><g transform="translate(405 202) scale(0.57)">
 <rect x="943" y="384" width="48" height="48" rx="10" fill="#111111"/>
 <path d="M955 400l8 8-8 8M967 416h12" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M1007 408h15M1014.5 400.5v15" stroke="#888888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <use xlink:href="#mcp" x="1037" y="386" width="44" height="44" color="#111111"/>
-</g></g>
+</g></g></g>
+<path d="M14 582H1486" stroke="#888888" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="750" y="625" font-size="25" font-weight="500" fill="#111111" text-anchor="middle">Choose your apps and coding agents, define voice commands, or add your own tools.</text>
 </svg>

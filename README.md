@@ -9,6 +9,8 @@ Earpiece runs locally as an MCP server for Claude Desktop. Keep your computer aw
   <img src="./assets/voice-light.svg" width="100%" alt="Keep Claude Desktop open with Earpiece connected over MCP. Ask Claude to check today’s calendar and reminders, build a fantasy NFL app in Orca and deploy it to Vercel, or prioritize this morning’s Slack messages. ChatGPT requires remote MCP.">
 </picture>
 
+Connect apps like Slack in Claude. In Earpiece, [choose a default agent](docs/configuration.md), [add voice commands](#add-a-voice-command) or [write an adapter](docs/adapter-authoring.md) for your own CLI or MCP server.
+
 ## Get started
 
 Run this on the computer where you keep your projects. Setup requires Node.js 18 or newer on macOS or Linux.

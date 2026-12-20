@@ -83,38 +83,42 @@ function render(ink, paper, muted, line) {
 
   stroke("M715 174V111Q715 54 772 54H916", line, 2.3);
   stroke("M500 366Q500 408 542 408H916M819 408Q879 408 879 348V207Q879 172 914 172H916M879 290H916", line, 2.3);
-  const groups = [
-    ["Connected apps", "Slack, Gmail, Calendar"],
-    ["Coding agents", "Orca, Claude Code, Codex"],
-    ["Desktop apps", "Control apps via Freefall"],
-    ["Your own tools", "Scripts, CLIs, MCP servers"],
-  ];
-  groups.forEach(([name, detail], i) => {
+  const groups = ["Connected apps", "Coding agents", "Desktop apps", "Your own tools"];
+  groups.forEach((name, i) => {
     const y = 54 + i * 118;
     arrow(916, y);
-    text(1106, y - 5, name, 26, 650, ink, "start");
-    text(1106, y + 26, detail, 22, 400, muted, "start");
+    text(942, y - 5, name, 26, 650, ink, "start");
   });
 
-  logo("slack-icon", 954, 54, 37);
-  logo("google-gmail", 1008, 54, 40);
-  logo("google-calendar", 1062, 54, 37);
-  logo("orca", 954, 172, 44);
-  logo("claudecode-color", 1008, 171, 43);
-  logo("codex-color", 1062, 172, 48);
+  const item = (id, name, x, y, size) => {
+    logo(id, x, y, size);
+    text(x + 25, y + 8, name, 22, 450, ink, "start");
+  };
+  item("slack-icon", "Slack", 960, 81, 33);
+  item("google-gmail", "Gmail", 1090, 81, 35);
+  item("google-calendar", "Calendar", 1228, 81, 33);
+  item("orca", "Orca", 960, 199, 37);
+  item("claudecode-color", "Claude Code", 1070, 199, 36);
+  item("codex-color", "Codex", 1270, 199, 46);
+  text(1034, 325, "Control apps via Freefall", 22, 400, muted, "start");
+  text(1034, 443, "Scripts, CLIs, MCP servers", 22, 400, muted, "start");
 
   // A window with a pointer represents the optional Freefall adapter.
+  draw('<g transform="translate(375 143) scale(0.6)">');
   stroke("M969 306H954Q947 306 947 299V277Q947 270 954 270H996Q1003 270 1003 277V287M947 282H1003M954 276h1M962 276h1", ink, 3.5);
   draw(`<path d="M976 289l25 10-11 4-4 11Z" fill="${ink}"/>`);
   stroke("M1020 275h57M1020 290h44M1020 305h32", muted, 3.5);
 
+  draw('</g><g transform="translate(405 202) scale(0.57)">');
   tile(967, 408, 48, 10, ink);
   stroke("M955 400l8 8-8 8M967 416h12", paper, 3.5);
   stroke("M1007 408h15M1014.5 400.5v15", line, 2.5);
   logo("mcp", 1059, 408, 44);
 
-  draw("</g></g>");
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1500" height="574" viewBox="0 0 1500 574" role="img" aria-labelledby="title desc" font-family="${sans}">
+  draw("</g></g></g>");
+  stroke("M14 582H1486", line, 1);
+  text(750, 625, "Choose your apps and coding agents, define voice commands, or add your own tools.", 25, 500, ink);
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1500" height="650" viewBox="0 0 1500 650" role="img" aria-labelledby="title desc" font-family="${sans}">
 <title id="title">Talk to your computer from anywhere</title>
 <desc id="desc">${desc}</desc>
 <!-- Icon licenses
