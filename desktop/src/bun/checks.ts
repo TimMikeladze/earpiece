@@ -99,10 +99,10 @@ function configApplied(p: Probes): Check {
 function lastCall(p: Probes): Check {
 	const base = { id: "last-call", label: "Last call from your phone" };
 	if (p.registration.ok && !p.journalSupported) {
-		return { ...base, state: "warn", detail: "The installed Earpiece doesn't record calls yet. Run setup to update it, then restart Claude Desktop.", action: { id: "run-setup", label: "Run setup in Terminal" } };
+		return { ...base, state: "warn", detail: "The installed Earpiece is too old to log what voice asks it to do. Run setup to update it, then restart Claude Desktop.", action: { id: "run-setup", label: "Run setup in Terminal" } };
 	}
-	if (!p.journal) return { ...base, state: "warn", detail: "The activity journal is off (activityFile: false), so calls aren't recorded." };
-	if (!p.lastCall) return { ...base, state: "warn", detail: "No calls recorded yet. Test the line to check the whole path.", action: { id: "test-line", label: "Test the line" } };
+	if (!p.journal) return { ...base, state: "warn", detail: "The activity log is off (activityFile: false), so the app can't see calls from your phone." };
+	if (!p.lastCall) return { ...base, state: "warn", detail: "Earpiece hasn't been called from your phone yet. Test the line to check the whole path.", action: { id: "test-line", label: "Test the line" } };
 	return { ...base, state: "ok", detail: `${ago(p.lastCall.at, p.now)[0].toUpperCase()}${ago(p.lastCall.at, p.now).slice(1)}: ${p.lastCall.tool}.` };
 }
 
