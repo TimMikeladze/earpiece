@@ -53,7 +53,7 @@ The menu bar icon shows whether a call would get through. Clicking it opens a po
 
 ### While you're away: visible on the desk
 
-The icon has four states: idle, on call, acting (a tool call in the last 10 seconds) and screen in use (a Freefall observation, decision or running task). Screen in use is the one that matters to someone at the desk, and to you when you wonder later whether a screenshot was taken. Clicking the icon during a call shows the live journal. No controls; the person at the desk shouldn't be able to answer for you.
+The icon is a pair of earbuds with four states: idle, on call (one wave off each bud), acting (two waves; a tool call in the last 10 seconds) and screen in use (an orange dot; a Freefall observation, decision or running task). A red dot means a check fails. The app icon is the same pair, white on black. Screen in use is the one that matters to someone at the desk, and to you when you wonder later whether a screenshot was taken. Clicking the icon during a call shows the live journal. No controls; the person at the desk shouldn't be able to answer for you.
 
 ### When you return: the away report
 
