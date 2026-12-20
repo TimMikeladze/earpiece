@@ -209,11 +209,25 @@ node ~/.earpiece/app/dist/cli.js check   # use the installed version
 bun run check-config                     # from a development checkout
 ```
 
+A voice command with `projects: [my-app, site]` only works on those repos. With one entry you don't have to say the project; with several the assistant picks one. See [Voice commands per project](docs/project-commands.md).
+
 [Configuration](docs/configuration.md) covers launch commands, instructions, voice commands, environment overrides, and the recipes in [config.example.yaml](config.example.yaml).
 
 ## Menu bar app
 
 `desktop/` is a macOS menu bar app. It checks that a call would get through (awake, lid, network, Claude Desktop, registration, config) and shows a banner in every section when one fails, shows when voice is acting or reading the screen, and edits voice commands, running `earpiece check` before it saves.
+
+Status lists each check with its fix. Test from your phone confirms a call reaches this Mac.
+
+<img src="./assets/screenshots/app-status.png" width="100%" alt="The Earpiece window on Status: Ready for calls, with Phone reaches this Mac not checked yet and seven passing checks, from Mac stays awake to Config applied.">
+
+Voice commands edits `commands` without YAML. This one is tied to three projects, so the assistant picks one from what you say.
+
+<img src="./assets/screenshots/app-voice-commands.png" width="100%" alt="The Voice commands section with ship-check selected. Its Projects row has my-app, site and api toggled on, and its trigger phrases are is <project> ready to ship and can we ship <project>.">
+
+Projects sets the agent, launch command and worktree folder per repo, and lists the voice commands tied to it.
+
+<img src="./assets/screenshots/app-projects.png" width="100%" alt="The Projects section with my-app selected: default agent claude, a launch command, a worktree root, and two voice commands, ship-check and my-app-task, with Add existing command and New command.">
 
 ```bash
 npx earpiece app

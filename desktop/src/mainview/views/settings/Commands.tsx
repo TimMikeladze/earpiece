@@ -318,7 +318,7 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 						})}
 						<Input
 							aria-label="Add another project"
-							className="h-7 w-56 max-w-full rounded-full px-3 font-mono text-[12.5px]"
+							className="h-7 w-64 max-w-full rounded-full px-3 font-mono text-[12.5px]"
 							placeholder={projectOptions.length ? "Another repo, then Return" : "Repo name, then Return"}
 							value={otherProject}
 							onChange={(e) => setOtherProject(e.target.value)}

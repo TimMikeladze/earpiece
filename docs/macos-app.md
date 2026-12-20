@@ -30,6 +30,12 @@ Earpiece is a stdio MCP server. Claude Desktop starts it. You talk to your phone
 
 ## What the app does
 
+![Status: Ready for calls, one check left and seven passing](../assets/screenshots/app-status.png)
+
+![Adapters: each app Earpiece drives and its tools, tagged read-only, needs approval or changes things](../assets/screenshots/app-adapters.png)
+
+The screenshots come from the built app pointed at a demo config: `EARPIECE_HOME`, `EARPIECE_CLAUDE_CONFIG` and `EARPIECE_DESKTOP_DRIVE` set, sections clicked through the drive file, windows captured with `screencapture -l`.
+
 ### Status: would a call get through
 
 The menu bar icon shows whether a call would get through; a red dot means a check fails. Clicking it opens the Earpiece window on the section you picked last, General the first time. While a check fails, every other section shows a red banner ("Earpiece isn't set up. Calls won't get through: Claude Desktop.") with **Open Status**, and the Status item in the sidebar gets a red mark. The Status section is one checklist. Failing and warning checks come first with their fixes; passing checks collapse to one line each, and a click shows the full detail.

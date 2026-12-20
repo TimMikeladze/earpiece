@@ -30,6 +30,10 @@ commands:
 
 ## Desktop app
 
+![ship-check in the Voice commands editor with my-app, site and api toggled on](../assets/screenshots/app-voice-commands.png)
+
+![my-app under Projects, listing ship-check and my-app-task with Add existing command and New command](../assets/screenshots/app-projects.png)
+
 - Voice commands editor: a Projects row under Description with a toggle pill per configured project, plus any listed project that isn't configured. A text field after the pills adds a repo that has no entry under Projects. None selected means any project. `{project}` shows as an insertable placeholder; a blank `project` argument shows where it comes from.
 - Voice commands list: the subtitle shows the projects.
 - Projects pane: a "Voice commands" group lists commands that include the selected project. Clicking one opens it in Voice commands; "New command" opens a draft with the project selected. "Add existing command" and the remove button on a row save that command right away, through the same `earpiece check` as any save.
