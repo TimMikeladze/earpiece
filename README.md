@@ -17,6 +17,14 @@ Claude can use Slack, Gmail and Google Calendar alongside the desktop apps, codi
 - “What’s on my screen?” With [Freefall enabled](#use-freefall), your assistant can read a dialog or carry out an approved desktop task.
 - “Run my morning routine.” Define a [voice command](docs/voice-commands.md) that combines tools, or [add an adapter](docs/adapter-authoring.md) for your own app.
 
+<p>
+  <a href="./assets/screenshots/app-status.png"><img src="./assets/screenshots/app-status.png" width="32%" alt="The Earpiece window on Status: Ready for calls, with Phone reaches this Mac not checked yet and seven passing checks, from Mac stays awake to Config applied."></a>
+  <a href="./assets/screenshots/app-voice-commands.png"><img src="./assets/screenshots/app-voice-commands.png" width="32%" alt="The Voice commands section with ship-check selected. Its Projects row has my-app, site and api toggled on, and its trigger phrases are is <project> ready to ship and can we ship <project>."></a>
+  <a href="./assets/screenshots/app-projects.png"><img src="./assets/screenshots/app-projects.png" width="32%" alt="The Projects section with my-app selected: default agent claude, a launch command, a worktree root, and two voice commands, ship-check and my-app-task, with Add existing command and New command."></a>
+</p>
+
+The [menu bar app](#menu-bar-app) shows whether a call would get through, edits voice commands and ties them to projects.
+
 ## Getting started
 
 You need Node.js 18 or newer and Claude Desktop or another MCP host that runs local servers. Install Orca or tmux for coding sessions. Screen access requires the optional Freefall CLI. The installer runs on macOS and Linux. On Windows, register the server with your MCP host by hand, as in [Which assistants work](#which-assistants-work). I haven't tested Windows.
@@ -216,18 +224,6 @@ A voice command with `projects: [my-app, site]` only works on those repos. With 
 ## Menu bar app
 
 `desktop/` is a macOS menu bar app. It checks that a call would get through (awake, lid, network, Claude Desktop, registration, config) and shows a banner in every section when one fails, shows when voice is acting or reading the screen, and edits voice commands, running `earpiece check` before it saves.
-
-Status lists each check with its fix. Test from your phone confirms a call reaches this Mac.
-
-<img src="./assets/screenshots/app-status.png" width="100%" alt="The Earpiece window on Status: Ready for calls, with Phone reaches this Mac not checked yet and seven passing checks, from Mac stays awake to Config applied.">
-
-Voice commands edits `commands` without YAML. This one is tied to three projects, so the assistant picks one from what you say.
-
-<img src="./assets/screenshots/app-voice-commands.png" width="100%" alt="The Voice commands section with ship-check selected. Its Projects row has my-app, site and api toggled on, and its trigger phrases are is <project> ready to ship and can we ship <project>.">
-
-Projects sets the agent, launch command and worktree folder per repo, and lists the voice commands tied to it.
-
-<img src="./assets/screenshots/app-projects.png" width="100%" alt="The Projects section with my-app selected: default agent claude, a launch command, a worktree root, and two voice commands, ship-check and my-app-task, with Add existing command and New command.">
 
 ```bash
 npx earpiece app
