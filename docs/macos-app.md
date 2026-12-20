@@ -2,14 +2,17 @@
 
 A menu bar app that keeps the Mac reachable while you're away, shows when voice is acting on it, and tells you what happened when you come back. It also edits voice commands without hand-writing YAML.
 
-Status: built with Electrobun in [`desktop/`](../desktop). Signing and a DMG are left; see [Pieces](#pieces). The Electrobun build under `app/` (ignored, no source) is an earlier attempt; see [The December 6 build](#the-december-6-build).
+Status: built with Electrobun in [`desktop/`](../desktop), with an unsigned DMG. Developer ID signing and notarization are left; see [Pieces](#pieces). The Electrobun build under `app/` (ignored, no source) is an earlier attempt; see [The December 6 build](#the-december-6-build).
 
 ```sh
 cd desktop
 bun install
 bun run dev    # builds and opens the menu bar app
 bun test ./test
+bun run build  # artifacts/macos-arm64-Earpiece.dmg
 ```
+
+`bun run build` waits on a lock while `bun run dev` is running, so quit the dev app first. The DMG holds a self-extracting app: the first launch unpacks it into `~/Library/Application Support/dev.earpiece.desktop/stable`. `bun scripts/app-icon.ts` redraws `icon.iconset` from the tray drawing.
 
 Mockups of the popover, the away report and the voice command editor: https://claude.ai/artifact/R54HtmS6BrTBXahLTtuDAv (private to the owner).
 
@@ -132,7 +135,7 @@ Health had the right checks in the wrong form: a page you visit instead of a sta
 - If the Mac goes down, nothing tells your phone. A heartbeat to an outside notifier would, but that sends data off the machine. Not planned.
 - The app can't see which Claude conversation is connected to this computer. Test the line covers it indirectly.
 - The away report only covers calls made after the journal ships.
-- Not signed or notarized yet. Run it from source with `bun run dev`.
+- Not signed with a Developer ID or notarized, so Gatekeeper blocks the DMG's app on first open. Right-click it and choose Open, or run `xattr -cr Earpiece.app`. Electrobun signs and notarizes when `codesign` and `notarize` are on under `build.mac` in `electrobun.config.ts`. That needs a Developer ID Application certificate, and this Mac only has an Apple Development one.
 
 ## Pieces
 
@@ -142,4 +145,5 @@ Health had the right checks in the wrong form: a page you visit instead of a sta
 - [x] Test the line
 - [x] Away report and history
 - [x] Settings: voice command editor with check, then adapters, projects, instructions
-- [ ] Signing, notarization, DMG
+- [x] DMG and app icon
+- [ ] Developer ID signing and notarization (needs a Developer ID Application certificate)

@@ -1,16 +1,17 @@
 // Draws the menu bar icons as PNGs at startup: an earbud (idle), with one sound
 // wave (on call), two waves (acting), and color dots for screen in use and
-// problems. An outlined bud read as a magnifier, so every state is filled. Template images follow the menu bar's light or dark look.
+// problems. An outlined bud read as a magnifier, so every state is filled.
+// Template images follow the menu bar's light or dark look.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 import type { TrayState } from "../shared/types";
 
 type RGBA = [number, number, number, number];
-type Shape = { coverage(x: number, y: number): number; color: RGBA };
+export type Shape = { coverage(x: number, y: number): number; color: RGBA };
 
 const SIZE = 36; // 18 pt at 2x
-const SCALE = SIZE / 20; // drawn in a 20-unit box
+// Shapes are drawn in a 20-unit box and scaled to the output size.
 
 const disc = (cx: number, cy: number, r: number, color: RGBA): Shape => ({
 	color,
@@ -42,11 +43,11 @@ const ORANGE: RGBA = [255, 149, 0, 255];
 const RED: RGBA = [255, 59, 48, 255];
 
 // A bud with a stem angled down and right, like an earbud seen from the side.
-function earbud(color: RGBA): Shape[] {
+export function earbud(color: RGBA): Shape[] {
 	return [disc(7, 7.5, 4.6, color), capsule(9.4, 10.8, 10.8, 17.6, 2.3, color)];
 }
 
-const wave = (r: number, color: RGBA) => arc(7, 7.5, r, 1.7, -50, 15, color);
+export const wave = (r: number, color: RGBA) => arc(7, 7.5, r, 1.7, -50, 15, color);
 
 export const ICONS: Record<TrayState, { shapes: Shape[]; template: boolean }> = {
 	idle: { shapes: earbud(BLACK), template: true },
@@ -56,16 +57,17 @@ export const ICONS: Record<TrayState, { shapes: Shape[]; template: boolean }> = 
 	problem: { shapes: [...earbud(GRAY), disc(16, 4.5, 3.2, RED)], template: false },
 };
 
-export function rasterize(shapes: Shape[]): Uint8Array {
-	const pixels = new Uint8Array(SIZE * SIZE * 4);
+export function rasterize(shapes: Shape[], size = SIZE): Uint8Array {
+	const scale = size / 20;
+	const pixels = new Uint8Array(size * size * 4);
 	const samples = 4;
-	for (let py = 0; py < SIZE; py++) {
-		for (let px = 0; px < SIZE; px++) {
+	for (let py = 0; py < size; py++) {
+		for (let px = 0; px < size; px++) {
 			let r = 0, g = 0, b = 0, a = 0;
 			for (let sy = 0; sy < samples; sy++) {
 				for (let sx = 0; sx < samples; sx++) {
-					const x = (px + (sx + 0.5) / samples) / SCALE;
-					const y = (py + (sy + 0.5) / samples) / SCALE;
+					const x = (px + (sx + 0.5) / samples) / scale;
+					const y = (py + (sy + 0.5) / samples) / scale;
 					// Later shapes paint over earlier ones.
 					const shape = [...shapes].reverse().find((s) => s.coverage(x, y) > 0);
 					if (shape) {
@@ -74,7 +76,7 @@ export function rasterize(shapes: Shape[]): Uint8Array {
 				}
 			}
 			const n = samples * samples;
-			const offset = (py * SIZE + px) * 4;
+			const offset = (py * size + px) * 4;
 			const alpha = a / n;
 			// Store unpremultiplied color for the covered samples.
 			const covered = alpha / 255 || 1;

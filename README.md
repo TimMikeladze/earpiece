@@ -220,7 +220,7 @@ bun install
 bun run dev
 ```
 
-It isn't signed yet, so it runs from source. [The macOS app design](docs/macos-app.md) covers each check and how the report is built.
+`bun run build` writes an unsigned DMG to `desktop/artifacts/`. It isn't notarized, so right-click the app and choose Open the first time. [The macOS app design](docs/macos-app.md) covers each check and how the report is built.
 
 ## Adapters
 
