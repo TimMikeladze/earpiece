@@ -119,8 +119,9 @@ export function CommandsPane({ data, active, onSaved, onDirty }: {
 					</Button>
 				}
 			/>
-			<div className="flex min-h-0 flex-1 border-t">
-				<nav aria-label="Voice commands" className="flex w-64 shrink-0 flex-col gap-2 border-r bg-muted/25 p-2.5">
+			{/* Under 42rem the list sits above the editor. */}
+			<div className="flex min-h-0 flex-1 flex-col border-t @2xl:flex-row">
+				<nav aria-label="Voice commands" className="flex max-h-40 shrink-0 flex-col gap-2 border-b bg-muted/25 p-2.5 @2xl:max-h-none @2xl:w-56 @2xl:border-r @2xl:border-b-0 @4xl:w-64">
 					{data.commands.length > 6 && <SearchField value={query} onChange={setQuery} placeholder="Filter commands" />}
 					<div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
 						{NEW in drafts && (
@@ -155,10 +156,10 @@ export function CommandsPane({ data, active, onSaved, onDirty }: {
 						{data.commands.length > 0 && visible.length === 0 && <p className="px-2.5 py-2 text-xs text-muted-foreground">Nothing matches “{query}”.</p>}
 					</div>
 				</nav>
-				<div className="flex min-w-0 flex-1 flex-col">
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 					{form && selected ? (
 						<>
-							<div className="min-h-0 flex-1 overflow-y-auto">
+							<div className="@container min-h-0 flex-1 overflow-y-auto">
 								<CommandEditor key={selected} form={form} setForm={setForm} tools={data.tools} original={selected === NEW ? null : selected} error={error} />
 							</div>
 							<SaveBar
@@ -253,10 +254,10 @@ function CommandEditor({ form, setForm, tools, original, error }: {
 		set({ params: form.params.map((param, i) => (i === index ? { ...param, ...patch } : param)) });
 
 	return (
-		<div className="mx-auto flex max-w-3xl flex-col gap-6 px-8 py-6">
+		<div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-5 @lg:px-8 @lg:py-6">
 			<Group title="Command">
 				<Row label="Name" htmlFor="cmd-name" hint="The tool name the assistant calls. Letters, digits, _ and -.">
-					<Input id="cmd-name" className="w-60 font-mono" value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="standup" autoFocus={!original} />
+					<Input id="cmd-name" className="w-60 max-w-full font-mono" value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="standup" autoFocus={!original} />
 				</Row>
 				<Row label="Description" htmlFor="cmd-desc" hint="The assistant reads this to decide when to call the command." stacked>
 					<Input id="cmd-desc" value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="Summarize every running task." />
@@ -276,7 +277,7 @@ function CommandEditor({ form, setForm, tools, original, error }: {
 						))}
 						<Input
 							aria-label="Add phrase"
-							className="h-7 w-56 rounded-full px-3 text-[13px]"
+							className="h-7 w-56 max-w-full rounded-full px-3 text-[13px]"
 							placeholder={form.triggers.length ? "Add another, then Return" : "e.g. standup, then Return"}
 							value={phrase}
 							onChange={(e) => setPhrase(e.target.value)}
@@ -294,18 +295,22 @@ function CommandEditor({ form, setForm, tools, original, error }: {
 				<Row label="Params" hint={<>Filled from what you say. Reference one as <code className="font-mono">{"{name}"}</code> in the prompt or arguments.</>} stacked>
 					{form.params.length > 0 && (
 						<div className="flex flex-col gap-1.5">
-							<div className="grid grid-cols-[9rem_minmax(0,1fr)_5.5rem_1.75rem] gap-2 px-0.5 text-[11px] font-medium text-muted-foreground">
+							<div className="hidden grid-cols-[9rem_minmax(0,1fr)_5.5rem_1.75rem] gap-2 px-0.5 text-[11px] font-medium text-muted-foreground @lg:grid">
 								<span>Name</span>
 								<span>Description</span>
 								<span>Optional</span>
 								<span />
 							</div>
 							{form.params.map((param, index) => (
-								<div key={index} className="grid grid-cols-[9rem_minmax(0,1fr)_5.5rem_1.75rem] items-center gap-2">
-									<Input aria-label="Param name" className="font-mono" value={param.name} placeholder="project" onChange={(e) => updateParam(index, { name: e.target.value })} />
-									<Input aria-label="Param description" value={param.description} placeholder="Orca project name" onChange={(e) => updateParam(index, { description: e.target.value })} />
-									<Switch aria-label={`${param.name || "Param"} is optional`} checked={param.optional} onCheckedChange={(optional) => updateParam(index, { optional })} />
-									<Button variant="ghost" size="icon-sm" aria-label="Remove param" onClick={() => set({ params: form.params.filter((_, i) => i !== index) })}>
+								// Narrow: name, Optional and remove on one line, the description under them.
+								<div key={index} className="grid grid-cols-[minmax(0,1fr)_auto_1.75rem] items-center gap-2 @lg:grid-cols-[9rem_minmax(0,1fr)_5.5rem_1.75rem]">
+									<Input aria-label="Param name" className="col-start-1 row-start-1 font-mono" value={param.name} placeholder="project" onChange={(e) => updateParam(index, { name: e.target.value })} />
+									<Input aria-label="Param description" className="col-span-full row-start-2 @lg:col-span-1 @lg:col-start-2 @lg:row-start-1" value={param.description} placeholder="Orca project name" onChange={(e) => updateParam(index, { description: e.target.value })} />
+									<label className="col-start-2 row-start-1 flex items-center gap-1.5 text-xs text-muted-foreground @lg:col-start-3">
+										<Switch aria-label={`${param.name || "Param"} is optional`} checked={param.optional} onCheckedChange={(optional) => updateParam(index, { optional })} />
+										<span className="@lg:hidden">Optional</span>
+									</label>
+									<Button variant="ghost" size="icon-sm" className="col-start-3 row-start-1 @lg:col-start-4" aria-label="Remove param" onClick={() => set({ params: form.params.filter((_, i) => i !== index) })}>
 										<Trash2 />
 									</Button>
 								</div>
@@ -355,7 +360,7 @@ function CommandEditor({ form, setForm, tools, original, error }: {
 									Arguments. Leave one blank to let the assistant fill it. <code className="font-mono">{"{param}"}</code> passes a param through.
 								</p>
 								{form.args.map((arg, index) => (
-									<div key={arg.key} className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-2">
+									<div key={arg.key} className="grid grid-cols-1 items-center gap-1 @md:grid-cols-[9rem_minmax(0,1fr)] @md:gap-2">
 										<label htmlFor={`arg-${arg.key}`} className="truncate font-mono text-xs">
 											{arg.key}
 											{tool?.required.includes(arg.key) && <span className="text-destructive" aria-label="required"> *</span>}
@@ -434,8 +439,8 @@ function CommandEditor({ form, setForm, tools, original, error }: {
 			)}
 
 			<section className="flex flex-col gap-2">
-				<button type="button" onClick={() => setShowYaml((v) => !v)} className="flex items-center gap-1 self-start px-1 text-[13px] font-semibold" aria-expanded={showYaml}>
-					<ChevronRight className={cn("size-3.5 transition-transform", showYaml && "rotate-90")} />
+				<button type="button" onClick={() => setShowYaml((v) => !v)} className="flex max-w-full flex-wrap items-baseline gap-x-1 self-start px-1 text-left text-[13px] font-semibold" aria-expanded={showYaml}>
+					<ChevronRight className={cn("size-3.5 self-center transition-transform", showYaml && "rotate-90")} />
 					YAML
 					<span className="ml-1 font-normal text-muted-foreground">what Save writes under commands</span>
 				</button>

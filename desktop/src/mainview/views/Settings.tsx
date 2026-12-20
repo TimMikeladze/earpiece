@@ -55,13 +55,21 @@ export default function Settings() {
 		onDirty: (value: boolean) => setDirty((current) => (current[id] === value ? current : { ...current, [id]: value })),
 	});
 
+	const notices = (
+		<>
+			{update && <UpdateCard update={update} onLater={() => setDismissed(update.latest)} />}
+			{restart && <RestartCard onDone={() => setRestart(false)} />}
+		</>
+	);
+
 	return (
 		<div className="flex h-screen">
-			<aside className="flex w-56 shrink-0 flex-col border-r bg-muted/50 dark:bg-card/60">
+			{/* Under 1024px the sidebar is an icon rail and the cards move to a banner over the pane. */}
+			<aside className="flex w-18 shrink-0 flex-col border-r bg-muted/50 lg:w-56 dark:bg-card/60">
 				<div className="electrobun-webkit-app-region-drag h-12 shrink-0" />
-				<div className="flex items-center gap-2.5 px-4 pb-4">
+				<div className="flex items-center justify-center gap-2.5 pb-4 lg:justify-start lg:px-4">
 					<img src={appIcon} alt="" className="size-8" />
-					<div className="flex min-w-0 flex-col">
+					<div className="hidden min-w-0 flex-col lg:flex">
 						<span className="text-[13px] font-semibold">Earpiece</span>
 						<span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
 							{!data ? <Loader2 className="size-3 animate-spin" /> : <StateIcon state={data.error ? "fail" : "ok"} className="size-3" />}
@@ -69,36 +77,36 @@ export default function Settings() {
 						</span>
 					</div>
 				</div>
-				<nav aria-label="Sections" className="flex flex-col gap-0.5 px-2.5">
+				<nav aria-label="Sections" className="flex flex-col gap-0.5 px-2 lg:px-2.5">
 					{SECTIONS.map(({ id, label, icon: Icon, tile }) => (
 						<button
 							key={id}
 							type="button"
 							onClick={() => setSection(id)}
 							aria-current={section === id ? "page" : undefined}
+							aria-label={label}
+							title={label}
 							className={cn(
-								"flex h-8 items-center gap-2.5 rounded-md px-2 text-left text-[13px]",
+								"relative flex h-8 items-center justify-center gap-2.5 rounded-md text-left text-[13px] lg:justify-start lg:px-2",
 								section === id ? "bg-primary text-primary-foreground" : "hover:bg-foreground/6",
 							)}
 						>
 							<span className={cn("flex size-5 shrink-0 items-center justify-center rounded-[5px] text-white shadow-xs", tile)}>
 								<Icon className="size-3.5" strokeWidth={2.25} />
 							</span>
-							<span className="min-w-0 flex-1 truncate">{label}</span>
+							<span className="hidden min-w-0 flex-1 truncate lg:block">{label}</span>
 							{dirty[id] ? (
-								<span className={cn("size-1.5 rounded-full", section === id ? "bg-primary-foreground" : "bg-primary")} aria-label="Unsaved changes" />
+								<span className={cn("absolute top-1 right-1 size-1.5 rounded-full lg:static", section === id ? "bg-primary-foreground" : "bg-primary")} aria-label="Unsaved changes" />
 							) : counts[id] ? (
-								<span className={cn("text-xs tabular-nums", section === id ? "text-primary-foreground/80" : "text-muted-foreground")}>{counts[id]}</span>
+								<span className={cn("hidden text-xs tabular-nums lg:inline", section === id ? "text-primary-foreground/80" : "text-muted-foreground")}>{counts[id]}</span>
 							) : null}
 						</button>
 					))}
 				</nav>
-				<div className="mt-auto flex flex-col gap-2 p-2.5">
-					{update && <UpdateCard update={update} onLater={() => setDismissed(update.latest)} />}
-					{restart && <RestartCard onDone={() => setRestart(false)} />}
-				</div>
+				<div className="mt-auto hidden flex-col gap-2 p-2.5 lg:flex">{notices}</div>
 			</aside>
-			<main className="flex min-w-0 flex-1 flex-col">
+			<main className="@container flex min-w-0 flex-1 flex-col">
+				{(update || restart) && <div className="flex shrink-0 flex-col gap-2 border-b px-3 pt-9 pb-3 lg:hidden">{notices}</div>}
 				{data?.error && section !== "status" && (
 					<div className="flex shrink-0 items-start gap-2.5 border-b bg-destructive/10 px-8 py-2.5 text-[13px] text-destructive">
 						<StateIcon state="fail" className="mt-px" />
@@ -148,32 +156,34 @@ function installed({ server, app }: UpdateInfo) {
 function UpdateCard({ update, onLater }: { update: UpdateInfo; onLater: () => void }) {
 	const [busy, setBusy] = useState(false);
 	return (
-		<div className="flex flex-col gap-2 rounded-lg border border-primary/25 bg-primary/8 p-3 text-xs">
-			<div className="flex flex-col gap-0.5">
-				<p className="flex items-start gap-1.5 font-medium">
-					<ArrowDownToLine className="mt-px size-3.5 shrink-0 text-primary" />
-					Earpiece {update.latest} is out.
-				</p>
-				<p className="text-muted-foreground">{installed(update)} Setup opens in Terminal and restarts this app.</p>
-			</div>
-			<div className="flex gap-1.5">
-				<Button
-					size="xs"
-					disabled={busy}
-					className="flex-1"
-					onClick={async () => {
-						setBusy(true);
-						const result = await api.runAction({ id: "run-setup" });
-						setBusy(false);
-						(result.ok ? toast.success : toast.error)(result.message);
-					}}
-				>
-					{busy ? <Loader2 className="animate-spin" /> : <ArrowDownToLine />}
-					Update
-				</Button>
-				<Button size="xs" variant="ghost" onClick={onLater}>
-					Later
-				</Button>
+		<div className="@container rounded-lg border border-primary/25 bg-primary/8 text-xs">
+			<div className="flex flex-col gap-2 p-3 @md:flex-row @md:items-center @md:gap-4">
+				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+					<p className="flex items-start gap-1.5 font-medium">
+						<ArrowDownToLine className="mt-px size-3.5 shrink-0 text-primary" />
+						Earpiece {update.latest} is out.
+					</p>
+					<p className="text-muted-foreground">{installed(update)} Setup opens in Terminal and restarts this app.</p>
+				</div>
+				<div className="flex shrink-0 gap-1.5">
+					<Button
+						size="xs"
+						disabled={busy}
+						className="flex-1 @md:flex-none"
+						onClick={async () => {
+							setBusy(true);
+							const result = await api.runAction({ id: "run-setup" });
+							setBusy(false);
+							(result.ok ? toast.success : toast.error)(result.message);
+						}}
+					>
+						{busy ? <Loader2 className="animate-spin" /> : <ArrowDownToLine />}
+						Update
+					</Button>
+					<Button size="xs" variant="ghost" onClick={onLater}>
+						Later
+					</Button>
+				</div>
 			</div>
 		</div>
 	);
@@ -183,34 +193,38 @@ function RestartCard({ onDone }: { onDone: () => void }) {
 	const [confirming, setConfirming] = useState(false);
 	const [busy, setBusy] = useState(false);
 	return (
-		<div className="flex flex-col gap-2 rounded-lg border border-warn/25 bg-warn-surface p-3 text-xs">
-			<p className="flex items-start gap-1.5 font-medium">
-				<StateIcon state="warn" className="mt-px size-3.5" />
-				Restart Claude Desktop to load the saved config.
-			</p>
-			{confirming && <p className="text-muted-foreground">Open conversations reload.</p>}
-			<div className="flex gap-1.5">
-				<Button
-					size="xs"
-					variant={confirming ? "destructive" : "outline"}
-					disabled={busy}
-					className="flex-1"
-					onClick={async () => {
-						if (!confirming) return setConfirming(true);
-						setBusy(true);
-						const result = await api.runAction({ id: "restart-claude" });
-						setBusy(false);
-						setConfirming(false);
-						(result.ok ? toast.success : toast.error)(result.message);
-						if (result.ok) onDone();
-					}}
-				>
-					{busy ? <Loader2 className="animate-spin" /> : <RotateCw />}
-					{confirming ? "Restart now" : "Restart…"}
-				</Button>
-				<Button size="xs" variant="ghost" onClick={() => (confirming ? setConfirming(false) : onDone())}>
-					{confirming ? "Cancel" : "Later"}
-				</Button>
+		<div className="@container rounded-lg border border-warn/25 bg-warn-surface text-xs">
+			<div className="flex flex-col gap-2 p-3 @md:flex-row @md:items-center @md:gap-4">
+				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+					<p className="flex items-start gap-1.5 font-medium">
+						<StateIcon state="warn" className="mt-px size-3.5" />
+						Restart Claude Desktop to load the saved config.
+					</p>
+					{confirming && <p className="text-muted-foreground">Open conversations reload.</p>}
+				</div>
+				<div className="flex shrink-0 gap-1.5">
+					<Button
+						size="xs"
+						variant={confirming ? "destructive" : "outline"}
+						disabled={busy}
+						className="flex-1 @md:flex-none"
+						onClick={async () => {
+							if (!confirming) return setConfirming(true);
+							setBusy(true);
+							const result = await api.runAction({ id: "restart-claude" });
+							setBusy(false);
+							setConfirming(false);
+							(result.ok ? toast.success : toast.error)(result.message);
+							if (result.ok) onDone();
+						}}
+					>
+						{busy ? <Loader2 className="animate-spin" /> : <RotateCw />}
+						{confirming ? "Restart now" : "Restart…"}
+					</Button>
+					<Button size="xs" variant="ghost" onClick={() => (confirming ? setConfirming(false) : onDone())}>
+						{confirming ? "Cancel" : "Later"}
+					</Button>
+				</div>
 			</div>
 		</div>
 	);

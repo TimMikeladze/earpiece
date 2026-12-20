@@ -46,7 +46,7 @@ export function useSaveShortcut(enabled: boolean, save: () => void) {
 
 export function PaneHeader({ title, description, actions }: { title: string; description: React.ReactNode; actions?: React.ReactNode }) {
 	return (
-		<header className="electrobun-webkit-app-region-drag flex shrink-0 items-end justify-between gap-4 px-8 pt-7 pb-5">
+		<header className="electrobun-webkit-app-region-drag flex shrink-0 flex-wrap items-end justify-between gap-x-4 gap-y-3 px-5 pt-7 pb-5 @xl:px-8">
 			<div className="flex min-w-0 flex-col gap-1">
 				<h1 className="text-xl font-semibold tracking-tight">{title}</h1>
 				<p className="max-w-2xl text-[13px] text-muted-foreground">{description}</p>
@@ -65,13 +65,15 @@ export function Group({ title, description, children, className }: { title?: str
 					{description && <p className="text-xs text-muted-foreground">{description}</p>}
 				</div>
 			)}
-			<div className="flex flex-col divide-y rounded-xl border bg-card">{children}</div>
+			{/* A container, so rows stack by the group's own width rather than the window's. */}
+			<div className="@container flex flex-col divide-y rounded-xl border bg-card">{children}</div>
 		</section>
 	);
 }
 
 // One row of a group: label and hint on the left, the control on the right.
-// `stacked` puts the control under the label, for wide inputs.
+// `stacked` puts the control under the label, for wide inputs. In a group
+// narrower than 32rem every row stacks.
 export function Row({ label, hint, htmlFor, children, stacked, className }: {
 	label: React.ReactNode;
 	hint?: React.ReactNode;
@@ -101,9 +103,9 @@ export function Row({ label, hint, htmlFor, children, stacked, className }: {
 		);
 	}
 	return (
-		<div className={cn("flex min-h-12 items-center justify-between gap-6 px-4 py-2.5", className)}>
+		<div className={cn("flex flex-col gap-2.5 px-4 py-3 @lg:min-h-12 @lg:flex-row @lg:items-center @lg:justify-between @lg:gap-6 @lg:py-2.5", className)}>
 			{text}
-			{children !== undefined && <div className="flex shrink-0 items-center gap-2">{children}</div>}
+			{children !== undefined && <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 @lg:shrink-0 @lg:flex-nowrap">{children}</div>}
 		</div>
 	);
 }
@@ -116,7 +118,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, c
 	className?: string;
 }) {
 	return (
-		<div role="radiogroup" aria-label={label} className={cn("inline-flex rounded-lg bg-muted p-0.5", className)}>
+		<div role="radiogroup" aria-label={label} className={cn("inline-flex max-w-full rounded-lg bg-muted p-0.5", className)}>
 			{options.map((option) => (
 				<button
 					key={option.value}
@@ -163,27 +165,30 @@ export function SaveBar({ dirty, busy, onRevert, onSave, left, disabled }: {
 	disabled?: boolean;
 }) {
 	return (
-		<div className="flex shrink-0 items-center gap-2 border-t bg-background/95 px-6 py-3">
-			{left}
-			<span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground">
-				{dirty ? (
-					<>
-						<span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
-						<span className="font-medium text-foreground">Unsaved changes</span>
-						<span className="truncate">· Save runs earpiece check on a copy first</span>
-					</>
-				) : (
-					<span className="truncate">No changes</span>
-				)}
-			</span>
-			<Button variant="ghost" onClick={onRevert} disabled={!dirty || busy}>
-				Revert
-			</Button>
-			<Button onClick={onSave} disabled={!dirty || busy || disabled} className="min-w-20">
-				{busy && <Loader2 className="animate-spin" />}
-				Save
-				<kbd className="ml-1 font-sans text-[11px] opacity-60">⌘S</kbd>
-			</Button>
+		<div className="@container shrink-0 border-t bg-background/95">
+			<div className="flex items-center gap-2 px-3 py-3 @md:px-6">
+				{left}
+				{/* Under 28rem the status text hides; the span stays as the spacer. */}
+				<span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground @max-md:*:hidden">
+					{dirty ? (
+						<>
+							<span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
+							<span className="font-medium whitespace-nowrap text-foreground">Unsaved changes</span>
+							<span className="hidden truncate @2xl:inline">· Save runs earpiece check on a copy first</span>
+						</>
+					) : (
+						<span className="truncate">No changes</span>
+					)}
+				</span>
+				<Button variant="ghost" onClick={onRevert} disabled={!dirty || busy}>
+					Revert
+				</Button>
+				<Button onClick={onSave} disabled={!dirty || busy || disabled} className="min-w-20">
+					{busy && <Loader2 className="animate-spin" />}
+					Save
+					<kbd className="ml-1 hidden font-sans text-[11px] opacity-60 @sm:inline">⌘S</kbd>
+				</Button>
+			</div>
 		</div>
 	);
 }

@@ -69,7 +69,7 @@ export function GeneralPane({ data, onSaved }: PaneProps) {
 		<div className="flex h-full min-h-0 flex-col">
 			<PaneHeader title="General" description="How on-call mode and the app behave on this Mac. These apply right away." />
 			<div className="min-h-0 flex-1 overflow-y-auto">
-				<div className="mx-auto flex max-w-3xl flex-col gap-6 px-8 pb-8">
+				<div className="mx-auto flex max-w-3xl flex-col gap-6 px-5 pb-8 @xl:px-8">
 					<Group title="On call">
 						<Row label="Away after" hint="On call ends when you touch the keyboard or mouse after this long idle. The away report opens then.">
 							<Select value={String(minutes)} onValueChange={(value) => void saveMinutes(Number(value))}>
@@ -178,7 +178,7 @@ export function AdaptersPane({ data, onSaved }: PaneProps) {
 				title="Adapters"
 				description="The apps Earpiece can drive and the tools each one adds. Binaries come from your PATH or the *_BIN environment variables."
 				actions={
-					<div className="flex items-center gap-3 text-xs text-muted-foreground">
+					<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
 						<span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-ok" /> read-only</span>
 						<span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-warn" /> needs approval</span>
 						<span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-muted-foreground/50" /> changes things</span>
@@ -186,7 +186,7 @@ export function AdaptersPane({ data, onSaved }: PaneProps) {
 				}
 			/>
 			<div className="min-h-0 flex-1 overflow-y-auto">
-				<div className="mx-auto flex max-w-3xl flex-col gap-6 px-8 pb-8">
+				<div className="mx-auto flex max-w-3xl flex-col gap-6 px-5 pb-8 @xl:px-8">
 					<Group title="Screen access">
 						<Row
 							label="Freefall"
@@ -222,7 +222,7 @@ export function AdaptersPane({ data, onSaved }: PaneProps) {
 					{adapters.map((adapter) => (
 						<Group key={adapter.name}>
 							<div className="flex flex-col gap-2.5 px-4 py-3">
-							<div className="flex items-center justify-between gap-4">
+							<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5">
 								<div className="flex min-w-0 items-baseline gap-2">
 									<p className="text-sm font-semibold">{adapter.label}</p>
 									<span className="font-mono text-xs text-muted-foreground">{adapter.name}</span>
@@ -313,8 +313,8 @@ export function ProjectsPane({ data, active, onSaved, onDirty }: PaneProps) {
 					</Button>
 				}
 			/>
-			<div className="flex min-h-0 flex-1 border-t">
-				<nav aria-label="Projects" className="flex w-64 shrink-0 flex-col gap-0.5 overflow-y-auto border-r bg-muted/25 p-2.5">
+			<div className="flex min-h-0 flex-1 flex-col border-t @2xl:flex-row">
+				<nav aria-label="Projects" className="flex max-h-40 shrink-0 flex-col gap-0.5 overflow-y-auto border-b bg-muted/25 p-2.5 @2xl:max-h-none @2xl:w-56 @2xl:border-r @2xl:border-b-0 @4xl:w-64">
 					{projects.map((p, index) => (
 						<ListItem
 							key={index}
@@ -329,18 +329,18 @@ export function ProjectsPane({ data, active, onSaved, onDirty }: PaneProps) {
 					))}
 					{projects.length === 0 && <p className="px-2.5 py-2 text-xs text-muted-foreground">No overrides. Every project uses the global defaults.</p>}
 				</nav>
-				<div className="flex min-w-0 flex-1 flex-col">
-					<div className="min-h-0 flex-1 overflow-y-auto">
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+					<div className="@container min-h-0 flex-1 overflow-y-auto">
 						{project ? (
-							<div className="mx-auto flex max-w-3xl flex-col gap-6 px-8 py-6">
+							<div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-5 @lg:px-8 @lg:py-6">
 								<Group title="Project">
 									<Row label="Project" htmlFor="project-key" hint="Orca repo name, ID or path.">
-										<Input id="project-key" className="w-64 font-mono" placeholder="my-app" value={project.key} onChange={(e) => update({ key: e.target.value })} autoFocus={!project.key} />
+										<Input id="project-key" className="w-64 max-w-full font-mono" placeholder="my-app" value={project.key} onChange={(e) => update({ key: e.target.value })} autoFocus={!project.key} />
 									</Row>
 								</Group>
 								<Group title="Overrides">
 									<Row label="Default agent" htmlFor="project-agent" hint="Used when you don't name one, such as “start a task in my-app”.">
-										<Input id="project-agent" className="w-48 font-mono" placeholder="global default" value={project.defaultAgent} onChange={(e) => update({ defaultAgent: e.target.value })} />
+										<Input id="project-agent" className="w-48 max-w-full font-mono" placeholder="global default" value={project.defaultAgent} onChange={(e) => update({ defaultAgent: e.target.value })} />
 									</Row>
 									<Row label="Launch command" htmlFor="project-launch" hint="Replaces Orca's launcher. Runs in the worktree through your login shell, with the prompt as one argument." stacked>
 										<Input id="project-launch" className="font-mono" placeholder="claude-work" value={project.launchCommand} onChange={(e) => update({ launchCommand: e.target.value })} />
@@ -412,7 +412,7 @@ export function InstructionsPane({ data, active, onSaved, onDirty }: PaneProps) 
 				title="Instructions"
 				description="Earpiece doesn't hear you. The assistant picks tools from these instructions and the tool descriptions, so this is where house rules go."
 			/>
-			<div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-4 overflow-y-auto px-8 pb-6">
+			<div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-4 overflow-y-auto px-5 pb-6 @xl:px-8">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<Segmented
 						label="Instructions mode"

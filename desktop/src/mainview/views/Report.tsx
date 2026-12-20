@@ -33,27 +33,28 @@ export default function Report({ initialId }: { initialId?: string }) {
 	}, [selected]);
 
 	return (
-		<div className="flex h-screen">
-			<aside className="flex w-56 shrink-0 flex-col gap-1 border-r bg-muted/50 px-2.5 pb-4 dark:bg-card/60">
-				<div className="electrobun-webkit-app-region-drag -mx-2.5 h-12 shrink-0" />
+		// Under 768px the session list is a scrolling strip above the report.
+		<div className="flex h-screen flex-col md:flex-row">
+			<aside className="flex shrink-0 flex-col gap-1 border-b bg-muted/50 px-2.5 pb-2.5 md:w-56 md:border-r md:border-b-0 md:pb-4 dark:bg-card/60">
+				<div className="electrobun-webkit-app-region-drag -mx-2.5 h-10 shrink-0 md:h-12" />
 				<p className="px-2 pb-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">On-call sessions</p>
 				{sessions?.length === 0 && <p className="px-2 text-xs text-muted-foreground">None yet. Press Go out in the menu bar before you leave.</p>}
-				<div className="min-h-0 flex-1 overflow-y-auto">
+				<div className="flex min-h-0 flex-1 gap-1 overflow-x-auto md:flex-col md:gap-0 md:overflow-x-visible md:overflow-y-auto">
 					{sessions?.map(({ session, calls }) => (
 						<button
 							key={session.id}
 							onClick={() => setSelected(session.id)}
-							className={cn("w-full rounded-lg px-2.5 py-2 text-left", selected === session.id ? "bg-primary text-primary-foreground [&_span]:text-inherit" : "hover:bg-foreground/6")}
+							className={cn("shrink-0 rounded-lg px-2.5 py-2 text-left md:w-full", selected === session.id ? "bg-primary text-primary-foreground [&_span]:text-inherit" : "hover:bg-foreground/6")}
 						>
-							<span className="block text-[13px] font-medium">{sessionLabel(session.start)}</span>
-							<span className="block text-xs text-muted-foreground">
+							<span className="block text-[13px] font-medium whitespace-nowrap">{sessionLabel(session.start)}</span>
+							<span className="block text-xs whitespace-nowrap text-muted-foreground">
 								{session.end ? duration(session.start, session.end) : "on call now"} · {plural(calls, "call")}
 							</span>
 						</button>
 					))}
 				</div>
 			</aside>
-			<main className="min-w-0 flex-1 overflow-y-auto px-8 pt-10 pb-8">
+			<main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 pt-6 pb-8 sm:px-8 md:pt-10">
 				{report === undefined && selected ? (
 					<p className="flex items-center gap-2 text-sm text-muted-foreground">
 						<Loader2 className="size-4 animate-spin" /> Reading the journal and checking tasks…
@@ -113,7 +114,7 @@ function ReportBody({ report, showAll, onShowAll }: { report: ReportData; showAl
 					{sessionLabel(session.start)} to {session.end ? clock(session.end) : "now"} · {duration(session.start, session.end)}. {summary(report)}
 				</p>
 			</header>
-			<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+			<div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
 				<Stat label="calls" value={report.calls} />
 				<Stat label="waiting on you" value={report.waiting.length} tone={report.waiting.length ? "warn" : undefined} />
 				<Stat label="agents started" value={report.started.length} />
@@ -148,7 +149,7 @@ function ReportBody({ report, showAll, onShowAll }: { report: ReportData; showAl
 						{report.all.map((entry) => (
 							<li key={entry.at + entry.tool} className="flex items-baseline gap-3 px-3.5 py-2">
 								<span className="w-16 shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">{clock(entry.at)}</span>
-								<span className="w-48 shrink-0 truncate font-mono text-xs">{entry.tool}</span>
+								<span className="w-28 shrink-0 truncate font-mono text-xs sm:w-48">{entry.tool}</span>
 								<span className="min-w-0 flex-1 truncate text-muted-foreground">{entry.result}</span>
 								<OutcomeTag entry={entry} />
 							</li>
