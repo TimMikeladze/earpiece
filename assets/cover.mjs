@@ -5,7 +5,8 @@ const asset = name => readFileSync(new URL(`marks/${name}`, import.meta.url), "u
 const licenses = ["orca", "lobe-icons"].map(name => asset(`LICENSE-${name}.txt`)).join("\n\n");
 const marks = ["claude-color", "codex-color", "orca", "mcp", "slack-icon", "google-gmail", "google-calendar", "vercel-icon"];
 const symbols = marks.map(name => {
-  const svg = asset(name + ".svg");
+  const source = asset(name + ".svg");
+  const svg = name === "orca" ? source.replace("fill:#ffffff", "fill:currentColor") : source;
   const viewBox = svg.match(/viewBox="([^"]+)"/)[1];
   const paths = svg.match(/<svg\s[^>]*>([\s\S]+)<\/svg>/)[1].replace(/<title>.*?<\/title>/, "");
   return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
@@ -39,10 +40,6 @@ function render(ink, paper, muted, line) {
   draw('<g transform="translate(0 112)">');
 
   // Examples of requests made through the voice assistant.
-  const orca = (x, y, size) => {
-    tile(x, y, size, size * .27, "#0874de");
-    logo("orca", x, y, size * .8);
-  };
   const requests = [
     {
       y: 51, wave: [8, 18, 35, 22, 12, 29, 16, 7],
@@ -71,8 +68,7 @@ function render(ink, paper, muted, line) {
       const { prefix, width, mark, suffix } = words;
       const cx = 77 + width + 21;
       draw(`<text x="77" y="${baseline}" font-size="26" font-weight="520" fill="${ink}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${prefix}</text>`);
-      if (mark === "orca") orca(cx, baseline - 9, 26);
-      else logo(mark, cx, baseline - 10, 25);
+      logo(mark, cx, baseline - 10, mark === "orca" ? 30 : 25);
       text(cx + 20, baseline, suffix, 26, 520, ink, "start");
     });
     stroke(`M387 ${y}C455 ${y} 426 199 481 199`, line, 2.3);
@@ -123,7 +119,7 @@ function render(ink, paper, muted, line) {
   logo("slack-icon", 954, 54, 37);
   logo("google-gmail", 1008, 54, 40);
   logo("google-calendar", 1062, 54, 37);
-  orca(954, 172, 40);
+  logo("orca", 954, 172, 46);
   logo("claude-color", 1008, 172, 40);
   logo("codex-color", 1062, 172, 44);
 
