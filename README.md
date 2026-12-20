@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
-  <img src="./assets/cover-light.svg" width="100%" alt="On a morning walk, you ask for a live map of cafés open early enough to visit on the way home. While it builds, you ask which other projects need your input. Then you check whether the map is ready to share. Your voice assistant reaches Earpiece through an MCP host.">
+  <img src="./assets/cover-light.svg" width="100%" alt="On a walk, you ask for a map of cafés open before six and a Vercel deployment. While it builds, you check on Atlas and Beacon, then ask the Beacon agent to fix the launch blockers and push to main. Your voice assistant reaches Earpiece through an MCP host.">
 </picture>
 
-Use a voice assistant to start a coding agent, check its progress or ask what’s on your screen. Earpiece runs on your computer as a local MCP server. Your assistant listens, chooses a tool and reads the result aloud.
+Start a build in one project, find out what’s blocking a launch in another and ask the agents to fix what they found, all on the same voice call. Earpiece runs on your computer as a local MCP server. Your voice assistant calls its tools and reads the results aloud.
 
-- “Find the checkout bug in my-app.” Orca can start an agent in a new Git worktree. Claude Code, Codex and other CLIs can also run directly in tmux.
+- “Go through checkout in Beacon. Fix everything you find.” Orca can start an agent in a new Git worktree. Claude Code, Codex and other CLIs can also run directly in tmux.
 - “What’s waiting on me?” The assistant checks your tasks and reads back questions from your agents.
 - “What does this dialog say?” With [Freefall enabled](#use-freefall), the assistant gets a screenshot and can read the dialog without clicking it.
 - “Brief me.” A [voice command](config.example.yaml) can combine Earpiece with tools your assistant already has, such as your calendar or Slack.
@@ -90,13 +90,25 @@ Say “Preview scrolling down in Freefall.” After you approve the prompt and m
 
 ## A morning walk with Earpiece
 
-It’s 6 a.m. The second café you’ve tried is closed. “I wish I knew which cafés were open this early,” you say into your earbuds. By the river, you’ve got an idea. “Build me a live map I can try on the walk home.”
+You pass two closed cafés before sunrise. “I want a map of every café open before six. Use Earlybird in Orca. Build it end to end and deploy it to Vercel.”
 
-Your assistant confirms that you want to use Earlybird, a starter project in Orca. Codex builds the map and deploys a preview to Vercel. In this example, the project already has access to café opening hours and permission to deploy previews.
+While Codex works on Earlybird, you switch projects without leaving the call.
 
-Over coffee, you ask, “What’s waiting on me across my other projects?” Your assistant checks the other sessions and reads back one decision. “Checkout tests are still running. Should the docs agent publish the new pricing page today or hold it for launch?”
+> **You** “How’s Atlas? Is Beacon ready for production?”
+>
+> **Claude** “Atlas is live. Beacon still loses the cart after sign-in, and the password reset emails never arrive.”
+>
+> **You** “Do another pass. Fix it all and push to main.”
+>
+> **Claude** “The Beacon agent’s on it. Earlybird’s up on Vercel.”
+>
+> **You** “Did you actually try it on mobile?”
+>
+> **Claude** “The agent checked desktop only.”
+>
+> **You** “Have it test the whole thing on mobile. I’m opening it now.”
 
-On the way home, you ask, “How’d the map turn out? Can I share it yet?” Your assistant checks the agent’s report. “The preview’s live. Three cafés are missing hours, so they’re off the map for now. You can share the preview link.”
+In this example, the three projects are already in Orca. Earlybird has a source for opening hours and access to Vercel. The Beacon agent has permission to push to main.
 
 ## Example call
 

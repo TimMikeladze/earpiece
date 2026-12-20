@@ -1,6 +1,6 @@
 # README cover
 
-Show a morning walk through four places, with no people or avatars. A dotted path connects a park, a bridge, a café and home. Write the four lines as one conversation. Start with a wish, ask for something usable on the walk home, check for decisions on other projects and ask whether the result is ready to share. Keep tool names and setup details out of the spoken lines. The example assumes a repo registered in Orca and an agent with Vercel access.
+Show a morning walk through four places, with no people or avatars. A dotted path connects a park, a bridge, a café and home. Write the four lines as one conversation. Give the agent a product idea and the whole build, switch to two other projects, then act on the launch blockers. Use short follow-ups that rely on the previous answer. Keep project names fictional and show which repo each instruction targets in the README. The example assumes projects registered in Orca and agents with the relevant permissions.
 
 Keep the landscape monochrome and reserve color for the product marks. Below the walk, show how the voice assistant reaches Earpiece through an MCP host and which tools can do the work.
 

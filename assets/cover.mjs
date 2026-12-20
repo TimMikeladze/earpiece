@@ -10,7 +10,7 @@ const symbols = ["claude-color", "codex-color", "orca", "mcp"].map(name => {
   return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
 }).join("\n");
 
-const desc = "On a morning walk, you ask for a live map of cafés open early enough to visit on the way home. While it builds, you ask which other projects need your input. Then you check whether the map is ready to share. Your voice assistant reaches Earpiece through an MCP host.";
+const desc = "On a walk, you ask for a map of cafés open before six and a Vercel deployment. While it builds, you check on Atlas and Beacon, then ask the Beacon agent to fix the launch blockers and push to main. Your voice assistant reaches Earpiece through an MCP host.";
 const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 function render(ink, paper, muted, line) {
@@ -121,10 +121,10 @@ function render(ink, paper, muted, line) {
   // Dots trace the route. Each stop lines up with a spoken thought.
   draw(`<path d="M150 176C241 209 330 128 450 176S649 127 750 176S977 136 1050 176" fill="none" stroke="${ink}" stroke-width="3.8" stroke-linecap="round" stroke-dasharray="0.1 11"/>`);
   const stops = [
-    ["On your morning walk", "“I wish I knew which cafés", "were open this early.”"],
-    ["By the river", "“Build me a live map I can", "try on the walk home.”"],
-    ["Over coffee", "“What’s waiting on me", "across my other projects?”"],
-    ["Almost home", "“How’d the map turn out?", "Can I share it yet?”"],
+    ["On your morning walk", "“I want a map of every", "café open before six.”"],
+    ["By the river", "“Build it end to end.", "Deploy it to Vercel.”"],
+    ["Over coffee", "“How’s Atlas? Is Beacon", "ready for production?”"],
+    ["Almost home", "“Do another pass. Fix it all", "and push to main.”"],
   ];
   stops.forEach(([place, first, second], i) => {
     const x = 150 + 300 * i;

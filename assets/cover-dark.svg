@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="438" viewBox="0 0 1200 438" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="title">A morning walk with Earpiece</title>
-<desc id="desc">On a morning walk, you ask for a live map of cafés open early enough to visit on the way home. While it builds, you ask which other projects need your input. Then you check whether the map is ready to share. Your voice assistant reaches Earpiece through an MCP host.</desc>
+<desc id="desc">On a walk, you ask for a map of cafés open before six and a Vercel deployment. While it builds, you check on Atlas and Beacon, then ask the Beacon agent to fix the launch blockers and push to main. Your voice assistant reaches Earpiece through an MCP host.</desc>
 <!-- Icon licenses
 MIT License
 
@@ -194,26 +194,26 @@ SOFTWARE.
 <circle cx="150" cy="176" r="11" fill="#ffffff"/>
 <circle cx="150" cy="176" r="4.5" fill="#111111"/>
 <text x="150" y="230" font-size="24" font-weight="650" fill="#ffffff" text-anchor="middle">On your morning walk</text>
-<text x="150" y="265" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">“I wish I knew which cafés</text>
-<text x="150" y="292" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">were open this early.”</text>
+<text x="150" y="265" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">“I want a map of every</text>
+<text x="150" y="292" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">café open before six.”</text>
 <circle cx="450" cy="176" r="15" fill="#111111"/>
 <circle cx="450" cy="176" r="11" fill="#ffffff"/>
 <circle cx="450" cy="176" r="4.5" fill="#111111"/>
 <text x="450" y="230" font-size="24" font-weight="650" fill="#ffffff" text-anchor="middle">By the river</text>
-<text x="450" y="265" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">“Build me a live map I can</text>
-<text x="450" y="292" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">try on the walk home.”</text>
+<text x="450" y="265" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">“Build it end to end.</text>
+<text x="450" y="292" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">Deploy it to Vercel.”</text>
 <circle cx="750" cy="176" r="15" fill="#111111"/>
 <circle cx="750" cy="176" r="11" fill="#ffffff"/>
 <circle cx="750" cy="176" r="4.5" fill="#111111"/>
 <text x="750" y="230" font-size="24" font-weight="650" fill="#ffffff" text-anchor="middle">Over coffee</text>
-<text x="750" y="265" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">“What’s waiting on me</text>
-<text x="750" y="292" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">across my other projects?”</text>
+<text x="750" y="265" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">“How’s Atlas? Is Beacon</text>
+<text x="750" y="292" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">ready for production?”</text>
 <circle cx="1050" cy="176" r="15" fill="#111111"/>
 <circle cx="1050" cy="176" r="11" fill="#ffffff"/>
 <circle cx="1050" cy="176" r="4.5" fill="#111111"/>
 <text x="1050" y="230" font-size="24" font-weight="650" fill="#ffffff" text-anchor="middle">Almost home</text>
-<text x="1050" y="265" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">“How’d the map turn out?</text>
-<text x="1050" y="292" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">Can I share it yet?”</text>
+<text x="1050" y="265" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">“Do another pass. Fix it all</text>
+<text x="1050" y="292" font-size="21" font-weight="400" fill="#bcbcbc" text-anchor="middle">and push to main.”</text>
 <g opacity=".35">
 <path d="M24 333H1176" stroke="#888888" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
