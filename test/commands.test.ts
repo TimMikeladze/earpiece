@@ -116,6 +116,19 @@ test("a command with several projects asks for one of them", async () => {
   expect(review.inputSchema.properties.project.enum).toEqual(["chattable", "site"]);
   expect(await call("review", { project: "site" }, settings)).toBe("Call check_in on site and summarize it.");
   expect(await call("review", { project: "other" }, settings)).toContain("Argument project must be chattable or site.");
+
+  const fanout = configure({ commands: { "fix-it": {
+    description: "Start a fix.",
+    projects: ["chattable", "site"],
+    params: { bug: "The bug" },
+    tool: "orca_start_task",
+    args: { prompt: "Fix {bug} in {project}." },
+  } } });
+  const fix = (await listTools(fanout)).tools.find(({ name }) => name === "fix-it") as unknown as { inputSchema: { required: string[] } };
+  expect(fix.inputSchema.required).toEqual(["project", "bug"]);
+  const started = JSON.parse(await call("fix-it", { project: "chattable", bug: "the login loop" }, fanout));
+  expect(started.echo).toContain("id:repo-chattable");
+  expect(started.echo).toContain("Fix the login loop in chattable.");
 });
 
 test("refuses commands that preset approval or point at unknown tools", () => {

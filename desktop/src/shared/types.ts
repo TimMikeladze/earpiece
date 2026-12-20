@@ -95,6 +95,8 @@ export interface ToolInfo {
 
 export interface ProjectForm {
 	key: string;
+	// The key as last read from config.yaml. Saving a changed key renames the project in voice commands too.
+	original?: string;
 	defaultAgent: string;
 	launchCommand: string;
 	worktreeRoot: string;

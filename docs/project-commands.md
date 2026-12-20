@@ -30,9 +30,10 @@ commands:
 
 ## Desktop app
 
-- Voice commands editor: a Projects row under Description with a toggle pill per configured project, plus any listed project that isn't configured. None selected means any project. `{project}` shows as an insertable placeholder; a blank `project` argument shows where it comes from.
+- Voice commands editor: a Projects row under Description with a toggle pill per configured project, plus any listed project that isn't configured. A text field after the pills adds a repo that has no entry under Projects. None selected means any project. `{project}` shows as an insertable placeholder; a blank `project` argument shows where it comes from.
 - Voice commands list: the subtitle shows the projects.
-- Projects pane: a "Voice commands" group lists commands that include the selected project. Clicking one opens it in Voice commands; "New command" opens a draft with the project selected.
+- Projects pane: a "Voice commands" group lists commands that include the selected project. Clicking one opens it in Voice commands; "New command" opens a draft with the project selected. "Add existing command" and the remove button on a row save that command right away, through the same `earpiece check` as any save.
+- Renaming a project under Projects and saving renames it in every command's `projects` list too. A command that already lists the new name drops the old one. Inline lists keep their style. Removing a project leaves commands alone, since any repo name is valid.
 
 ## Checklist
 
@@ -41,3 +42,6 @@ commands:
 - [x] Desktop form, editor, projects group
 - [x] Tests: server command tests, desktop command and config-edit tests
 - [x] Docs: voice-commands.md, configuration.md, skills/earpiece/config.md
+- [x] Free-text project in the editor
+- [x] Add and remove existing commands from a project
+- [x] Project rename carries into commands

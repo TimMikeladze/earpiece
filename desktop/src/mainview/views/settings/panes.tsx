@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { AudioLines, ChevronRight, FileCog, FolderGit2, FolderOpen, Loader2, Plus, RotateCw, Trash2 } from "lucide-react";
+import { AudioLines, ChevronRight, FileCog, FolderGit2, FolderOpen, Loader2, Plus, RotateCw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import type { ProjectForm, SaveResult, SettingsData, ShowIn } from "../../../shared/types";
+import type { CommandForm, ProjectForm, SaveResult, SettingsData, ShowIn } from "../../../shared/types";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -251,7 +252,22 @@ export function ProjectsPane({ data, active, onSaved, onDirty, onOpenCommand }: 
 
 	const project = projects[selected] as ProjectForm | undefined;
 	const key = project?.key.trim() ?? "";
-	const linked = key ? data.commands.filter((command) => command.projects.some((name) => name.trim().toLowerCase() === key.toLowerCase())) : [];
+	// Commands name the project as saved; a rename reaches them on Save.
+	const ref = project?.original ?? key;
+	const renaming = Boolean(project?.original && key && project.original !== key);
+	const matches = (name: string) => name.trim().toLowerCase() === ref.toLowerCase();
+	const linked = ref ? data.commands.filter((command) => command.projects.some(matches)) : [];
+	const unlinked = ref ? data.commands.filter((command) => !command.projects.some(matches)) : [];
+	const [linking, setLinking] = useState(false);
+
+	async function relink(command: CommandForm, projects: string[]) {
+		setLinking(true);
+		const result = await api.saveCommand({ original: command.name, form: { ...command, projects } });
+		setLinking(false);
+		if (!result.ok) return void setError(result.error);
+		setError(null);
+		onSaved(result);
+	}
 	const problem = projectProblem(projects);
 	const update = (patch: Partial<ProjectForm>) => setProjects((list) => list.map((p, i) => (i === selected ? { ...p, ...patch } : p)));
 	const unchanged = (p: ProjectForm) => data.projects.some((original) => JSON.stringify(original) === JSON.stringify(p));
@@ -321,25 +337,62 @@ export function ProjectsPane({ data, active, onSaved, onDirty, onOpenCommand }: 
 										<Input id="project-root" className="font-mono" placeholder="~/workspace/my-app-wt-<name>" value={project.worktreeRoot} onChange={(e) => update({ worktreeRoot: e.target.value })} />
 									</Row>
 								</Group>
-								<Group title="Voice commands" description={key ? <>Commands tied to <span className="font-mono">{key}</span>, alone or with other projects.</> : "Name the project to tie voice commands to it."}>
+								<Group
+									title="Voice commands"
+									description={
+										!ref ? "Name the project to tie voice commands to it." :
+										renaming && linked.length ? <>Save renames <span className="font-mono">{project?.original}</span> to <span className="font-mono">{key}</span> in {linked.length === 1 ? "this command" : `these ${linked.length} commands`}.</> :
+										<>Commands tied to <span className="font-mono">{ref}</span>, alone or with other projects. Adding or removing one saves it right away.</>
+									}
+								>
 									{linked.map((command) => (
-										<button
-											key={command.name}
-											type="button"
-											onClick={() => onOpenCommand({ name: command.name })}
-											className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left first:rounded-t-xl hover:bg-muted/50"
-										>
-											<AudioLines className="size-4 shrink-0 text-muted-foreground" />
-											<span className="flex min-w-0 flex-1 flex-col">
-												<span className="truncate font-mono text-[13px]">{command.name}</span>
-												<span className="truncate text-xs text-muted-foreground">{command.triggers[0] ? `“${command.triggers[0]}”` : command.description}</span>
-											</span>
-											<ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-										</button>
+										<div key={command.name} className="flex min-h-12 items-center gap-1 pr-2 first:rounded-t-xl hover:bg-muted/50">
+											<button type="button" onClick={() => onOpenCommand({ name: command.name })} className="flex min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left">
+												<AudioLines className="size-4 shrink-0 text-muted-foreground" />
+												<span className="flex min-w-0 flex-1 flex-col">
+													<span className="truncate font-mono text-[13px]">{command.name}</span>
+													<span className="truncate text-xs text-muted-foreground">
+														{[command.projects.length > 1 && `with ${command.projects.filter((name) => !matches(name)).join(", ")}`, command.triggers[0] ? `“${command.triggers[0]}”` : command.description].filter(Boolean).join(" · ")}
+													</span>
+												</span>
+												<ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+											</button>
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												aria-label={`Remove ${command.name} from ${ref}`}
+												title={`Remove from ${ref}`}
+												disabled={linking}
+												onClick={() => void relink(command, command.projects.filter((name) => !matches(name)))}
+											>
+												<X />
+											</Button>
+										</div>
 									))}
-									<div className="flex items-center gap-3 px-4 py-2.5">
-										{linked.length === 0 && <span className="flex-1 text-[13px] text-muted-foreground">No voice commands for this project yet.</span>}
-										<Button variant="outline" size="sm" className={cn(linked.length > 0 && "ml-auto")} disabled={!key} onClick={() => onOpenCommand({ project: key })}>
+									<div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+										{linked.length === 0 && <span className="min-w-40 flex-1 text-[13px] text-muted-foreground">No voice commands for this project yet.</span>}
+										{unlinked.length > 0 && (
+											<Select
+												value=""
+												disabled={linking}
+												onValueChange={(name) => {
+													const command = unlinked.find((c) => c.name === name);
+													if (command) void relink(command, [...command.projects, ref]);
+												}}
+											>
+												<SelectTrigger size="sm" aria-label="Add an existing command" className={cn("w-52", linked.length > 0 && "ml-auto")}>
+													<SelectValue placeholder="Add existing command" />
+												</SelectTrigger>
+												<SelectContent position="popper">
+													{unlinked.map((command) => (
+														<SelectItem key={command.name} value={command.name} className="font-mono">
+															{command.name}
+														</SelectItem>
+													))}
+												</SelectContent>
+											</Select>
+										)}
+										<Button variant="outline" size="sm" className={cn(linked.length > 0 && unlinked.length === 0 && "ml-auto")} disabled={!ref} onClick={() => onOpenCommand({ project: ref })}>
 											<Plus /> New command
 										</Button>
 									</div>

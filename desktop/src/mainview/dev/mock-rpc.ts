@@ -89,8 +89,8 @@ const settings: SettingsData = {
 	],
 	freefall: false,
 	projects: [
-		{ key: "my-app", defaultAgent: "claude", launchCommand: "claude-work", worktreeRoot: "~/workspace/my-app-wt-<name>" },
-		{ key: "site", defaultAgent: "codex", launchCommand: "", worktreeRoot: "" },
+		{ key: "my-app", original: "my-app", defaultAgent: "claude", launchCommand: "claude-work", worktreeRoot: "~/workspace/my-app-wt-<name>" },
+		{ key: "site", original: "site", defaultAgent: "codex", launchCommand: "", worktreeRoot: "" },
 	],
 	instructions: 'Keep spoken replies to one sentence.\n"The dashboard" means the my-app project.',
 	instructionsMode: "append",

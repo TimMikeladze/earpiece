@@ -227,6 +227,7 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 	error: string | null;
 }) {
 	const [phrase, setPhrase] = useState("");
+	const [otherProject, setOtherProject] = useState("");
 	const [showYaml, setShowYaml] = useState(false);
 	const promptRef = useRef<HTMLTextAreaElement>(null);
 	const errorRef = useRef<HTMLDivElement>(null);
@@ -241,6 +242,11 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 	const presetsProject = Boolean(chosen.length && tool?.params.includes("project"));
 	const toggleProject = (name: string) =>
 		set({ projects: chosen.includes(name) ? chosen.filter((p) => p !== name) : [...chosen, name] });
+	function addOtherProject() {
+		const name = otherProject.trim();
+		if (name && !chosen.includes(name)) set({ projects: [...chosen, name] });
+		setOtherProject("");
+	}
 	const yaml = useMemo(() => stringify({ [form.name || "new-command"]: formToCommand(form) }, { lineWidth: 88 }), [form]);
 
 	useEffect(() => {
@@ -291,30 +297,40 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 					}
 					stacked
 				>
-					{projectOptions.length > 0 ? (
-						<div role="group" aria-label="Projects" className="flex flex-wrap gap-1.5">
-							{projectOptions.map((name) => {
-								const on = chosen.includes(name);
-								return (
-									<button
-										key={name}
-										type="button"
-										aria-pressed={on}
-										onClick={() => toggleProject(name)}
-										className={cn(
-											"inline-flex h-7 items-center gap-1 rounded-full border px-3 font-mono text-[12.5px]",
-											on ? "border-primary/40 bg-primary/12 text-primary" : "text-muted-foreground hover:bg-muted",
-										)}
-									>
-										{on && <Check className="-ml-1 size-3.5" />}
-										{name}
-									</button>
-								);
-							})}
-						</div>
-					) : (
-						<p className="text-xs text-muted-foreground">No projects yet. Add one under Projects.</p>
-					)}
+					<div role="group" aria-label="Projects" className="flex flex-wrap items-center gap-1.5">
+						{projectOptions.map((name) => {
+							const on = chosen.includes(name);
+							return (
+								<button
+									key={name}
+									type="button"
+									aria-pressed={on}
+									onClick={() => toggleProject(name)}
+									className={cn(
+										"inline-flex h-7 items-center gap-1 rounded-full border px-3 font-mono text-[12.5px]",
+										on ? "border-primary/40 bg-primary/12 text-primary" : "text-muted-foreground hover:bg-muted",
+									)}
+								>
+									{on && <Check className="-ml-1 size-3.5" />}
+									{name}
+								</button>
+							);
+						})}
+						<Input
+							aria-label="Add another project"
+							className="h-7 w-56 max-w-full rounded-full px-3 font-mono text-[12.5px]"
+							placeholder={projectOptions.length ? "Another repo, then Return" : "Repo name, then Return"}
+							value={otherProject}
+							onChange={(e) => setOtherProject(e.target.value)}
+							onKeyDown={(e) => {
+								if (e.key === "Enter") {
+									e.preventDefault();
+									addOtherProject();
+								}
+							}}
+							onBlur={addOtherProject}
+						/>
+					</div>
 				</Row>
 			</Group>
 

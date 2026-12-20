@@ -96,7 +96,7 @@ commands:
     args: { prompt: "{prompt}" }
 ```
 
-The tool's `project` arg is preset to `monorepo` and `{project}` is filled with it. With `projects: [monorepo, site]` the assistant picks one of the two from what you say, and any other value is refused. In the desktop app, toggle projects in the command editor, or open a project under Projects and click New command.
+The tool's `project` arg is preset to `monorepo` and `{project}` is filled with it. With `projects: [monorepo, site]` the assistant picks one of the two from what you say, and any other value is refused. In the desktop app, toggle projects in the command editor, or open a project under Projects to add existing commands or start a new one. Renaming a project there renames it in its commands too.
 
 A command keeps its tool's approval rule, so one built on an approval-gated tool still needs your yes. [Voice commands](voice-commands.md) has every rule.
 

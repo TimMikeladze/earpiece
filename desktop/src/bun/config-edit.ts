@@ -114,6 +114,7 @@ export function readProjects(document: Document): ProjectForm[] {
 	const projects = (document.toJS() as { projects?: Record<string, Partial<ProjectForm>> } | null)?.projects ?? {};
 	return Object.entries(projects).map(([key, value]) => ({
 		key,
+		original: key,
 		defaultAgent: value.defaultAgent ?? "",
 		launchCommand: value.launchCommand ?? "",
 		worktreeRoot: value.worktreeRoot ?? "",
@@ -128,6 +129,28 @@ export function setProjects(document: Document, projects: ProjectForm[]) {
 	if (!entries.length) document.delete("projects");
 	else if (isMap(existing)) mergeInto(document, existing, Object.fromEntries(entries));
 	else document.set("projects", document.createNode(Object.fromEntries(entries)));
+	for (const project of projects) {
+		const key = project.key.trim();
+		if (project.original && key && project.original !== key) renameProjectInCommands(document, project.original, key);
+	}
+}
+
+// Replaces one entry in every command's projects list, keeping the list's style.
+export function renameProjectInCommands(document: Document, from: string, to: string) {
+	const commands = document.get("commands");
+	if (!isMap(commands)) return 0;
+	let renamed = 0;
+	for (const pair of commands.items) {
+		const list = isMap(pair.value) ? pair.value.get("projects", true) : undefined;
+		if (!isSeq(list)) continue;
+		const index = list.items.findIndex((item) => isScalar(item) && item.value === from);
+		if (index === -1) continue;
+		const taken = list.items.some((item) => isScalar(item) && item.value === to);
+		if (taken) list.items.splice(index, 1);
+		else (list.items[index] as { value: unknown }).value = to;
+		renamed++;
+	}
+	return renamed;
 }
 
 export function setScalar(document: Document, key: string, value: unknown, empty: (v: unknown) => boolean = (v) => v === "" || v === undefined) {

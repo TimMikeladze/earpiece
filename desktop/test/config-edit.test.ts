@@ -60,6 +60,29 @@ describe("config edits", () => {
 		expect(document.toString()).toBe(source);
 	});
 
+	test("renaming a project renames it in voice commands and keeps inline lists", () => {
+		const document = parseDocument(`commands:
+  a:
+    description: A.
+    projects: [ "my-app", "site" ]
+    prompt: Go.
+  b:
+    description: B.
+    projects: [my-app, web]
+    prompt: Go.
+  c:
+    description: C.
+    prompt: Go.
+projects:
+  my-app:
+    defaultAgent: codex
+`);
+		setProjects(document, [{ key: "web", original: "my-app", defaultAgent: "codex", launchCommand: "", worktreeRoot: "" }]);
+		expect(document.toString()).toContain('projects: [ "web", "site" ]');
+		expect(document.toJS().commands.b.projects).toEqual(["web"]);
+		expect(document.toJS().projects).toEqual({ web: { defaultAgent: "codex" } });
+	});
+
 	test("projects and scalars", () => {
 		const document = parseDocument(source);
 		setProjects(document, [{ key: "my-app", defaultAgent: "codex", launchCommand: "", worktreeRoot: "" }]);
