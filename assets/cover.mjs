@@ -11,7 +11,7 @@ const symbols = marks.map(name => {
   return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
 }).join("\n");
 
-const desc = "Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing, start a brainstorming session with a preset command that saves Markdown notes locally or start a new project in Orca that turns voice notes into invoices and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.";
+const desc = "Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing or start a brainstorming session that saves Markdown notes locally. In a separate request, start a pickup basketball app in Orca and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.";
 const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 function render(ink, paper, muted, line) {
@@ -55,7 +55,7 @@ function render(ink, paper, muted, line) {
     {
       y: 376, wave: [7, 16, 29, 17, 37, 12, 23, 9],
       lines: [
-        "“Let’s turn voice notes", "into invoices. Start a",
+        "“Let’s build a pickup", "basketball app. Start a",
         { prefix: "new project in", width: 161, mark: "orca", suffix: "Orca." },
         { prefix: "Deploy it to", width: 134, mark: "vercel-icon", suffix: "Vercel.”" },
       ],

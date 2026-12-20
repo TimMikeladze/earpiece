@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
-  <img src="./assets/cover-light.svg" width="100%" alt="Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing, start a brainstorming session with a preset command that saves Markdown notes locally or start a new project in Orca that turns voice notes into invoices and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.">
+  <img src="./assets/cover-light.svg" width="100%" alt="Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing or start a brainstorming session that saves Markdown notes locally. In a separate request, start a pickup basketball app in Orca and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.">
 </picture>
 
 **Talk to your computer from anywhere.** Keep your computer awake and online with Claude Desktop open and Earpiece connected via MCP. On your phone, open a conversation connected to that computer and start voice mode.
@@ -11,7 +11,7 @@ Claude can use Slack, Gmail and Google Calendar alongside the desktop apps, codi
 
 - “Catch me up before my next meeting.” A [meeting briefing](docs/voice-commands.md#meeting-briefing) combines your calendar, email and chat with updates from local projects.
 - “Let’s start a brainstorming session.” The [brainstorm preset](docs/voice-commands.md#brainstorming-session) asks one question at a time and saves ideas, decisions and next steps in a Markdown file on your computer.
-- “Let’s turn voice notes into invoices. Start a new project in Orca. Deploy it to Vercel.” The [Orca adapter](docs/orca-tools.md) starts the agent in a repo you’ve added to Orca. The agent needs access to Vercel to deploy.
+- “Let’s build a pickup basketball app. Start a new project in Orca. Deploy it to Vercel.” The [Orca adapter](docs/orca-tools.md) starts the agent in a repo you’ve added to Orca. The agent needs access to Vercel to deploy.
 - “What’s on my screen?” With [Freefall enabled](#use-freefall), your assistant can read a dialog or carry out an approved desktop task.
 - “Run my morning routine.” Define a [voice command](docs/voice-commands.md) that combines tools, or [add an adapter](docs/adapter-authoring.md) for your own app.
 
