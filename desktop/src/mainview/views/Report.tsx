@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { CircleCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { LiveTask, Report as ReportData, ReportItem, SessionSummary } from "../../shared/types";
 import { clock, duration, plural, sessionLabel } from "../../shared/format";
@@ -34,7 +34,8 @@ export default function Report({ initialId }: { initialId?: string }) {
 
 	return (
 		<div className="flex h-screen">
-			<aside className="flex w-56 shrink-0 flex-col gap-1 border-r bg-muted/40 px-2.5 pt-12 pb-4">
+			<aside className="flex w-56 shrink-0 flex-col gap-1 border-r bg-muted/50 px-2.5 pb-4 dark:bg-card/60">
+				<div className="electrobun-webkit-app-region-drag -mx-2.5 h-12 shrink-0" />
 				<p className="px-2 pb-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">On-call sessions</p>
 				{sessions?.length === 0 && <p className="px-2 text-xs text-muted-foreground">None yet. Press Go out in the menu bar before you leave.</p>}
 				<div className="min-h-0 flex-1 overflow-y-auto">
@@ -42,7 +43,7 @@ export default function Report({ initialId }: { initialId?: string }) {
 						<button
 							key={session.id}
 							onClick={() => setSelected(session.id)}
-							className={cn("w-full rounded-lg px-2.5 py-2 text-left", selected === session.id ? "bg-primary/12" : "hover:bg-muted")}
+							className={cn("w-full rounded-lg px-2.5 py-2 text-left", selected === session.id ? "bg-primary text-primary-foreground [&_span]:text-inherit" : "hover:bg-foreground/6")}
 						>
 							<span className="block text-[13px] font-medium">{sessionLabel(session.start)}</span>
 							<span className="block text-xs text-muted-foreground">
@@ -81,54 +82,68 @@ function summary(report: ReportData) {
 
 function ReportBody({ report, showAll, onShowAll }: { report: ReportData; showAll: boolean; onShowAll: () => void }) {
 	const { session } = report;
+	const sections = [
+		{
+			key: "waiting", title: "Waiting on you", tone: "warn" as const, count: report.waiting.length, empty: "nothing waiting on you",
+			body: (
+				<div className="flex flex-col gap-2">
+					{report.waiting.map((task) => <TaskCard key={task.id} task={task} highlight />)}
+				</div>
+			),
+		},
+		{
+			key: "started", title: "Started work", count: report.started.length, empty: "no agents started",
+			body: (
+				<div className="divide-y rounded-lg border">
+					{report.started.map((task) => <TaskCard key={task.id} task={task} />)}
+				</div>
+			),
+		},
+		{ key: "approved", title: "Approved by voice", count: report.approved.length, empty: "nothing approved", body: <ItemList items={report.approved} /> },
+		{ key: "screen", title: "Screen access", count: report.screen.length, empty: "the screen wasn't read", note: "Screenshots aren't stored. This is the whole record.", body: <ItemList items={report.screen} /> },
+		{ key: "notRun", title: "Not run", tone: "fail" as const, count: report.notRun.length, empty: "every call ran", note: "A misheard request usually shows up here.", body: <ItemList items={report.notRun} /> },
+	];
+	const filled = sections.filter((section) => section.count > 0);
+	const empty = sections.filter((section) => section.count === 0);
 	return (
 		<div className="flex max-w-5xl flex-col gap-6">
 			<header className="flex flex-col gap-1.5">
-				<h1 className="text-2xl font-semibold">While you were away</h1>
+				<h1 className="text-2xl font-semibold tracking-tight">While you were away</h1>
 				<p className="text-sm text-muted-foreground">
-					{clock(session.start)} to {session.end ? clock(session.end) : "now"}. {summary(report)}
+					{sessionLabel(session.start)} to {session.end ? clock(session.end) : "now"} · {duration(session.start, session.end)}. {summary(report)}
 				</p>
 			</header>
-			<div className="grid gap-6 lg:grid-cols-2">
-				<div className="flex flex-col gap-6">
-					<Section title="Waiting on you" tone="warn" count={report.waiting.length} empty="Nothing is waiting on you.">
-						{report.waiting.length > 0 && (
-							<div className="flex flex-col gap-2">
-								{report.waiting.map((task) => (
-									<TaskCard key={task.id} task={task} highlight />
-								))}
-							</div>
-						)}
-					</Section>
-					<Section title="Started work" count={report.started.length} empty="No agents started during this session.">
-						{report.started.length > 0 && (
-							<div className="divide-y rounded-lg border">
-								{report.started.map((task) => (
-									<TaskCard key={task.id} task={task} />
-								))}
-							</div>
-						)}
-					</Section>
-					<Section title="Approved by voice" count={report.approved.length} empty="No approved actions.">
-						<ItemList items={report.approved} />
-					</Section>
-				</div>
-				<div className="flex flex-col gap-6">
-					<Section title="Screen access" count={report.screen.length} empty="The screen wasn't read." note={report.screen.length ? "Screenshots aren't stored. This is the whole record." : undefined}>
-						<ItemList items={report.screen} />
-					</Section>
-					<Section title="Not run" tone="fail" count={report.notRun.length} empty="Every call ran." note={report.notRun.length ? "A misheard request usually shows up here." : undefined}>
-						<ItemList items={report.notRun} />
-					</Section>
-					{report.all.length > 0 && !showAll && (
-						<button className="self-start text-[13px] font-medium text-primary hover:underline" onClick={onShowAll}>
-							All {plural(report.all.length, "call")}
-						</button>
-					)}
-				</div>
+			<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+				<Stat label="calls" value={report.calls} />
+				<Stat label="waiting on you" value={report.waiting.length} tone={report.waiting.length ? "warn" : undefined} />
+				<Stat label="agents started" value={report.started.length} />
+				<Stat label="screen reads" value={report.screen.length} tone={report.screen.length ? "screen" : undefined} />
+				<Stat label="not run" value={report.notRun.length} tone={report.notRun.length ? "fail" : undefined} />
 			</div>
+			{filled.length > 0 && (
+				<div className="columns-1 gap-6 lg:columns-2 [&>section]:mb-6 [&>section]:break-inside-avoid">
+					{filled.map((section) => (
+						<Section key={section.key} title={section.title} tone={section.tone} count={section.count} note={section.note}>
+							{section.body}
+						</Section>
+					))}
+				</div>
+			)}
+			{empty.length > 0 && (
+				<p className="flex items-center gap-2 rounded-lg bg-muted/50 px-3.5 py-2.5 text-[13px] text-muted-foreground">
+					<CircleCheck className="size-4 shrink-0 text-ok" />
+					<span>
+						{filled.length ? "Nothing else to report" : "Nothing to report"}: {empty.map((section) => section.empty).join(", ")}.
+					</span>
+				</p>
+			)}
+			{report.all.length > 0 && !showAll && (
+				<button className="self-start text-[13px] font-medium text-primary hover:underline" onClick={onShowAll}>
+					Show all {plural(report.all.length, "call")}
+				</button>
+			)}
 			{showAll && (
-				<Section title="All calls" count={report.all.length} empty="">
+				<Section title="All calls" count={report.all.length}>
 					<ul className="divide-y rounded-lg border text-[13px]">
 						{report.all.map((entry) => (
 							<li key={entry.at + entry.tool} className="flex items-baseline gap-3 px-3.5 py-2">
@@ -145,12 +160,23 @@ function ReportBody({ report, showAll, onShowAll }: { report: ReportData; showAl
 	);
 }
 
-function Section({ title, tone, count, empty, note, children }: { title: string; tone?: "warn" | "fail"; count: number; empty: string; note?: string; children: React.ReactNode }) {
-	const hasContent = count > 0;
+function Stat({ label, value, tone }: { label: string; value: number; tone?: "warn" | "fail" | "screen" }) {
+	return (
+		<div className="flex flex-col gap-0.5 rounded-xl border bg-card px-3.5 py-2.5">
+			<span className={cn("text-xl font-semibold tabular-nums", tone === "warn" && "text-warn", tone === "fail" && "text-destructive", tone === "screen" && "text-screen")}>{value}</span>
+			<span className="text-xs text-muted-foreground">{label}</span>
+		</div>
+	);
+}
+
+function Section({ title, tone, count, note, children }: { title: string; tone?: "warn" | "fail"; count: number; note?: string; children: React.ReactNode }) {
 	return (
 		<section className="flex flex-col gap-2">
-			<h2 className={cn("text-[13px] font-semibold", tone === "warn" && "text-warn", tone === "fail" && "text-destructive")}>{title}</h2>
-			{hasContent ? children : <p className="text-[13px] text-muted-foreground">{empty}</p>}
+			<h2 className={cn("flex items-baseline gap-2 text-[13px] font-semibold", tone === "warn" && "text-warn", tone === "fail" && "text-destructive")}>
+				{title}
+				<span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span>
+			</h2>
+			{children}
 			{note && <p className="text-xs text-muted-foreground">{note}</p>}
 		</section>
 	);

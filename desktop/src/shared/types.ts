@@ -10,7 +10,7 @@ export interface Check {
 	action?: { id: CheckActionId; label: string; confirm?: string };
 }
 
-export type CheckActionId = "open-claude" | "restart-claude" | "run-setup" | "test-line" | "open-config";
+export type CheckActionId = "open-claude" | "restart-claude" | "run-setup" | "test-line" | "open-config" | "reveal-config";
 
 export type TrayState = "idle" | "on-call" | "acting" | "screen" | "problem";
 

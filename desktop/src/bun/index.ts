@@ -261,7 +261,7 @@ function openWindow(view: Exclude<View, "popover">, hash = "") {
 		return;
 	}
 	const rpc = makeRPC();
-	const size = view === "report" ? { width: 1080, height: 760 } : { width: 1000, height: 740 };
+	const size = view === "report" ? { width: 1080, height: 760 } : { width: 1120, height: 760 };
 	const window = new BrowserWindow({
 		title: view === "report" ? "Away report" : "Earpiece settings",
 		url: viewUrl(view) + (hash ? `/${encodeURIComponent(hash)}` : ""),
@@ -366,6 +366,10 @@ const handlers = {
 				case "open-config": {
 					const result = await system.run("open", ["-t", configPath()]);
 					return { ok: result.ok, message: result.ok ? "Opened config.yaml." : result.stderr.trim() };
+				}
+				case "reveal-config": {
+					const result = await system.run("open", ["-R", configPath()]);
+					return { ok: result.ok, message: result.ok ? "Showing config.yaml in Finder." : result.stderr.trim() };
 				}
 				case "test-line":
 					state = { ...state, testLineSince: new Date().toISOString() };

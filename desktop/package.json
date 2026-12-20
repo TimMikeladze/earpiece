@@ -8,7 +8,8 @@
     "dev": "electrobun prepare && vite build && electrobun dev",
     "build": "electrobun prepare && vite build && electrobun build --env=stable",
     "typecheck": "electrobun prepare && tsc --noEmit",
-    "test": "bun test ./test"
+    "test": "bun test ./test",
+    "preview:ui": "EARPIECE_MOCK_RPC=1 vite --port 5199"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

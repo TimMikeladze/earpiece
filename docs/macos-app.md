@@ -12,6 +12,8 @@ bun test ./test
 bun run build  # artifacts/macos-arm64-Earpiece.dmg
 ```
 
+`bun run preview:ui` serves the three views in a browser with canned data (`src/mainview/dev/mock-rpc.ts`), on port 5199 or the next free one. Open `/#settings`, `/#popover` or `/#report`. `?theme=dark` forces dark mode, `?state=on-call` or `?state=problem` changes the popover, and a prompt containing `FAIL` makes the mock save fail.
+
 `bun run build` waits on a lock while `bun run dev` is running, so quit the dev app first. The DMG holds a self-extracting app: the first launch unpacks it into `~/Library/Application Support/dev.earpiece.desktop/stable`. `bun scripts/app-icon.ts` redraws `icon.iconset` from the tray drawing.
 
 Mockups of the popover, the away report and the voice command editor: https://claude.ai/artifact/R54HtmS6BrTBXahLTtuDAv (private to the owner).
@@ -34,7 +36,7 @@ Three moments, in order of how much they matter.
 
 ### Before you leave: Go out
 
-The menu bar icon shows whether a call would get through. Clicking it opens a popover with one checklist and one button.
+The menu bar icon shows whether a call would get through. Clicking it opens a popover with one checklist and one button. Failing and warning checks come first with their fixes; passing checks collapse to one line each, and a click shows the full detail.
 
 | Check | Source | Fix offered |
 |---|---|---|
@@ -47,7 +49,7 @@ The menu bar icon shows whether a call would get through. Clicking it opens a po
 | Config applied | Config mtime newer than Claude Desktop's launch time | Restart Claude Desktop (asks first; open conversations reload) |
 | Last call from your phone | Newest entry in the activity journal. An installed server without the journal asks for setup instead | Test the line |
 
-**Go out** turns on on-call mode: holds the sleep assertion, starts the away clock and switches the icon. **Test the line** shows "Ask in voice mode: which Earpiece adapters are available?" and waits up to 10 minutes for the next entry in the journal. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "Heard from your phone 12s ago" means the whole path works.
+**Go out** (labelled **Go out anyway** while a check fails) turns on on-call mode: holds the sleep assertion, starts the away clock and switches the icon. **Test the line** shows "Ask in voice mode: which Earpiece adapters are available?" and waits up to 10 minutes for the next entry in the journal. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "Heard from your phone 12s ago" means the whole path works.
 
 ### While you're away: visible on the desk
 
@@ -67,13 +69,13 @@ Past reports stay in a list, one per on-call session.
 
 ### At the desk: shaping what voice can do
 
-A Settings window, rarely opened.
+A Settings window, rarely opened. A sidebar in the style of System Settings picks the pane; a dot marks a pane with unsaved changes, and drafts survive switching panes.
 
-- **Voice commands.** A form per command: description, triggers, params, and either a prompt or a tool with args. The tool picker lists real tools from the app's own server with their `[read-only]` and `[needs user approval]` tags. Save writes a temp copy next to `config.yaml`, runs `earpiece check` on it, and only then renames it over the real file. A failed check shows the error and changes nothing. Only changed fields are rewritten, so comments, folded prompts and inline lists stay as they were. Then it offers the restart.
-- **Adapters.** Each adapter with its actions and binary path. Freefall on/off with the screen-access warning from [freefall.md](freefall.md).
-- **Projects.** `defaultAgent`, `launchCommand` and `worktreeRoot` per project.
-- **Instructions.** The `instructions` text and `instructionsMode`.
-- **General.** Launch at login (a login item through System Events; macOS asks once for permission) and the away threshold.
+- **Voice commands.** A list (filterable past six commands) and a form per command, grouped as Command, Listen for and Then: description, triggers, params, and either a prompt or a tool with args. The tool picker lists real tools from the app's own server with their read-only and needs-approval tags. Declared params show as insert buttons over the prompt, and a `{name}` with no matching param is flagged before Save. The YAML section shows what Save writes. Drafts are kept per command while you switch. Save (or Cmd+S) writes a temp copy next to `config.yaml`, runs `earpiece check` on it, and only then renames it over the real file. A failed check shows the error and changes nothing. Only changed fields are rewritten, so comments, folded prompts and inline lists stay as they were. Then the sidebar offers the restart.
+- **Adapters.** Each adapter with its binary path and its tools as chips coloured by tag; hover one for its description. Freefall's switch saves right away, after a confirm that repeats the screen-access warning from [freefall.md](freefall.md).
+- **Projects.** A list and a form for `defaultAgent`, `launchCommand` and `worktreeRoot` per project. Blank and duplicate project keys block Save.
+- **Instructions.** The `instructions` text and `instructionsMode` as Append / Replace, with a warning when Replace is picked.
+- **General.** The away threshold and launch at login (a login item through System Events; macOS asks once for permission). Both live in `desktop.json` and apply on change. Open or Show in Finder for `config.yaml`, and a Claude Desktop restart.
 
 ## What it doesn't do
 
@@ -146,4 +148,5 @@ Health had the right checks in the wrong form: a page you visit instead of a sta
 - [x] Away report and history
 - [x] Settings: voice command editor with check, then adapters, projects, instructions
 - [x] DMG and app icon
+- [x] UI pass on all three windows ([desktop-ui-pass.md](desktop-ui-pass.md))
 - [ ] Developer ID signing and notarization (needs a Developer ID Application certificate)
