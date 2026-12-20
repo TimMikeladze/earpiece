@@ -1,6 +1,6 @@
 # README cover
 
-Show a morning walk through four places, with no people or avatars. A dotted path connects a park, a bridge, a café and home. The words underneath follow one idea from a voice prompt to a Vercel preview, with time to check on other projects. The example assumes a repo registered in Orca and an agent with Vercel access.
+Show a morning walk through four places, with no people or avatars. A dotted path connects a park, a bridge, a café and home. Write the four lines as one conversation. Start with a wish, ask for something usable on the walk home, check for decisions on other projects and ask whether the result is ready to share. Keep tool names and setup details out of the spoken lines. The example assumes a repo registered in Orca and an agent with Vercel access.
 
 Keep the landscape monochrome and reserve color for the product marks. Below the walk, show how the voice assistant reaches Earpiece through an MCP host and which tools can do the work.
 

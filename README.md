@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
-  <img src="./assets/cover-light.svg" width="100%" alt="On a morning walk, you ask Codex in Orca to build Earlybird, a map of cafés open before 7. Over coffee, you ask for a Vercel preview. On the way home, you check on checkout and docs. Your voice assistant reaches Earpiece through an MCP host.">
+  <img src="./assets/cover-light.svg" width="100%" alt="On a morning walk, you ask for a live map of cafés open early enough to visit on the way home. While it builds, you ask which other projects need your input. Then you check whether the map is ready to share. Your voice assistant reaches Earpiece through an MCP host.">
 </picture>
 
 Use a voice assistant to start a coding agent, check its progress or ask what’s on your screen. Earpiece runs on your computer as a local MCP server. Your assistant listens, chooses a tool and reads the result aloud.
@@ -90,13 +90,13 @@ Say “Preview scrolling down in Freefall.” After you approve the prompt and m
 
 ## A morning walk with Earpiece
 
-You pass a closed café and wonder which ones open before seven. You have a starter repo called Earlybird in Orca. You start a voice conversation through your earbuds.
+It’s 6 a.m. The second café you’ve tried is closed. “I wish I knew which cafés were open this early,” you say into your earbuds. By the river, you’ve got an idea. “Build me a live map I can try on the walk home.”
 
-- **By the river** you say, “In Orca, ask Codex to build a map in Earlybird. Show only cafés that open before seven on weekdays.”
-- **Over coffee** you ask, “How’s Earlybird coming along?” When the map is ready, say, “Tell the Earlybird agent to deploy a Vercel preview and check that the map loads.”
-- **On the walk home** you ask, “Did checkout pass CI? Is the docs rewrite waiting on me?” Your assistant reads back the latest updates from both tasks.
+Your assistant confirms that you want to use Earlybird, a starter project in Orca. Codex builds the map and deploys a preview to Vercel. In this example, the project already has access to café opening hours and permission to deploy previews.
 
-For this example, the Earlybird agent needs permission to deploy previews to Vercel. The checkout agent needs access to CI.
+Over coffee, you ask, “What’s waiting on me across my other projects?” Your assistant checks the other sessions and reads back one decision. “Checkout tests are still running. Should the docs agent publish the new pricing page today or hold it for launch?”
+
+On the way home, you ask, “How’d the map turn out? Can I share it yet?” Your assistant checks the agent’s report. “The preview’s live. Three cafés are missing hours, so they’re off the map for now. You can share the preview link.”
 
 ## Example call
 
