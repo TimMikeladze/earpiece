@@ -2,7 +2,7 @@
 
 A menu bar app that keeps the Mac reachable while you're away, shows when voice is acting on it, and tells you what happened when you come back. It also edits voice commands without hand-writing YAML.
 
-Status: built with Electrobun in [`desktop/`](../desktop). `npx earpiece app` installs it from the `earpiece-darwin-arm64` npm package; see [Shipping the menu bar app through npm](desktop-distribution.md). Signing and notarization are wired up and wait on a Developer ID Application certificate. The Electrobun build under `app/` (ignored, no source) is an earlier attempt; see [The December 6 build](#the-december-6-build).
+Status: built with Electrobun in [`desktop/`](../desktop). `npx earpiece app` installs it from the `earpiece-darwin-arm64` npm package; see [Shipping the menu bar app through npm](desktop-distribution.md). Signing and notarization are wired up and wait on a Developer ID Application certificate; [Path to production](desktop-distribution.md#path-to-production) lists what's left. The Electrobun build under `app/` (ignored, no source) is an earlier attempt; see [The December 6 build](#the-december-6-build).
 
 ```sh
 cd desktop

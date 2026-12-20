@@ -20,11 +20,46 @@
 
 npm doesn't set `com.apple.quarantine`, so an ad-hoc signed app from npm opens without a Gatekeeper prompt. That's a gap, not a supported path: an ad-hoc signature changes on every build, which resets macOS permission grants on each update, and a copy that picks up the quarantine flag (AirDrop, a downloaded archive) is blocked again.
 
-## Pieces
+## Path to production
+
+### Done
 
 - [x] Signing and notarization driven by environment variables
 - [x] `earpiece-darwin-arm64` package and staging script
 - [x] `earpiece app` command and setup step
 - [x] Version sync and publish guard
-- [ ] Developer ID Application certificate (Apple Developer Program enrollment)
-- [ ] First signed publish of `earpiece-darwin-arm64`
+
+### Apple account
+
+- [ ] Enroll in the Apple Developer Program (paid, yearly). Individual enrollment puts your name in the certificate; an organization needs a D-U-N-S number.
+- [ ] Create a Developer ID Application certificate: Xcode → Settings → Accounts → Manage Certificates → + → Developer ID Application. Confirm with `security find-identity -v -p codesigning`.
+- [ ] Export the certificate and key as a `.p12` and keep it in the password manager. Losing it means revoking and re-signing.
+- [ ] Create notarization credentials: an App Store Connect API key (Users and Access → Integrations), or an app-specific password at account.apple.com.
+
+### First signed build
+
+- [ ] Export `ELECTROBUN_DEVELOPER_ID` ("Developer ID Application: Name (TEAMID)"), `ELECTROBUN_TEAMID`, and either `ELECTROBUN_APPLEAPIKEY`, `ELECTROBUN_APPLEAPIISSUER` and `ELECTROBUN_APPLEAPIKEYPATH`, or `ELECTROBUN_APPLEID` and `ELECTROBUN_APPLEIDPASS`.
+- [ ] `cd desktop && bun run build`, then check `spctl --assess --type execute -vv build/stable-macos-arm64/Earpiece.app` says `source=Notarized Developer ID` and `xcrun stapler validate` passes.
+- [ ] Check the Apple Events features under the hardened runtime: Launch at login (System Events), Run setup and Attach in Terminal (Terminal), Restart Claude Desktop. If macOS blocks them, add `com.apple.security.automation.apple-events` to `build.mac.entitlements` and an `NSAppleEventsUsageDescription` to `Info.plist` in `scripts/menu-bar-only.ts`.
+- [ ] Download the signed DMG through a browser, so it gets the quarantine flag, and confirm it opens with no Gatekeeper prompt.
+
+### Publish
+
+- [ ] Turn on npm 2FA for publishing if it isn't on.
+- [ ] `bun run release` from `main` and pick a minor version (0.2.0); the menu bar app is a new feature.
+- [ ] `cd desktop && bun run npm:publish` (publishes `earpiece-darwin-arm64`).
+- [ ] `npm publish` at the root (publishes `earpiece`; `prepublishOnly` checks the platform package is there).
+- [ ] Attach `desktop/artifacts/macos-arm64-Earpiece.dmg` to the GitHub release for people who don't use npm.
+
+### Check the release
+
+- [ ] On a second macOS user account or a clean Mac: `npx earpiece@latest`, accept the menu bar app, confirm it opens with no prompt and the checklist goes green after a Claude Desktop restart.
+- [ ] `npx earpiece@latest app` again reports "Already up to date".
+- [ ] On Linux, `npx earpiece@latest` installs without pulling `earpiece-darwin-arm64`.
+- [ ] Drop the "unsigned" notes: the Gatekeeper limitation in `macos-app.md` and the build paragraph in the README.
+
+### Decisions left
+
+- [ ] Intel Macs: add `earpiece-darwin-x64` (needs an Intel build or a cross-build), or stay Apple Silicon only.
+- [ ] Updates: keep `npx earpiece@latest app` as the update path, or turn on Electrobun's updater with a `release.baseUrl`.
+- [ ] Signing in CI: a macOS GitHub Actions job with the `.p12` and API key as secrets, or keep releasing from this Mac.
