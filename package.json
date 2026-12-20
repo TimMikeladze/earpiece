@@ -1,6 +1,6 @@
 {
   "name": "earpiece",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Voice control for your computer. A local MCP server your voice assistant calls to run coding agents, CLI tools and your own voice workflows.",
   "keywords": [
     "mcp",
@@ -62,7 +62,7 @@
     "zod": "4.6.7"
   },
   "optionalDependencies": {
-    "earpiece-darwin-arm64": "0.1.0"
+    "earpiece-darwin-arm64": "0.2.0"
   },
   "bin": {
     "earpiece": "dist/cli.js"

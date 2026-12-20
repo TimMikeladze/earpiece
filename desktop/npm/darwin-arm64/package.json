@@ -1,6 +1,6 @@
 {
   "name": "earpiece-darwin-arm64",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The Earpiece menu bar app for Apple Silicon Macs. Installed by earpiece; run `npx earpiece app`.",
   "license": "MIT",
   "author": {
