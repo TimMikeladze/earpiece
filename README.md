@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
-  <img src="./assets/cover-light.svg" width="100%" alt="On a walk, you ask for a map of cafés open before six and a Vercel deployment. While it builds, you check on Atlas and Beacon, then ask the Beacon agent to fix the launch blockers and push to main. Your voice assistant reaches Earpiece through an MCP host.">
+  <img src="./assets/cover-light.svg" width="100%" alt="Three voice requests through Earpiece. Get a changelog preview on Vercel, check whether the CLI and Mac app can ship, then publish the CLI and have Codex fix the Mac crash.">
 </picture>
 
-Start a build in one project, find out what’s blocking a launch in another and ask the agents to fix what they found, all on the same voice call. Earpiece runs on your computer as a local MCP server. Your voice assistant calls its tools and reads the results aloud.
+Talk to your coding agents from one voice call. Earpiece runs on your computer as a local MCP server. Your voice assistant uses it to start work, check on other projects and read the results back to you.
 
-- “Go through checkout in Beacon. Fix everything you find.” Orca can start an agent in a new Git worktree. Claude Code, Codex and other CLIs can also run directly in tmux.
+- “Find out why checkout fails after sign-in and fix it.” Orca can start an agent in a new Git worktree. Claude Code, Codex and other CLIs can also run directly in tmux.
 - “What’s waiting on me?” The assistant checks your tasks and reads back questions from your agents.
 - “What does this dialog say?” With [Freefall enabled](#use-freefall), the assistant gets a screenshot and can read the dialog without clicking it.
 - “Brief me.” A [voice command](config.example.yaml) can combine Earpiece with tools your assistant already has, such as your calendar or Slack.
@@ -88,31 +88,25 @@ Say “Preview scrolling down in Freefall.” After you approve the prompt and m
 
 **Screen access** can send a JPEG to your assistant or frames to Freefall’s configured model, even during a dry run. Earpiece keeps screenshots out of the task registry. See [Freefall modes, permissions and voice commands](docs/freefall.md) for manual setup and how to disable the adapter.
 
-## A morning walk with Earpiece
+## One call across three projects
 
-You pass two closed cafés before sunrise. “I want a map of every café open before six. Use Earlybird in Orca. Build it end to end and deploy it to Vercel.”
+Here’s an example with a site, a Mac app and a CLI already in Orca. The site agent has access to Vercel and the CLI agent can publish releases.
 
-While Codex works on Earlybird, you switch projects without leaving the call.
+> **You** “Turn this week’s PRs into a changelog for the site. Put it on Vercel.”
+>
+> **Claude** “I started a new worktree for the site.”
+>
+> **You** “While that’s going, can we ship the Mac app and the CLI today?”
+>
+> **Claude** “The CLI passed. The Mac app crashes on first launch if you’ve never signed in.”
+>
+> **You** “Ship the CLI. Have Codex fix the crash.”
+>
+> **Claude** “The CLI is published. Codex has a fix ready for review, and the changelog preview is live.”
+>
+> **You** “Leave the Mac release out of the changelog until we’ve tested that fix.”
 
-> **You** “How’s Atlas? Is Beacon ready for production?”
->
-> **Claude** “Atlas is live. Beacon still loses the cart after sign-in, and the password reset emails never arrive.”
->
-> **You** “Do another pass. Fix it all and push to main.”
->
-> **Claude** “The Beacon agent’s on it. Earlybird’s up on Vercel.”
->
-> **You** “Did you actually try it on mobile?”
->
-> **Claude** “The agent checked desktop only.”
->
-> **You** “Have it test the whole thing on mobile. I’m opening it now.”
-
-In this example, the three projects are already in Orca. Earlybird has a source for opening hours and access to Vercel. The Beacon agent has permission to push to main.
-
-## Example call
-
-These requests came from one 25-minute phone call.
+## From a 25-minute phone call
 
 - "What's overdue?" The assistant reads the to-do list, closes what's done and moves the rest.
 - "What blocks launching my-app?" `claude_ask` reads the docs and code and lists the blockers.

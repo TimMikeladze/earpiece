@@ -1,8 +1,8 @@
 # README cover
 
-Show a morning walk through four places, with no people or avatars. A dotted path connects a park, a bridge, a café and home. Write the four lines as one conversation. Give the agent a product idea and the whole build, switch to two other projects, then act on the launch blockers. Use short follow-ups that rely on the previous answer. Keep project names fictional and show which repo each instruction targets in the README. The example assumes projects registered in Orca and agents with the relevant permissions.
+Read each row from a spoken request through Earpiece to the tool and its result. Use one release conversation across three projects. A request for a preview leads into a launch check, and the answer determines what ships. These are illustrative prompts and outcomes.
 
-Keep the landscape monochrome and reserve color for the product marks. Below the walk, show how the voice assistant reaches Earpiece through an MCP host and which tools can do the work.
+Keep the type, waveform and connections monochrome. Use color for the tool logos. Leave out scenery, people and avatars. The MCP host runs Earpiece locally. Deployment and publishing require the underlying agents to have access.
 
 Edit [cover.mjs](../assets/cover.mjs) and run `bun run cover`. Both [light](../assets/cover-light.svg) and [dark](../assets/cover-dark.svg) images use the same layout. Check both at README width and keep the alternative text in sync.
 
