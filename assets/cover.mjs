@@ -12,7 +12,7 @@ const symbols = marks.map(name => {
   return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
 }).join("\n");
 
-const desc = "Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing or start a brainstorming session that saves Markdown notes locally. In a separate request, start a pickup basketball app in Orca and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.";
+const desc = "Your phone and computer can be on different networks. Claude links your devices over the internet. Keep Claude Desktop open with Earpiece connected locally via MCP. Ask for a meeting briefing, save brainstorming notes as Markdown, or start a pickup basketball app in Orca and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.";
 const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 function render(ink, paper, muted, line) {
@@ -30,11 +30,14 @@ function render(ink, paper, muted, line) {
 
   // Show what travels with you and what stays running on the computer.
   stroke("M23 19h22q6 0 6 6v42q0 6-6 6H23q-6 0-6-6V25q0-6 6-6ZM29 26h10M30 66h8", ink, 3.5);
-  text(76, 57, "Talk from anywhere", 34, 680, ink, "start");
-  draw(`<path d="M430 46H539" stroke="${line}" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>`);
+  text(76, 42, "Talk from anywhere", 32, 680, ink, "start");
+  text(76, 75, "No shared network needed.", 23, 400, muted, "start");
+  draw(`<path d="M430 46H455M514 46H539" stroke="${line}" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>`);
+  stroke("M465 46a19 19 0 1 0 38 0a19 19 0 1 0-38 0M465 46h38M484 27c-11 10-11 28 0 38 11-10 11-28 0-38Z", muted, 2.4);
   draw('<g transform="translate(50 0)">');
   stroke("M530 57V32q0-5 5-5h44q5 0 5 5v25M522 58h70l-5 7h-60Z", ink, 3.5);
-  text(616, 55, "Keep Claude Desktop open with Earpiece connected via MCP.", 26, 500, ink, "start");
+  text(616, 42, "Claude links your devices over the internet", 30, 650, ink, "start");
+  text(616, 75, "Keep Claude Desktop open with Earpiece connected via MCP.", 23, 400, muted, "start");
   draw("</g>");
   stroke("M14 96H1436", line, 1);
   draw('<g transform="translate(0 112)">');

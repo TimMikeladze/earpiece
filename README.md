@@ -2,10 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
-  <img src="./assets/cover-light.svg" width="100%" alt="Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing or start a brainstorming session that saves Markdown notes locally. In a separate request, start a pickup basketball app in Orca and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.">
+  <img src="./assets/cover-light.svg" width="100%" alt="Your phone and computer can be on different networks. Claude links your devices over the internet. Keep Claude Desktop open with Earpiece connected locally via MCP. Ask for a meeting briefing, save brainstorming notes as Markdown, or start a pickup basketball app in Orca and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.">
 </picture>
 
-**Talk to your computer from anywhere.** Keep your computer awake and online with Claude Desktop open and Earpiece connected via MCP. On your phone, open a conversation connected to that computer and start voice mode.
+**Talk to your computer from anywhere.** Your phone can be on cellular while your computer is on Wi-Fi at home. Claude handles the connection between your devices over the internet. Earpiece runs locally on your computer.
+
+Keep your computer awake and online with Claude Desktop open and Earpiece connected via MCP. On your phone, open the same connected conversation and start voice mode.
 
 Claude can use Slack, Gmail and Google Calendar alongside the desktop apps, coding agents and scripts you’ve connected through Earpiece.
 
@@ -55,7 +57,7 @@ Earpiece speaks MCP over stdio, so the assistant's app has to run local MCP serv
 
 For [voice mode on your phone](https://support.claude.com/en/articles/11101966-use-voice-mode), use a conversation that supports [local connectors through Claude Desktop](https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile). If Claude can’t list Earpiece’s adapters, check that the conversation is connected to the right computer and [Earpiece is running in Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
 
-Other MCP hosts that start a local command can run Earpiece too. Phone access depends on the host. Point the host at the installed server using an absolute path.
+Other MCP hosts that start a local command can run Earpiece too. For remote access, use a host that can pair devices and make local tools available to your phone. Earpiece needs no port forwarding or public server. Point the host at the installed server using an absolute path.
 
 ```json
 { "command": "node", "args": ["/home/<you>/.earpiece/app/dist/server.js"] }

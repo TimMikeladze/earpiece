@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1450" height="574" viewBox="0 0 1450 574" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title id="title">Talk to your computer from anywhere</title>
-<desc id="desc">Talk from anywhere while Claude Desktop is open on your connected computer with Earpiece running via MCP. Ask for a meeting briefing or start a brainstorming session that saves Markdown notes locally. In a separate request, start a pickup basketball app in Orca and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.</desc>
+<desc id="desc">Your phone and computer can be on different networks. Claude links your devices over the internet. Keep Claude Desktop open with Earpiece connected locally via MCP. Ask for a meeting briefing, save brainstorming notes as Markdown, or start a pickup basketball app in Orca and deploy it to Vercel. Earpiece also connects to desktop apps via Freefall and your own tools.</desc>
 <!-- Icon licenses
 MIT License
 
@@ -69,11 +69,14 @@ SOFTWARE.
 <symbol id="vercel-icon" viewBox="0 0 256 222" fill="currentColor" fill-rule="evenodd"><path d="m128 0l128 221.705H0z"/></symbol>
 </defs>
 <path d="M23 19h22q6 0 6 6v42q0 6-6 6H23q-6 0-6-6V25q0-6 6-6ZM29 26h10M30 66h8" stroke="#111111" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="76" y="57" font-size="34" font-weight="680" fill="#111111" text-anchor="start">Talk from anywhere</text>
-<path d="M430 46H539" stroke="#888888" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>
+<text x="76" y="42" font-size="32" font-weight="680" fill="#111111" text-anchor="start">Talk from anywhere</text>
+<text x="76" y="75" font-size="23" font-weight="400" fill="#555555" text-anchor="start">No shared network needed.</text>
+<path d="M430 46H455M514 46H539" stroke="#888888" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>
+<path d="M465 46a19 19 0 1 0 38 0a19 19 0 1 0-38 0M465 46h38M484 27c-11 10-11 28 0 38 11-10 11-28 0-38Z" stroke="#555555" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <g transform="translate(50 0)">
 <path d="M530 57V32q0-5 5-5h44q5 0 5 5v25M522 58h70l-5 7h-60Z" stroke="#111111" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="616" y="55" font-size="26" font-weight="500" fill="#111111" text-anchor="start">Keep Claude Desktop open with Earpiece connected via MCP.</text>
+<text x="616" y="42" font-size="30" font-weight="650" fill="#111111" text-anchor="start">Claude links your devices over the internet</text>
+<text x="616" y="75" font-size="23" font-weight="400" fill="#555555" text-anchor="start">Keep Claude Desktop open with Earpiece connected via MCP.</text>
 </g>
 <path d="M14 96H1436" stroke="#888888" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <g transform="translate(0 112)">
