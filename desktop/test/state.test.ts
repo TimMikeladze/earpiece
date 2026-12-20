@@ -32,3 +32,16 @@ describe("showIn", () => {
 		expect(loadState(path).showIn).toBe("dock");
 	});
 });
+
+describe("section", () => {
+	test("opens on General until a section is picked, then on that one", () => {
+		const path = file({});
+		expect(loadState(path).section).toBe("general");
+		saveState({ ...loadState(path), section: "adapters" }, path);
+		expect(loadState(path).section).toBe("adapters");
+	});
+
+	test("a section that no longer exists falls back to General", () => {
+		expect(loadState(file({ section: "report" })).section).toBe("general");
+	});
+});

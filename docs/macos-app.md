@@ -34,7 +34,7 @@ Earpiece is a stdio MCP server. Claude Desktop starts it. You talk to your phone
 
 ### Status: would a call get through
 
-The menu bar icon shows whether a call would get through; a red dot means a check fails. Clicking it opens the Earpiece window on General. While a check fails, every other section shows a red banner ("Earpiece isn't set up. Calls won't get through: Claude Desktop.") with **Open Status**, and the Status item in the sidebar gets a red mark. The Status section is one checklist. Failing and warning checks come first with their fixes; passing checks collapse to one line each, and a click shows the full detail.
+The menu bar icon shows whether a call would get through; a red dot means a check fails. Clicking it opens the Earpiece window on the section you picked last, General the first time. While a check fails, every other section shows a red banner ("Earpiece isn't set up. Calls won't get through: Claude Desktop.") with **Open Status**, and the Status item in the sidebar gets a red mark. The Status section is one checklist. Failing and warning checks come first with their fixes; passing checks collapse to one line each, and a click shows the full detail.
 
 | Check | Source | Fix offered |
 |---|---|---|
@@ -109,9 +109,9 @@ The one change to the Node server, and useful without the app. After each `tools
 
 - Electrobun 2, with Bun as the main process and React, Tailwind and shadcn in the webviews. `desktop/src/bun` is the main process, `desktop/src/mainview` the app window (Status and settings sections), `desktop/src/shared` the RPC types.
 - No Dock icon by default: a `postBuild` hook sets `LSUIElement` in the bundle's `Info.plist`, because Electrobun has no option for it. **Show in** under General switches at runtime with `Utils.setDockIconVisible`, so Dock or Both needs no rebuild. Dock only removes the tray icon. With a Dock icon the app also gets a menu bar with Settings (Cmd+,), Quit (Cmd+Q), Edit and Window. Clicking the Dock icon, or opening the app again from Finder or Spotlight, opens the app window. Electrobun shows the Dock icon on every reopen, so in menu-bar mode the app hides it again.
-- Clicking the tray icon opens or focuses the app window; it opens on General. An earlier popover under the icon was dropped: macOS often refused to focus it, so it closed itself right after opening. The tray icons are drawn as PNGs at startup. Electrobun's `setImage` drops the template flag, so a state change recreates the tray.
+- Clicking the tray icon opens or focuses the app window, on the section picked last (`section` in `desktop.json`). An earlier popover under the icon was dropped: macOS often refused to focus it, so it closed itself right after opening. The tray icons are drawn as PNGs at startup. Electrobun's `setImage` drops the template flag, so a state change recreates the tray.
 - System facts come from `pmset`, `ioreg`, `ps` and `route`, polled every 5 seconds. Tasks are refreshed every 30 seconds through the app's server copy.
-- App state (`showIn`, launch at login, the last update notified) is in `~/.earpiece/desktop.json`. Keys left by older versions (`sessions`, `awayMinutes`) are dropped on the next save. An unknown `showIn` falls back to `menu-bar`, so a bad edit can't hide both icons.
+- App state (`showIn`, launch at login, the last section picked, the last update notified) is in `~/.earpiece/desktop.json`. Keys left by older versions (`sessions`, `awayMinutes`) are dropped on the next save. An unknown `showIn` falls back to `menu-bar`, so a bad edit can't hide both icons.
 - Node is still required. Run setup opens Terminal with `npx earpiece`.
 - To try it without touching your real setup, start it with `EARPIECE_HOME` pointing at a scratch folder and `EARPIECE_CLAUDE_CONFIG` at a copy of `claude_desktop_config.json`. `EARPIECE_DESKTOP_DRIVE=<file>` makes the app read steps from that file (click the tray icon, run script in one of its windows), which is how the windows were clicked through without a mouse.
 

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDownToLine, AudioLines, Blocks, FolderGit2, Loader2, Phone, RotateCw, ScrollText, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import type { SaveResult, SettingsData, UpdateInfo } from "../../shared/types";
+import type { SaveResult, SectionId, SettingsData, UpdateInfo } from "../../shared/types";
 import { Button } from "@/components/ui/button";
 import { StateIcon } from "@/components/status";
 import { cn } from "@/lib/utils";
@@ -18,22 +18,35 @@ const SECTIONS = [
 	{ id: "adapters", label: "Adapters", icon: Blocks, tile: "bg-violet-500" },
 	{ id: "projects", label: "Projects", icon: FolderGit2, tile: "bg-emerald-600" },
 	{ id: "instructions", label: "Instructions", icon: ScrollText, tile: "bg-orange-500" },
-] as const;
-type Section = (typeof SECTIONS)[number]["id"];
+] as const satisfies readonly { id: SectionId; label: string; icon: unknown; tile: string }[];
+type Section = SectionId;
 
 type ConfigSection = Exclude<Section, "status">;
 
-// The app's one window. It opens on General; a banner points to Status while a check fails.
+// The app's one window. It opens on the section picked last (General at first); a banner points to Status while a check fails.
 export default function Settings() {
 	const [data, setData] = useState<SettingsData | null>(null);
 	const [restart, setRestart] = useState(false);
-	const [section, setSection] = useState<Section>("general");
+	const [section, setSectionState] = useState<Section>("general");
+	const restored = useRef(false);
 	const [dirty, setDirty] = useState<Partial<Record<Section, boolean>>>({});
 	const [snapshot] = useSnapshot();
 	const [dismissed, setDismissed] = useState<string | null>(null);
 	const notReady = snapshot !== null && !snapshot.ready;
 	const update = snapshot?.update && snapshot.update.latest !== dismissed ? snapshot.update : null;
-	const reload = () => api.settings({}).then(setData);
+	const reload = () => api.settings({}).then((next) => {
+		setData(next);
+		// Only the first load restores the section; later reloads follow a save.
+		if (!restored.current) {
+			restored.current = true;
+			setSectionState(next.section);
+		}
+	});
+	function setSection(id: Section) {
+		restored.current = true;
+		setSectionState(id);
+		void api.saveSettings({ section: id });
+	}
 	useEffect(() => void reload(), []);
 
 	function saved(result: SaveResult) {

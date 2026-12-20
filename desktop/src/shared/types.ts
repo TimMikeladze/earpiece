@@ -98,6 +98,10 @@ export interface ProjectForm {
 	worktreeRoot: string;
 }
 
+// The app window's sidebar sections.
+export const SECTION_IDS = ["status", "general", "commands", "adapters", "projects", "instructions"] as const;
+export type SectionId = (typeof SECTION_IDS)[number];
+
 // Where the app shows itself: the tray icon, the Dock icon, or both.
 export type ShowIn = "menu-bar" | "dock" | "both";
 
@@ -112,6 +116,7 @@ export interface SettingsData {
 	instructionsMode: "append" | "replace";
 	launchAtLogin: boolean;
 	showIn: ShowIn;
+	section: SectionId;
 	error: string | null;
 }
 
@@ -141,6 +146,7 @@ export type EarpieceRPC = {
 					projects?: ProjectForm[];
 					launchAtLogin?: boolean;
 					showIn?: ShowIn;
+					section?: SectionId;
 				};
 				response: SaveResult;
 			};

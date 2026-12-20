@@ -96,6 +96,7 @@ const settings: SettingsData = {
 	instructionsMode: "append",
 	launchAtLogin: false,
 	showIn: "menu-bar",
+	section: "general",
 	error: params.get("error") ? "Invalid YAML in config.yaml: bad indentation of a mapping entry at line 14" : null,
 };
 

@@ -381,6 +381,7 @@ const handlers = {
 			instructionsMode: config.instructionsMode ?? "append",
 			launchAtLogin: state.launchAtLogin,
 			showIn: state.showIn,
+			section: state.section,
 			error,
 		};
 	},
@@ -399,6 +400,10 @@ const handlers = {
 			state = { ...state, ...(params.launchAtLogin !== undefined ? { launchAtLogin: params.launchAtLogin } : {}), ...(params.showIn !== undefined ? { showIn: params.showIn } : {}) };
 			saveState(state);
 			if (params.showIn !== undefined) applyShowIn(state.showIn);
+		}
+		if (params.section !== undefined && params.section !== state.section) {
+			state = { ...state, section: params.section };
+			saveState(state);
 		}
 		const touchesConfig = ["freefall", "instructions", "instructionsMode", "projects"].some((key) => key in params);
 		if (!touchesConfig) return { ok: true, message: "Saved.", restartNeeded: false } satisfies SaveResult;
