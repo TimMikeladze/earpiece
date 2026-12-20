@@ -5,8 +5,8 @@ Use Claude’s voice mode on your phone to run Claude Code or Codex on your comp
 Earpiece runs locally as an MCP server for Claude Desktop. Keep your computer awake and online with Claude Desktop open. Claude handles the connection, so you can use cellular data without opening a port on your computer.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg?v=2">
-  <img src="./assets/cover-light.svg?v=2" width="100%" alt="Keep Claude Desktop open with Earpiece connected over MCP. Claude uses connected apps and calls Earpiece for coding agents, desktop apps via Freefall and custom tools. ChatGPT requires remote MCP.">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/voice-dark.svg">
+  <img src="./assets/voice-light.svg" width="100%" alt="Keep Claude Desktop open with Earpiece connected over MCP. Claude uses connected apps and calls Earpiece for coding agents, desktop apps via Freefall and custom tools. ChatGPT requires remote MCP.">
 </picture>
 
 ## Get started

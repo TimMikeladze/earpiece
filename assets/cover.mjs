@@ -121,5 +121,5 @@ const themes = {
   dark: ["#ffffff", "#111111", "#bcbcbc", "#888888"],
 };
 for (const [theme, palette] of Object.entries(themes)) {
-  writeFileSync(new URL(`cover-${theme}.svg`, import.meta.url), render(...palette));
+  writeFileSync(new URL(`voice-${theme}.svg`, import.meta.url), render(...palette));
 }
