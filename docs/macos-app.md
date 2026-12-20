@@ -47,9 +47,9 @@ The menu bar icon shows whether a call would get through. Clicking it opens a po
 | Earpiece registered | `claude_desktop_config.json` entry, same parser as setup | Run setup |
 | Config valid | `node ~/.earpiece/app/dist/cli.js check` | Show the error with the YAML line |
 | Config applied | Config mtime newer than Claude Desktop's launch time | Restart Claude Desktop (asks first; open conversations reload) |
-| Last call from your phone | Newest entry in the activity journal. An installed server without the journal asks for setup instead | Test the line |
+| Phone reaches this Mac | Newest entry in the activity journal. An installed server without the journal asks for an update instead | Test from your phone |
 
-**Go out** (labelled **Go out anyway** while a check fails) turns on on-call mode: holds the sleep assertion, starts the away clock and switches the icon. **Test the line** shows "Ask in voice mode: which Earpiece adapters are available?" and waits up to 10 minutes for the next entry in the journal. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "Heard from your phone 12s ago" means the whole path works.
+**Go out** (labelled **Go out anyway** while a check fails) turns on on-call mode: holds the sleep assertion, starts the away clock and switches the icon. **Test from your phone** shows "On your phone, open Claude in voice mode and ask: “Which Earpiece adapters are available?”" and waits up to 10 minutes for the next entry in the journal. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "It works. Your phone reached this Mac 12 s ago" means the whole path works.
 
 ### While you're away: visible on the desk
 
@@ -135,7 +135,7 @@ Health had the right checks in the wrong form: a page you visit instead of a sta
 
 - Closing a laptop lid sleeps the Mac unless it's on power with an external display. The app warns; it doesn't change `pmset`.
 - If the Mac goes down, nothing tells your phone. A heartbeat to an outside notifier would, but that sends data off the machine. Not planned.
-- The app can't see which Claude conversation is connected to this computer. Test the line covers it indirectly.
+- The app can't see which Claude conversation is connected to this computer. Test from your phone covers it indirectly.
 - The away report only covers calls made after the journal ships.
 - Not signed with a Developer ID or notarized yet, so Gatekeeper blocks the DMG's app on first open. Right-click it and choose Open, or run `xattr -cr Earpiece.app`. `electrobun.config.ts` turns on signing and notarization when `ELECTROBUN_DEVELOPER_ID` is set. That needs a Developer ID Application certificate, and this Mac only has an Apple Development one.
 
@@ -144,7 +144,7 @@ Health had the right checks in the wrong form: a page you visit instead of a sta
 - [x] Activity journal in `server.ts`, config key, tests for each outcome and clipping
 - [x] `desktop/` Electrobun app, menu bar icon and status model
 - [x] Go-out checklist and on-call mode
-- [x] Test the line
+- [x] Test from your phone
 - [x] Away report and history
 - [x] Settings: voice command editor with check, then adapters, projects, instructions
 - [x] DMG and app icon

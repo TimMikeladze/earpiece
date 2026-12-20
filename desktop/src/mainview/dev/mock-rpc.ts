@@ -42,7 +42,7 @@ function checks(): Check[] {
 		{ id: "registered", label: "Earpiece registered", state: "ok", detail: "/Users/me/.earpiece/app/dist/cli.js" },
 		{ id: "config", label: "Config valid", state: "ok", detail: "earpiece check passed. 31 tools." },
 		{ id: "applied", label: "Config applied", state: "ok", detail: "Claude Desktop started after the last edit." },
-		{ id: "last-call", label: "Last call from your phone", state: "ok", detail: "2 min ago: check_in." },
+		{ id: "last-call", label: "Phone reaches this Mac", state: "ok", detail: "Yes. Your phone last used Earpiece 2 min ago (check_in)." },
 	];
 }
 

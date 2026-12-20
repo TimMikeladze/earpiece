@@ -120,14 +120,14 @@ function TestLine({ snapshot }: { snapshot: Snapshot }) {
 		<div className={cn("mx-2 mt-2 rounded-lg border px-3 py-2.5 text-xs", heard ? "border-ok/30 bg-ok/10" : "bg-card")}>
 			{heard ? (
 				<p className="flex items-center gap-2 font-medium text-ok">
-					<StateIcon state="ok" /> Heard from your phone {ago(heard.at)}: {heard.tool}. The whole path works.
+					<StateIcon state="ok" /> It works. Your phone reached this Mac {ago(heard.at)} ({heard.tool}).
 				</p>
 			) : (
 				<div className="flex flex-col gap-1">
 					<p className="flex items-center gap-2 font-medium">
-						<Loader2 className="size-3.5 animate-spin text-primary" /> Waiting for your phone
+						<Loader2 className="size-3.5 animate-spin text-primary" /> Waiting for your phone…
 					</p>
-					<p className="text-muted-foreground">Ask in voice mode: “Which Earpiece adapters are available?”</p>
+					<p className="text-muted-foreground">On your phone, open Claude in voice mode and ask: “Which Earpiece adapters are available?”</p>
 				</div>
 			)}
 		</div>
@@ -211,7 +211,7 @@ function BeforeYouLeave({ snapshot, onChange }: { snapshot: Snapshot; onChange: 
 						setBusy(null);
 					}}
 				>
-					<Radio /> Test the line from your phone
+					<Radio /> Test from your phone
 				</Button>
 			</div>
 			<Footer snapshot={snapshot} />

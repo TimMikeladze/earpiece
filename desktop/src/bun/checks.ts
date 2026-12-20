@@ -97,13 +97,13 @@ function configApplied(p: Probes): Check {
 }
 
 function lastCall(p: Probes): Check {
-	const base = { id: "last-call", label: "Last call from your phone" };
+	const base = { id: "last-call", label: "Phone reaches this Mac" };
 	if (p.registration.ok && !p.journalSupported) {
-		return { ...base, state: "warn", detail: "The installed Earpiece is too old to log what voice asks it to do. Run setup to update it, then restart Claude Desktop.", action: { id: "run-setup", label: "Run setup in Terminal" } };
+		return { ...base, state: "warn", detail: "Can't check yet: your copy of Earpiece is out of date. Update it, then restart Claude Desktop.", action: { id: "run-setup", label: "Update Earpiece" } };
 	}
-	if (!p.journal) return { ...base, state: "warn", detail: "The activity log is off (activityFile: false), so the app can't see calls from your phone." };
-	if (!p.lastCall) return { ...base, state: "warn", detail: "Earpiece hasn't been called from your phone yet. Test the line to check the whole path.", action: { id: "test-line", label: "Test the line" } };
-	return { ...base, state: "ok", detail: `${ago(p.lastCall.at, p.now)[0].toUpperCase()}${ago(p.lastCall.at, p.now).slice(1)}: ${p.lastCall.tool}.` };
+	if (!p.journal) return { ...base, state: "warn", detail: "Can't check: activity logging is turned off in config.yaml (activityFile: false)." };
+	if (!p.lastCall) return { ...base, state: "warn", detail: "Not checked yet. Try it once from your phone.", action: { id: "test-line", label: "Test from your phone" } };
+	return { ...base, state: "ok", detail: `Yes. Your phone last used Earpiece ${ago(p.lastCall.at, p.now)} (${p.lastCall.tool}).` };
 }
 
 export function buildChecks(p: Probes): Check[] {
