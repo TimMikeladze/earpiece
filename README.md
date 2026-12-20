@@ -2,10 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/cover-dark.svg">
-  <img src="./assets/cover-light.svg" width="100%" alt="Speak to Claude Desktop or another MCP host. Your assistant can use connected apps like Slack, Gmail and Calendar. Through Earpiece it can also reach coding agents, desktop apps via Freefall, and your own scripts, CLIs and MCP servers.">
+  <img src="./assets/cover-light.svg" width="100%" alt="Talk from anywhere on your phone in a conversation connected to your computer. Keep the computer awake and online with Claude Desktop open and Earpiece connected via MCP. Claude can use connected apps, coding agents, desktop apps via Freefall and your own tools.">
 </picture>
 
-**Use your voice to work across your apps and your computer.** Start a conversation on your phone or computer. Claude Desktop can use the services you’ve connected, like Slack, Gmail and Google Calendar. Earpiece runs locally and adds tools for your desktop, coding agents and scripts to that same conversation.
+**Talk to your computer from anywhere.** Keep your computer awake and online with Claude Desktop open and Earpiece connected via MCP. On your phone, open a conversation connected to that computer and start voice mode.
+
+Claude can use Slack, Gmail and Google Calendar alongside the desktop apps, coding agents and scripts you’ve connected through Earpiece.
 
 - “Catch me up before my next meeting.” A [meeting briefing](docs/voice-commands.md#meeting-briefing) combines your calendar, email and chat with updates from local projects.
 - “Read me the error on my screen.” With [Freefall enabled](#use-freefall), your assistant can see the dialog. You can also approve a task in the app.
@@ -25,7 +27,7 @@ You need Node.js 18 or newer and Claude Desktop or another MCP host that runs lo
    On macOS it asks before installing anything missing with Homebrew. On Linux it lists what's missing for your package manager. Then it writes `~/.earpiece/config.yaml`, registers Earpiece with Claude Desktop (after backing up its config), checks that Earpiece starts, and on macOS offers to restart Claude Desktop.
 
 2. Quit and reopen Claude Desktop if setup didn't restart it. It has to stay open for Earpiece to answer.
-3. Start a voice conversation with Claude, on the computer or on your phone, and say "What's running?". On a first run nothing is running yet.
+3. In Claude Desktop, connect a conversation to this computer. Open the same conversation on your phone and ask in voice mode, “Which Earpiece adapters are available?” Claude should call `bridge_adapters` and read back the list.
 4. Start a task in one of your projects. Try "Find why checkout returns 500 in my-app. Don't change code yet." Ask "Check in on my-app" to hear what the agent is doing.
 5. Add your own phrases. Copy a recipe such as "brief me" from [config.example.yaml](config.example.yaml) into `~/.earpiece/config.yaml`, [check the config](#configure) and restart Claude Desktop.
 
@@ -48,9 +50,11 @@ Then ask it to "set up Earpiece". The same skill adds voice commands and edits y
 
 ## Which assistants work
 
-Earpiece speaks MCP over stdio, so the assistant's app has to run local MCP servers. Setup registers Earpiece with Claude Desktop. Claude's voice mode reaches it on that computer, and on your phone while Claude Desktop is open there. Setup writes the registration to `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and `~/.config/Claude/claude_desktop_config.json` on Linux.
+Earpiece speaks MCP over stdio, so the assistant's app has to run local MCP servers. Setup registers Earpiece with Claude Desktop. It writes the registration to `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and `~/.config/Claude/claude_desktop_config.json` on Linux.
 
-Any other MCP host that starts a local command can run it too. Point the host at the installed server, using the absolute path to your home folder.
+For [voice mode on your phone](https://support.claude.com/en/articles/11101966-use-voice-mode), use a conversation that supports [local connectors through Claude Desktop](https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile). If Claude can’t list Earpiece’s adapters, check that the conversation is connected to the right computer and [Earpiece is running in Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
+
+Other MCP hosts that start a local command can run Earpiece too. Phone access depends on the host. Point the host at the installed server using an absolute path.
 
 ```json
 { "command": "node", "args": ["/home/<you>/.earpiece/app/dist/server.js"] }

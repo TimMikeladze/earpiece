@@ -11,7 +11,7 @@ const symbols = marks.map(name => {
   return `<symbol id="${name}" viewBox="${viewBox}" fill="currentColor" fill-rule="evenodd">${paths}</symbol>`;
 }).join("\n");
 
-const desc = "Speak to Claude Desktop or another MCP host. Your assistant can use connected apps like Slack, Gmail and Calendar. Through Earpiece it can also reach coding agents, desktop apps via Freefall, and your own scripts, CLIs and MCP servers.";
+const desc = "Talk from anywhere on your phone in a conversation connected to your computer. Keep the computer awake and online with Claude Desktop open and Earpiece connected via MCP. Claude can use connected apps, coding agents, desktop apps via Freefall and your own tools.";
 const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 function render(ink, paper, muted, line) {
@@ -26,6 +26,15 @@ function render(ink, paper, muted, line) {
   const logo = (id, cx, cy, size) =>
     draw(`<use xlink:href="#${id}" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" color="${ink}"/>`);
   const arrow = (x, y) => stroke(`M${x - 8} ${y - 7}l8 7-8 7`, line, 2.5);
+
+  // Show what travels with you and what stays running on the computer.
+  stroke("M23 19h22q6 0 6 6v42q0 6-6 6H23q-6 0-6-6V25q0-6 6-6ZM29 26h10M30 66h8", ink, 3.5);
+  text(76, 57, "Talk from anywhere", 34, 680, ink, "start");
+  draw(`<path d="M430 46H489" stroke="${line}" stroke-dasharray="1 9" stroke-width="3" stroke-linecap="round"/>`);
+  stroke("M530 57V32q0-5 5-5h44q5 0 5 5v25M522 58h70l-5 7h-60Z", ink, 3.5);
+  text(616, 55, "Keep Claude Desktop open with Earpiece connected via MCP.", 26, 500, ink, "start");
+  stroke("M14 96H1386", line, 1);
+  draw('<g transform="translate(0 112)">');
 
   // Spoken requests go to the assistant. Only the local branch uses Earpiece.
   const requests = [
@@ -93,8 +102,9 @@ function render(ink, paper, muted, line) {
   stroke("M1007 408h15M1014.5 400.5v15", line, 2.5);
   logo("mcp", 1059, 408, 44);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1400" height="462" viewBox="0 0 1400 462" role="img" aria-labelledby="title desc" font-family="${sans}">
-<title id="title">One voice conversation across your apps and computer</title>
+  draw("</g>");
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1400" height="574" viewBox="0 0 1400 574" role="img" aria-labelledby="title desc" font-family="${sans}">
+<title id="title">Talk to your computer from anywhere</title>
 <desc id="desc">${desc}</desc>
 <!-- Icon licenses
 ${licenses}
