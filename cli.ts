@@ -15,6 +15,7 @@ Commands:
 Setup options:
   --yes          Accept every default and install missing tools without asking
   --no-install   Never run installers
+  --freefall     Enable the installed Freefall CLI for screen access and desktop tasks
 `;
 
 const argv = process.argv.slice(2);
@@ -45,6 +46,7 @@ if (flags.has("--help") || flags.has("-h") || command === "help") {
       yes,
       interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
       allowInstall: !flags.has("--no-install"),
+      freefall: flags.has("--freefall"),
     });
   } catch (error) {
     const cancelled = error instanceof Error && (error.name === "AbortError" || /aborted/i.test(error.message));

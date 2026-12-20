@@ -51,6 +51,7 @@ beforeEach(async () => {
   repoHost = "local";
   ctx = {
     which: async (bin) => bin,
+    mcp: async () => { throw new Error("Unexpected MCP call"); },
     exec: async (bin, args, options) => {
       if (bin === "git") return execGit(bin, args, options);
       cliCalls.push([...args]);
@@ -128,7 +129,9 @@ test("moves one linked Git worktree, keeps its files, and checks the new Orca ad
   await git("worktree", "add", "-qb", "topic", source, "main");
   await writeFile(join(source, "untracked.txt"), "keep this");
 
-  const response = JSON.parse(await move(`id:${worktreeId(source)}`, dest));
+  const output = await move(`id:${worktreeId(source)}`, dest);
+  if (typeof output !== "string") throw new Error("Expected a text receipt");
+  const response = JSON.parse(output);
 
   expect(worktreeMoveAction.needsApproval).toBe(true);
   expect(response.result).toMatchObject({ previousPath: source, worktree: { id: worktreeId(dest), path: dest } });

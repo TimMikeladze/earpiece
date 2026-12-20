@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { root } from "./bridge-client.js";
+import { executableFixture, root } from "./bridge-client.js";
 
 const node = spawnSync("node", ["-p", "process.execPath"], { encoding: "utf8" }).stdout.trim();
 
@@ -190,3 +190,31 @@ test.skipIf(process.platform === "darwin")("off macOS, reports missing tools wit
     rmSync(home, { recursive: true, force: true });
   }
 }, 30_000);
+
+test("Freefall needs explicit opt-in and keeps a single Earpiece registration", () => {
+  const { home, bin } = sandbox();
+  try {
+    const cli = join(bin, "freefall");
+    const path = join(home, ".earpiece", "config.yaml");
+    const missing = runSetup(home, ["--no-install", "--freefall"]);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain("Freefall CLI missing");
+    expect(existsSync(path)).toBe(false);
+    const log = join(home, "calls.jsonl");
+    symlinkSync(node, join(bin, "node"));
+    symlinkSync(executableFixture("fake-freefall", bin), cli);
+    expect(runSetup(home, ["--no-install", "--yes"]).status).toBe(0);
+    expect(readFileSync(path, "utf8")).not.toContain("freefall");
+    expect(runSetup(home, ["--no-install", "--freefall"], { FREEFALL_TEST_LOG: log }).status).toBe(0);
+    expect(readFileSync(log, "utf8")).toContain("tools/list");
+    expect(readFileSync(log, "utf8")).not.toContain("tools/call");
+    const saved = readFileSync(path, "utf8");
+    expect(saved).toContain("freefall: true");
+    expect(saved).toContain("freefall: " + cli);
+    expect(Object.keys(JSON.parse(readFileSync(desktopConfig(home), "utf8")).mcpServers)).toEqual(["earpiece"]);
+    expect(runSetup(home, ["--no-install"]).status).toBe(0);
+    expect(readFileSync(path, "utf8")).toBe(saved);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});

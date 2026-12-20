@@ -1,6 +1,6 @@
 ---
 name: earpiece
-description: Set up, configure and troubleshoot Earpiece, the local MCP server that lets a voice assistant (Claude through Claude Desktop by default) drive coding agents and CLI apps on the user's computer, with built-in adapters for Orca, Claude Code, Codex and tmux. Use when installing or updating Earpiece, adding or changing a voice command, trigger phrase or Earpiece's custom instructions, changing a project's default agent, launcher or worktree path, or when Earpiece's tools are missing from Claude Desktop.
+description: Set up, configure and troubleshoot Earpiece, the local MCP server that lets a voice assistant (Claude through Claude Desktop by default) drive coding agents and CLI apps on the user's computer, with built-in adapters for Orca, Claude Code, Codex, tmux and optional Freefall. Use when installing or updating Earpiece, adding or changing a voice command, trigger phrase or Earpiece's custom instructions, changing a project's default agent, launcher or worktree path, or when Earpiece's tools are missing from Claude Desktop.
 ---
 
 # Earpiece
@@ -19,6 +19,10 @@ Your shell has no TTY, so setup asks nothing; the user answers through you.
 2. For each tool the output lists as `missing` with an install command, ask the user whether to install it, quoting the command. Run the ones they approve, then run step 1 again.
 3. Ask which agent Orca should start by default and where their projects live if the config has no `defaultAgent` or `projectsRoot`. Apply the answers with the config steps below.
 4. Tell the user to quit and reopen Claude Desktop, then say "What's running?". If they ask you to restart it on macOS: `osascript -e 'quit app "Claude"'`, wait for it to exit, `open -a Claude`. Elsewhere, ask them to restart it.
+
+## Enable Freefall
+
+Only when the user asks for Freefall screen access, run `npx earpiece setup --no-install --freefall` with the Freefall CLI on PATH. Setup checks the MCP tool list and stores the path. If needed, set `binaries.freefall` to the absolute CLI path first. No extra Claude Desktop registration is needed. Restart the host and test with `freefall_status` without an ID. Screen questions may share images with the assistant or Freefall model. Starts default to dry-run and require approval of the prompt and mode. Stop needs approval and affects the current Freefall session.
 
 ## Edit the config
 

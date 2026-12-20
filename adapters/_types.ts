@@ -1,3 +1,5 @@
+import type { callMcp, ToolResult } from "../mcp-client.js";
+
 export type ToolArguments = Record<string, unknown>;
 
 export interface ParameterSchema {
@@ -5,6 +7,7 @@ export interface ParameterSchema {
   description?: string;
   items?: ParameterSchema;
   default?: unknown;
+  enum?: readonly string[];
 }
 
 export interface CommandOptions {
@@ -26,6 +29,7 @@ export type Exec = (bin: string, args: readonly string[], options?: CommandOptio
 export interface AdapterContext {
   exec: Exec;
   which: (bin: string) => Promise<string>;
+  mcp: typeof callMcp;
 }
 
 interface ActionOptions {
@@ -45,12 +49,13 @@ export type Action<Args extends ToolArguments = ToolArguments> = ActionOptions &
     run?: never;
   }
   | {
-    run(ctx: AdapterContext, args: Args): string | Promise<string>;
+    run(ctx: AdapterContext, args: Args): string | ToolResult | Promise<string | ToolResult>;
     args?: never;
   }
 );
 
 export interface Adapter {
+  enabled?: boolean;
   name: string;
   label?: string;
   bin: string;

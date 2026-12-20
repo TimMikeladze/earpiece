@@ -35,6 +35,10 @@
         "pattern": "\\S"
       }
     },
+    "freefall": {
+      "description": "Enable the Freefall desktop adapter. Defaults to false.",
+      "type": "boolean"
+    },
     "stateFile": {
       "description": "Task registry file.",
       "type": "string",

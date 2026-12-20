@@ -8,6 +8,7 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isMap } from "yaml";
 import * as z from "zod";
+import { probeMcpTools } from "./mcp-client.js";
 import { probeServer } from "./check-config.js";
 import {
   bridgeConfigPath, bridgeHome, configFromEnvironment, legacyConfigEnv, readBridgeConfig, resolveConfigPaths,
@@ -214,12 +215,18 @@ const starterCommand = {
   prompt: "Call tasks, then check_in on anything waiting on me. One sentence per task.",
 };
 
+function findFreefall(config: BridgeConfig, path: string) {
+  const bin = resolveConfigPaths(config, dirname(path)).binaries?.freefall ?? "freefall";
+  return findExecutable(bin);
+}
+
 interface ConfigChoices {
+  freefall?: boolean;
   prompt: Prompter;
   present: Set<string>;
 }
 
-async function writeBridgeConfig(path: string, existingEnv: NodeJS.ProcessEnv, schema: string, { prompt, present }: ConfigChoices) {
+async function writeBridgeConfig(path: string, existingEnv: NodeJS.ProcessEnv, schema: string, { prompt, present, freefall }: ConfigChoices) {
   const original = existsSync(path) ? readFileSync(path, "utf8") : undefined;
   const { config, document } = readBridgeConfig(path);
   const previous = resolveConfigPaths(configFromEnvironment(existingEnv), process.cwd());
@@ -229,6 +236,23 @@ async function writeBridgeConfig(path: string, existingEnv: NodeJS.ProcessEnv, s
   if (orca) binaries.orca = orca;
 
   const next: BridgeConfig = { ...previous, ...config, ...overrides, binaries };
+
+  const cli = findFreefall(config, path);
+  if (cli) {
+    ok("Freefall CLI", cli);
+    const enable = freefall || (config.freefall === undefined && prompt.options.interactive && !prompt.options.yes &&
+      await prompt.confirm("Enable Freefall? The assistant can request screenshots and start approved desktop tasks.", { initial: false }));
+    if (enable) {
+      const available = await probeMcpTools(cli, ["mcp"]);
+      const required = ["observe", "decide", "run_task", "tasks", "task_status", "stop"];
+      const missing = required.filter(tool => !available.includes("freefall_" + tool));
+      if (missing.length) throw new Error(`Freefall MCP at ${cli} lacks tools: ${missing.join(", ")}`);
+      next.freefall = true;
+    }
+    if (next.freefall && !binaries.freefall?.includes("/")) binaries.freefall = cli;
+  } else if (config.freefall || findApp("Freefall.app")) {
+    missing("Freefall CLI", "Set binaries.freefall to the executable that supports freefall mcp.");
+  }
 
   if (!next.defaultAgent && present.has("Orca") && prompt.options.interactive && !prompt.options.yes) {
     const agents = [["claude", "Claude Code"], ["codex", "Codex"]] as const;
@@ -242,7 +266,7 @@ async function writeBridgeConfig(path: string, existingEnv: NodeJS.ProcessEnv, s
     if (root !== "~/workspace") next.projectsRoot = root;
   }
 
-  for (const key of ["defaultAgent", "projectsRoot", "adaptersDir", "maxOutput"] as const) {
+  for (const key of ["defaultAgent", "projectsRoot", "adaptersDir", "maxOutput", "freefall"] as const) {
     if (next[key] !== config[key]) document.set(key, next[key]);
   }
   const changedBinaries = Object.entries(binaries).filter(([key, value]) =>
@@ -362,6 +386,7 @@ async function restartClaude(prompt: Prompter) {
 
 // ---------- setup ----------
 export interface SetupOptions extends PromptOptions {
+  freefall?: boolean;
   allowInstall: boolean;
 }
 
@@ -382,7 +407,10 @@ export async function setup(options: SetupOptions) {
       .find((path) => path && !legacyConfigPaths().includes(resolve(path)));
     const yamlPath = bridgeConfigPath(process.env.EARPIECE_CONFIG || registered);
     migrateLegacyFiles(yamlPath);
-    readBridgeConfig(yamlPath);
+    const { config } = readBridgeConfig(yamlPath);
+    if (options.freefall && !findFreefall(config, yamlPath)) {
+      throw new Error("Freefall CLI missing. Install the Freefall CLI or set binaries.freefall in " + yamlPath);
+    }
 
     const present = await checkTools(prompt, options.allowInstall);
 
@@ -392,7 +420,7 @@ export async function setup(options: SetupOptions) {
     const server = join(root, "dist", "server.js");
 
     step("Config");
-    const { next, changed, created } = await writeBridgeConfig(yamlPath, env, join(root, "config.schema.json"), { prompt, present });
+    const { next, changed, created } = await writeBridgeConfig(yamlPath, env, join(root, "config.schema.json"), { prompt, present, freefall: options.freefall });
     ok(yamlPath, created ? "created" : changed ? "updated" : "unchanged");
 
     step("Claude Desktop");
@@ -421,6 +449,11 @@ export async function setup(options: SetupOptions) {
     const probe = probeServer(process.execPath, [server], probeEnv);
     if (!probe.ok) throw new Error(`Earpiece failed to start:\n${probe.error}`);
     ok("Earpiece starts", `${probe.tools.length} tools`);
+    if (next.freefall) {
+      if (!probe.tools.includes("freefall_observe")) throw new Error("Freefall adapter missing. Check adaptersDir.");
+      ok("Freefall adapter enabled");
+      if (desktop.servers.freefall) console.log(yellow("  A separate Freefall registration also exists. Its calls bypass Earpiece approval and tracking."));
+    }
     if (next.binaries?.orca) checkOrca(process.execPath, [server], { ...process.env, ...env });
 
     const restarted = await restartClaude(prompt);

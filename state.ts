@@ -24,7 +24,14 @@ export interface TmuxSession {
 
 export type TmuxSessionStatus = "exited" | "waiting on you" | "running";
 
+export const freefallMode = z.enum(["dry-run", "guide", "background", "drive"]);
+
 const taskLocationSchema = z.discriminatedUnion("transport", [
+  z.strictObject({
+    transport: z.literal("freefall"),
+    taskId: z.int().positive(),
+    mode: freefallMode,
+  }),
   z.strictObject({
     transport: z.literal("orca"),
     terminal: z.string(),

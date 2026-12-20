@@ -7,7 +7,7 @@
 
 Control your computer by talking to a voice assistant. Earpiece is a local MCP server. The assistant calls its tools to start coding agents, send them follow-ups, run command-line tools and read back what happened.
 
-It ships adapters for Orca, Claude Code, Codex and any CLI in tmux. They're examples as much as features. An adapter for another app is one file that maps actions to that app's CLI, and a voice command turns a phrase into a multi-step workflow. Your coding agent can write both, so the set of things you can do by voice grows as you use it.
+It ships adapters for Orca, Claude Code, Codex and any CLI in tmux. Enable [Freefall](#use-freefall) to ask about your screen or control an app without a CLI. An adapter for another app is one file that maps actions to that app's CLI, and a voice command turns a phrase into a multi-step workflow. Your coding agent can write both, so the set of things you can do by voice grows as you use it.
 
 The assistant keeps its other tools during the call. If it can already reach Slack, your browser or your calendar, one spoken request can use those and Earpiece together.
 
@@ -66,6 +66,22 @@ Any other MCP host that starts a local command can run it too. Point the host at
 
 ChatGPT only connects to remote MCP servers over SSE or streamable HTTP ([OpenAI developer mode](https://developers.openai.com/api/docs/guides/developer-mode)). Earpiece doesn't serve HTTP yet, so ChatGPT can't reach it.
 
+## Use Freefall
+
+Install the [Freefall CLI](https://github.com/walidboulanouar/freefall#command-line) separately. With `freefall` on your PATH, run
+
+```bash
+npx github:TimMikeladze/earpiece setup --freefall --no-install
+```
+
+Setup checks which tools `freefall mcp` provides and saves the executable path. Restart Claude Desktop and say "List my Freefall tasks". This checks the connection without taking a screenshot. For live input, open Freefall and grant permissions in the app.
+
+- "What does the dialog on my screen say?" sends the current JPEG to your assistant.
+- "Preview scrolling down in Freefall" starts a dry run after you approve. It can read the screen and send frames to the configured model. It won't scroll.
+- "Check in on desktop" reads the latest notes for a single matching task. If several match, use the task name or Earpiece ID.
+
+Freefall is off by default, including with `--yes`. Earpiece starts it on demand. A second Claude Desktop registration is unnecessary. See [modes, privacy and voice commands](docs/freefall.md).
+
 ## Example
 
 One 25-minute call from a phone, nothing typed:
@@ -92,7 +108,7 @@ The last three are recipes from [config.example.yaml](config.example.yaml). Copy
 
 ## How it works
 
-Earpiece only sees tool calls. The assistant does the listening and talking, and chooses tools from their descriptions and Earpiece's instructions. Each task you start is recorded in `~/.earpiece/tasks.yaml`, so `tasks` and `check_in` can find it later. Orca and tmux own the sessions themselves.
+Earpiece only sees tool calls. The assistant does the listening and talking, and chooses tools from their descriptions and Earpiece's instructions. Each task you start is recorded in `~/.earpiece/tasks.yaml`, so `tasks` and `check_in` can find it later. Orca, tmux and Freefall own the sessions themselves.
 
 Stopping an agent, closing a tab and moving a worktree need your yes. Orca tools need an explicit project, worktree or terminal, and the assistant asks when it's unclear.
 
@@ -110,6 +126,9 @@ projectsRoot: ~/workspace
 
 # Maximum characters of tool output returned to the assistant.
 maxOutput: 20000
+
+# Allow screen observation and approved GUI tasks through the Freefall CLI.
+freefall: false
 
 # Task registry used by tasks and check_in.
 stateFile: ~/.earpiece/tasks.yaml
@@ -164,6 +183,7 @@ These ship with Earpiece:
 | `claude` | Claude Code tasks in tmux and read-only questions in print mode |
 | `codex` | Codex tasks in tmux and read-only questions in exec mode |
 | `term` | Any command-line agent in tmux |
+| `freefall` | Optional screen questions and desktop tasks through `freefall mcp` |
 
 `tasks`, `check_in` and `bridge_adapters` come from Earpiece itself. [Orca tools](docs/orca-tools.md) lists each Orca tool and its arguments.
 

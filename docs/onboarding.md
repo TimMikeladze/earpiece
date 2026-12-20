@@ -30,6 +30,10 @@ npx github:TimMikeladze/earpiece   # the latest main
 7. Check: start the registered server and count tools; list Orca projects when Orca is configured.
 8. Offer to restart Claude Desktop if it's running, on macOS only. Never without an interactive yes.
 
+## Freefall
+
+Setup checks for a configured `binaries.freefall` or a `freefall` executable on PATH. With no preference saved, an interactive install offers to enable it, defaulting to no. `--yes` skips this question. Use `--freefall` to opt in explicitly. Setup lists the CLI's MCP tools before enabling the adapter. It never installs Freefall or registers a second server. See [Freefall](freefall.md).
+
 ## Migrating from agentic-voice-relay or agent-bridge
 
 Earpiece was called agentic-voice-relay, and agent-bridge before that. Setup migrates either install:

@@ -3,6 +3,7 @@ import { stripVTControlCharacters } from "node:util";
 import { stringify } from "yaml";
 import { getBridgeConfig } from "./config.js";
 import { capturePane, classify, lastLine, tmuxAtSocket, tmuxSessions } from "./adapters/_lib.js";
+import { freefallTasks } from "./adapters/freefall.js";
 import type { AdapterContext } from "./adapters/_types.js";
 import {
   agentForTerminal, defaultOrcaEnvironment, environmentArgs, listOrcaAgents, listOrcaTerminals, listOrcaWorktrees,
@@ -17,6 +18,7 @@ function normalize(value: string): string {
 }
 
 function taskKey(session: TaskLocation): string {
+  if (session.transport === "freefall") return `freefall:${session.taskId}`;
   if (session.transport === "tmux") {
     return JSON.stringify(session.socket && session.created
       ? [session.transport, session.socket, session.created]
@@ -60,12 +62,14 @@ interface TaskStatus {
   title?: string;
   output?: string[];
   gone?: boolean;
+  outcome?: string | null;
 }
 
 function taskObserver(ctx: AdapterContext) {
   const tmuxInventories = new Map<string | undefined, ReturnType<typeof tmuxSessions>>();
   const inventories = new Map<string | undefined, ReturnType<typeof orcaInventory>>();
   const observations = new Map<string, Promise<TaskStatus>>();
+  let desktop: ReturnType<typeof freefallTasks> | undefined;
   const unreadWorktrees = new Map<string, Promise<boolean>>();
 
   const inventory = (environment?: string) => {
@@ -91,6 +95,18 @@ function taskObserver(ctx: AdapterContext) {
 
   async function inspect(task: TaskInput, lines?: number): Promise<TaskStatus> {
     const location = task.session;
+    if (location.transport === "freefall") {
+      if (!getBridgeConfig().freefall) return { state: "unknown", status: "unavailable" };
+      desktop ??= freefallTasks(ctx);
+      const rows = await desktop.catch(() => undefined);
+      const current = rows?.find(row => row.task_id === location.taskId);
+      if (!current || current.title !== task.prompt) {
+        return { state: "unknown", status: "unavailable" };
+      }
+      const { title, state, outcome, notes } = current;
+      const status = outcome === "needs_input" ? "waiting on you" : outcome ?? (state === "active" ? "running" : state);
+      return { title, state, status, outcome, ...(lines ? { output: cleanOutput(notes.join("\n"), lines) } : {}) };
+    }
     if (location.transport === "tmux") {
       const exec = tmuxAtSocket(ctx.exec, location.socket);
       const active = tmuxInventories.get(location.socket) ?? tmuxSessions(exec, undefined, true);
@@ -156,7 +172,7 @@ function taskObserver(ctx: AdapterContext) {
     inspect,
     status(task: TaskEntry) {
       const location = task.session;
-      const key = JSON.stringify([taskKey(location), location.transport === "tmux" ? undefined : location.worktreeId]);
+      const key = JSON.stringify([taskKey(location), "worktreeId" in location ? location.worktreeId : undefined]);
       if (!observations.has(key)) observations.set(key, inspect(task));
       return observations.get(key)!;
     },
@@ -166,7 +182,17 @@ function taskObserver(ctx: AdapterContext) {
 async function currentTasks(observer: ReturnType<typeof taskObserver>) {
   const file = getBridgeConfig().stateFile;
   const entries = await readTasks(file);
-  const withStatus = await Promise.all(entries.map(async (task) => ({ ...task, ...await observer.status(task) })));
+  // Standalone Freefall uses an in-memory counter that can restart at 1.
+  const latest = new Map<number, string>();
+  for (const { session, id } of entries) {
+    if (session.transport === "freefall") latest.set(session.taskId, id);
+  }
+  const withStatus = await Promise.all(entries.map(async task => {
+    const { session, id } = task;
+    const superseded = session.transport === "freefall" && latest.get(session.taskId) !== id;
+    const status: TaskStatus = superseded ? { state: "unknown", status: "unavailable" } : await observer.status(task);
+    return { ...task, ...status };
+  }));
   const gone = new Set(withStatus.filter(({ gone }) => gone).map(({ id }) => id));
   await pruneTasks(file, gone);
   return withStatus.filter(({ gone }) => !gone);
@@ -189,7 +215,7 @@ function latestMatchingTasks(entries: TaskEntry[], query: string): TaskEntry[] {
   const matched = new Set<string>();
   const latest = new Map<string, TaskEntry>();
   for (const task of entries) {
-    const key = taskKey(task.session);
+    const key = task.session.transport === "freefall" ? task.id : taskKey(task.session);
     const { name, project, worktreePath } = task;
     if ([name, project, basename(project), worktreePath].some((value) => normalize(value) === query)) matched.add(key);
     const previous = latest.get(key);
@@ -198,7 +224,7 @@ function latestMatchingTasks(entries: TaskEntry[], query: string): TaskEntry[] {
   return [...matched].map((key) => latest.get(key)!);
 }
 
-type OrcaTask = TaskInput & { session: Exclude<TaskLocation, { transport: "tmux" }> };
+type OrcaTask = TaskInput & { session: Extract<TaskLocation, { transport: "orca" | "orca-chat" }> };
 
 async function findInOrca(
   ctx: AdapterContext, query: string, observer: ReturnType<typeof taskObserver>, selection: RegExpExecArray | null,
@@ -267,9 +293,16 @@ export async function checkIn(ctx: AdapterContext, target: unknown, requestedLin
   const entries = await currentTasks(observer);
   const q = normalize(query);
   const direct = entries.find(({ id }) => normalize(id) === q);
+  const desktop = /^freefall:[0-9]+$/.test(q)
+    ? entries.filter(({ session }) => session.transport === "freefall" && taskKey(session) === q).at(-1)
+    : undefined;
+  if (!direct && !desktop && /^freefall:[0-9]+$/.test(q)) throw new Error("No matching Freefall task in Earpiece.");
   const selection = /^(orca-terminal|orca-chat):([^:]+):([^:]+)$/.exec(query);
-  const task = direct ?? (selection ? undefined : oneSession(latestMatchingTasks(entries, q), query, ({ id }) => id))
+  const task = direct ?? desktop ?? (selection ? undefined : oneSession(latestMatchingTasks(entries, q), query, ({ id }) => id))
     ?? await findInOrca(ctx, query, observer, selection);
+  if (task.session.transport === "freefall" && "status" in task && task.status === "unavailable") {
+    return stringify({ ...task, output: ["Check Freefall before retrying. The original task could not be verified."] });
+  }
   const status = await observer.inspect(task, requestedLines);
   if (status.gone) throw new Error(`The session for "${task.name}" is gone.`);
   const { output, ...metadata } = status;
