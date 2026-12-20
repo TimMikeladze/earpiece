@@ -3,7 +3,8 @@
 //   bun scripts/npm-package.ts                     any valid signature (ad-hoc is fine for a local pack)
 //   bun scripts/npm-package.ts --release           requires a notarized Developer ID signature with a stapled ticket
 //   bun scripts/npm-package.ts --release --upload  also uploads the archive and the DMG to the v<version> GitHub release
-// EARPIECE_ALLOW_UNSIGNED=1 skips the signature checks, for shipping before the Developer ID exists.
+// The signature checks run only when ELECTROBUN_DEVELOPER_ID is set, the same switch that turns on
+// signing in electrobun.config.ts. Without it the build is unsigned and ships as is.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -16,7 +17,7 @@ const app = join(desktop, "build", "stable-macos-arm64", "Earpiece.app");
 const release = process.argv.includes("--release");
 const upload = process.argv.includes("--upload");
 const repository = "TimMikeladze/earpiece";
-const unsigned = process.env.EARPIECE_ALLOW_UNSIGNED === "1";
+const unsigned = !process.env.ELECTROBUN_DEVELOPER_ID;
 
 function run(command: string, args: string[]) {
 	const result = spawnSync(command, args, { encoding: "utf8" });
@@ -37,14 +38,14 @@ const built = appVersion(app);
 if (built !== version) fail(`${app} is version ${built}, not ${version}. Run bun run build again.`);
 
 if (unsigned) {
-	console.warn("EARPIECE_ALLOW_UNSIGNED=1: skipping the signature checks.");
+	console.warn("ELECTROBUN_DEVELOPER_ID isn't set: shipping the app unsigned.");
 } else {
 	const verify = run("codesign", ["--verify", "--deep", "--strict", app]);
-	if (!verify.ok) fail(`The app's signature is invalid:\n${verify.output}\nSet EARPIECE_ALLOW_UNSIGNED=1 to ship it anyway.`);
+	if (!verify.ok) fail(`The app's signature is invalid:\n${verify.output}`);
 	if (release) {
 		const assess = run("spctl", ["--assess", "--type", "execute", "-vv", app]);
 		if (!assess.ok || !assess.output.includes("source=Notarized Developer ID")) {
-			fail(`Gatekeeper doesn't accept the app as notarized:\n${assess.output}\nBuild with ELECTROBUN_DEVELOPER_ID and the notarization variables set (see electrobun.config.ts), or set EARPIECE_ALLOW_UNSIGNED=1 to ship it anyway.`);
+			fail(`Gatekeeper doesn't accept the app as notarized:\n${assess.output}\nSet the notarization variables listed in electrobun.config.ts and build again.`);
 		}
 		const staple = run("xcrun", ["stapler", "validate", app]);
 		if (!staple.ok) fail(`The notarization ticket isn't stapled:\n${staple.output}`);
