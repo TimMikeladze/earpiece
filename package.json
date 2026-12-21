@@ -49,7 +49,7 @@
     "cover": "node assets/cover.mjs",
     "logo": "bun assets/logo/bake.ts",
     "test": "bun run build && bun test ./test",
-    "app:stage": "cd desktop && bun run build && bun scripts/npm-package.ts --release --upload",
+    "app:stage": "cd desktop && bun install --frozen-lockfile && bun run build && bun scripts/npm-package.ts --release --upload",
     "prepublishOnly": "bun run typecheck && bun run test && bun run app:stage",
     "release": "bumpp package.json desktop/package.json desktop/electrobun.config.ts --execute \"bun desktop/scripts/version.ts sync\" --commit --push --tag"
   },
