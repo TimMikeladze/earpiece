@@ -47,6 +47,7 @@
     "install:desktop": "bun run build && node dist/cli.js setup",
     "check-config": "node dist/cli.js check",
     "cover": "node assets/cover.mjs",
+    "logo": "bun assets/logo/bake.ts",
     "test": "bun run build && bun test ./test",
     "app:stage": "cd desktop && bun run build && bun scripts/npm-package.ts --release --upload",
     "prepublishOnly": "bun run typecheck && bun run test && bun run app:stage",

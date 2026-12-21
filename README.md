@@ -1,4 +1,4 @@
-<h1 align="center"><img src="desktop/icon.iconset/icon_128x128.png" width="64" alt=""><br>Earpiece</h1>
+<h1 align="center"><img src="assets/logo/earpiece.svg" width="420" alt="Earpiece"></h1>
 
 Earpiece lets you talk to Claude Desktop, the Codex app or any desktop agent that can call local MCP tools, and have it start coding tasks, check on builds or run your own scripts on your computer. Open the same conversation on your phone and you can do it from voice mode.
 
