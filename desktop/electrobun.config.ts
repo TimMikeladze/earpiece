@@ -10,7 +10,7 @@ export default {
 	app: {
 		name: "Earpiece",
 		identifier: "dev.earpiece.desktop",
-		version: "0.3.0",
+		version: "0.4.0",
 	},
 	runtime: {
 		exitOnLastWindowClosed: false,
