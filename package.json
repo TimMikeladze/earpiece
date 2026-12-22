@@ -1,6 +1,6 @@
 {
   "name": "earpiece",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Voice control for your computer. A local MCP server your voice assistant calls to run coding agents, CLI tools and your own voice workflows.",
   "keywords": [
     "mcp",
