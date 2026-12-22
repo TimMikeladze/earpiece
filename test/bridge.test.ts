@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { call, exchange, executableFixture, listTools, rpc } from "./bridge-client.js";
+import { call, exchange, executableFixture, listTools, root, rpc } from "./bridge-client.js";
 
 let directory: string;
 let env: NodeJS.ProcessEnv;
@@ -16,13 +17,27 @@ afterAll(() => {
 });
 
 test("initializes the MCP server with instructions for a per-request agent", async () => {
-  const result = await rpc<{ serverInfo: { name: string }; instructions: string; protocolVersion: string }>(
+  const result = await rpc<{ serverInfo: { name: string; version: string }; instructions: string; protocolVersion: string }>(
     "initialize", { protocolVersion: "2025-06-18" }, env,
   );
-  expect(result.serverInfo.name).toBe("earpiece");
+  const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string };
+  expect(result.serverInfo).toEqual({ name: "earpiece", version });
   expect(result.protocolVersion).toBe("2025-06-18");
   expect(result.instructions).toContain("orca_start_task");
   expect(result.instructions).toContain("agent");
+});
+
+test("a mistyped option prints usage instead of starting setup", () => {
+  const home = mkdtempSync(join(tmpdir(), "ab-cli-"));
+  const run = (...args: string[]) => spawnSync("node", [join(root, "dist", "cli.js"), ...args], {
+    env: { ...process.env, HOME: home, EARPIECE_HOME: join(home, ".earpiece") }, encoding: "utf8",
+  });
+  const typo = run("--hlep");
+  expect(typo.status).toBe(2);
+  expect(typo.stderr).toStartWith("Unknown option: --hlep\n\nUsage: earpiece");
+  expect(readdirSync(home)).toEqual([]);
+  expect(run("--help").status).toBe(0);
+  rmSync(home, { recursive: true, force: true });
 });
 
 test("lists the adapters and publishes the configured Orca agent default", async () => {

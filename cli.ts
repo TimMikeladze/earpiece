@@ -37,7 +37,14 @@ function check(path: string) {
   return 0;
 }
 
-if (flags.has("--help") || flags.has("-h") || command === "help") {
+// A typo such as --hlep would otherwise start setup. `serve` ignores what its host passes.
+const known = new Set(["--help", "-h", "--version", "-v", "--yes", "-y", "--no-install", "--freefall"]);
+const unknown = command === "serve" ? undefined : [...flags].find((flag) => !known.has(flag));
+
+if (unknown) {
+  console.error(`Unknown option: ${unknown}\n\n${usage}`);
+  process.exitCode = 2;
+} else if (flags.has("--help") || flags.has("-h") || command === "help") {
   console.log(usage);
 } else if (flags.has("--version") || flags.has("-v")) {
   console.log((JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")) as { version: string }).version);

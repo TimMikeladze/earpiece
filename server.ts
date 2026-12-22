@@ -8,7 +8,7 @@
 
 import { execFile } from "node:child_process";
 import { readdir } from "node:fs/promises";
-import { accessSync, constants, statSync } from "node:fs";
+import { accessSync, constants, readFileSync, statSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { homedir } from "node:os";
@@ -26,6 +26,11 @@ const config = getBridgeConfig();
 const ADAPTER_DIR = config.adaptersDir ?? join(HERE, "adapters");
 const MAX_OUTPUT = config.maxOutput;
 const DEFAULT_TIMEOUT_MS = 60000;
+// package.json sits one level above dist/server.js, in a clone and in the installed copy.
+const VERSION = (() => {
+  try { return (JSON.parse(readFileSync(join(HERE, "..", "package.json"), "utf8")) as { version: string }).version; }
+  catch { return "0.0.0"; }
+})();
 
 // ---------- binary resolution ----------
 // The desktop app starts MCP servers with a minimal PATH, so look in the
@@ -426,7 +431,7 @@ async function handle({ id, method, params }: z.infer<typeof requestSchema>) {
         return reply(id, {
           protocolVersion: version && protocolVersions.includes(version) ? version : protocolVersions[0],
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "earpiece", version: "0.1.0" },
+          serverInfo: { name: "earpiece", version: VERSION },
           instructions: serverInstructions(),
         });
       }
