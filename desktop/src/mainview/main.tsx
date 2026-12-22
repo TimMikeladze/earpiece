@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ErrorBoundary } from "@/components/error-boundary";
 import Settings from "./views/Settings";
 
 // Follow the system's light or dark appearance.
@@ -13,8 +14,11 @@ applyTheme();
 dark.addEventListener("change", applyTheme);
 
 createRoot(document.getElementById("root")!).render(
-	<TooltipProvider>
-		<Settings />
-		<Toaster position="bottom-center" />
-	</TooltipProvider>,
+	<ErrorBoundary>
+		<TooltipProvider>
+			<Settings />
+			{/* Clear of the Save bar. */}
+			<Toaster position="bottom-center" offset={{ bottom: 76 }} />
+		</TooltipProvider>
+	</ErrorBoundary>,
 );

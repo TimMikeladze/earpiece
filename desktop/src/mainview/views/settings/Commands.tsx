@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, MessageSquareText, Plus, Trash2, Wrench, X } from "lucide-react";
+import { Check, Copy, MessageSquareText, Plus, Trash2, Wrench } from "lucide-react";
+import { toast } from "sonner";
 import { stringify } from "yaml";
 import type { CommandForm, SaveResult, SettingsData, ToolInfo } from "../../../shared/types";
-import { cleanProjects, formToCommand, placeholderIssues, validateForm } from "../../../shared/command";
+import { cleanProjects, commandName, formToCommand, missingArgs, paramDescription, placeholderIssues, validateForm } from "../../../shared/command";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,7 +11,9 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { api } from "../../rpc";
-import { Callout, Chip, Group, ListItem, PaneHeader, Row, SaveBar, SearchField, Segmented, useSaveShortcut } from "./ui";
+import { Recipes } from "./recipes";
+import { ToolArgs } from "./ToolArgs";
+import { Callout, Chip, ChipInput, CommitInput, DeleteButton, Disclosure, Group, ListItem, PaneHeader, Row, same, SaveBar, SearchField, Segmented, useShortcut } from "./ui";
 import { toolTag } from "./tags";
 
 const NEW = "\u0000new";
@@ -18,7 +21,6 @@ const blankCommand = (projects: string[] = []): CommandForm => ({ name: "", desc
 
 // Sent by the Projects pane: open a command, or start one for a project.
 export type CommandRequest = { name: string } | { project: string };
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 	data: SettingsData;
@@ -33,8 +35,11 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 	const [query, setQuery] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [confirmDelete, setConfirmDelete] = useState(false);
-	const savedKey = useRef<string | null>(null);
+	const [deleting, setDeleting] = useState(false);
+	// Text in the phrase or project field that hasn't become a chip yet.
+	const [pending, setPending] = useState(false);
+	// What the last save sent, until the reload brings it back.
+	const sent = useRef<CommandForm | null>(null);
 
 	const base = (key: string) => (key === NEW ? blankCommand() : data.commands.find((command) => command.name === key));
 	const isDirty = (key: string) => key in drafts && !same(drafts[key], base(key));
@@ -44,14 +49,15 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 		setDrafts((current) => {
 			const next: Record<string, CommandForm> = {};
 			for (const [key, form] of Object.entries(current)) {
-				if (key === savedKey.current) continue;
+				// Anything typed while the save ran stays as a draft.
+				if (sent.current && key === sent.current.name && same(form, sent.current)) continue;
 				if (key !== NEW && !names.has(key)) continue;
 				const original = key === NEW ? blankCommand() : data.commands.find((command) => command.name === key);
 				if (!same(form, original)) next[key] = form;
 			}
 			return next;
 		});
-		savedKey.current = null;
+		sent.current = null;
 		setSelected((current) => (current === NEW || (current && names.has(current)) ? current : data.commands[0]?.name ?? null));
 	}, [data.commands]);
 
@@ -59,12 +65,15 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 	useEffect(() => onDirty(anyDirty), [anyDirty]);
 
 	const form = selected ? drafts[selected] ?? base(selected) ?? null : null;
-	const setForm = (next: CommandForm) => selected && setDrafts((current) => ({ ...current, [selected]: next }));
+	const setForm = (next: CommandForm) => {
+		if (!selected) return;
+		setDrafts((current) => ({ ...current, [selected]: next }));
+		setError(null);
+	};
 
 	function select(key: string) {
 		setSelected(key);
 		setError(null);
-		setConfirmDelete(false);
 	}
 
 	function startNew(project = "") {
@@ -76,6 +85,24 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 		select(NEW);
 	}
 
+	// A recipe or a copy of a command. An unsaved new command with edits isn't overwritten.
+	function startFrom(form: CommandForm) {
+		if (isDirty(NEW)) {
+			select(NEW);
+			return void toast.info("Save or discard this new command first.");
+		}
+		setDrafts((current) => ({ ...current, [NEW]: form }));
+		select(NEW);
+	}
+
+	function duplicate(source: CommandForm) {
+		const names = new Set(data.commands.map((command) => command.name));
+		let name = `${source.name}-copy`;
+		for (let n = 2; names.has(name); n++) name = `${source.name}-copy-${n}`;
+		// Two commands with the same phrases would leave the assistant guessing.
+		startFrom({ ...structuredClone(source), name, triggers: [] });
+	}
+
 	useEffect(() => {
 		if (!request) return;
 		if ("name" in request) select(request.name);
@@ -83,8 +110,9 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 	}, [request]);
 
 	async function save() {
-		if (!form || !selected || busy) return;
-		const invalid = validateForm(form);
+		if (!form || !selected || busy || !isDirty(selected)) return;
+		const absent = missingArgs(form, data.tools.find((tool) => tool.name === form.tool));
+		const invalid = validateForm(form) ?? (absent.length ? `${form.tool} needs ${absent.join(", ")}. Type a value or fill it from what you say.` : null);
 		if (invalid) return setError(invalid);
 		setBusy(true);
 		setError(null);
@@ -92,30 +120,33 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 		setBusy(false);
 		if (!result.ok) return void setError(result.error);
 		// Keep the draft visible under its new name until the reload brings it back.
-		savedKey.current = form.name;
+		sent.current = form;
 		setDrafts((current) => {
-			const { [selected]: _, ...rest } = current;
-			return { ...rest, [form.name]: form };
+			const { [selected]: draft = form, ...rest } = current;
+			return { ...rest, [form.name]: draft };
 		});
-		setSelected(form.name);
-		onSaved(result);
+		setSelected((current) => (current === selected ? form.name : current));
+		const phrase = form.triggers[0];
+		onSaved({ ...result, message: phrase ? `Saved ${form.name}. After Claude Desktop restarts, say “${phrase}”.` : `Saved ${form.name}.` });
 	}
 
 	async function remove() {
-		if (!selected || selected === NEW) {
+		if (!selected) return;
+		if (selected === NEW) {
 			setDrafts(({ [NEW]: _, ...rest }) => rest);
-			setSelected(data.commands[0]?.name ?? null);
+			select(data.commands[0]?.name ?? "");
 			return;
 		}
-		if (!confirmDelete) return setConfirmDelete(true);
-		const result = await api.deleteCommand({ name: selected });
-		setConfirmDelete(false);
+		setDeleting(true);
+		const result = await api.deleteCommand(selected);
+		setDeleting(false);
 		if (!result.ok) return void setError(result.error);
 		setDrafts(({ [selected]: _, ...rest }) => rest);
-		onSaved(result);
+		onSaved({ ...result, message: `Deleted ${selected}.` });
 	}
 
-	useSaveShortcut(active, () => void save());
+	useShortcut(active, "s", () => void save());
+	useShortcut(active, "n", () => startNew());
 
 	const needle = query.trim().toLowerCase();
 	const visible = data.commands.filter((command) =>
@@ -126,11 +157,18 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 		<div className="flex h-full min-h-0 flex-col">
 			<PaneHeader
 				title="Voice commands"
-				description="Tools of your own. The assistant calls one when you say a trigger phrase, then runs a tool with preset arguments or follows a prompt."
+				description="Say a phrase and the assistant runs a tool or follows a prompt you wrote."
 				actions={
-					<Button variant="outline" size="sm" onClick={() => startNew()}>
-						<Plus /> New command
-					</Button>
+					<>
+						{form && selected !== NEW && (
+							<Button variant="ghost" size="sm" onClick={() => duplicate(form)}>
+								<Copy /> Duplicate
+							</Button>
+						)}
+						<Button variant="outline" size="sm" title="New command (⌘N)" onClick={() => startNew()}>
+							<Plus /> New command
+						</Button>
+					</>
 				}
 			/>
 			{/* Under 42rem the list sits above the editor. */}
@@ -145,7 +183,7 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 								icon={<Plus />}
 								title={drafts[NEW].name || "New command"}
 								subtitle={drafts[NEW].projects.length ? `${drafts[NEW].projects.join(", ")} · not saved yet` : "Not saved yet"}
-								dirty
+								dirty={isDirty(NEW)}
 								mono={Boolean(drafts[NEW].name)}
 							/>
 						)}
@@ -174,26 +212,33 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 					{form && selected ? (
 						<>
 							<div className="@container min-h-0 flex-1 overflow-y-auto">
-								<CommandEditor key={selected} form={form} setForm={setForm} tools={data.tools} projects={data.projects.map((p) => p.key)} original={selected === NEW ? null : selected} error={error} />
+								<CommandEditor
+									key={selected}
+									form={form}
+									setForm={setForm}
+									tools={data.tools}
+									projects={data.projects.map((p) => p.key)}
+									original={selected === NEW ? null : selected}
+									onPending={setPending}
+									recipes={selected === NEW && !dirty && <Recipes taken={data.commands.map((command) => command.name)} onPick={startFrom} />}
+								/>
 							</div>
 							<SaveBar
-								dirty={dirty}
+								dirty={dirty || pending}
 								busy={busy}
+								error={error}
 								onRevert={() => {
 									setDrafts(({ [selected]: _, ...rest }) => (selected === NEW ? { ...rest, [NEW]: blankCommand() } : rest));
 									setError(null);
 								}}
 								onSave={() => void save()}
-								left={
-									<Button variant={confirmDelete ? "destructive" : "ghost"} onClick={() => void remove()} onBlur={() => setConfirmDelete(false)}>
-										<Trash2 />
-										{selected === NEW ? "Discard" : confirmDelete ? `Delete ${selected}` : "Delete"}
-									</Button>
-								}
+								left={selected === NEW
+									? <Button variant="ghost" onClick={() => void remove()}><Trash2 /> Discard</Button>
+									: <DeleteButton key={selected} label="Delete" confirmLabel={`Delete ${selected}`} busy={deleting} onDelete={() => void remove()} />}
 							/>
 						</>
 					) : (
-						<EmptyCommands onNew={() => startNew()} />
+						<EmptyCommands onNew={() => startNew()} onPick={startFrom} />
 					)}
 				</div>
 			</div>
@@ -201,45 +246,44 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 	);
 }
 
-function EmptyCommands({ onNew }: { onNew: () => void }) {
+function EmptyCommands({ onNew, onPick }: { onNew: () => void; onPick: (form: CommandForm) => void }) {
 	return (
-		<div className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-center">
-			<MessageSquareText className="size-8 text-muted-foreground/60" />
-			<div className="flex max-w-sm flex-col gap-1">
-				<p className="text-sm font-medium">No command selected</p>
-				<p className="text-[13px] text-muted-foreground">
-					Add one here, or copy a recipe such as “brief me” from <span className="font-mono text-xs">config.example.yaml</span>.
-				</p>
+		<div className="flex-1 overflow-y-auto">
+			<div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center gap-4 p-8 text-center">
+				<div className="flex max-w-sm flex-col gap-1">
+					<p className="text-sm font-medium">Start with one of these</p>
+					<p className="text-[13px] text-muted-foreground">Pick a phrase to see what it does and change it before you save.</p>
+				</div>
+				<Recipes taken={[]} onPick={onPick} />
+				<Button variant="outline" size="sm" onClick={onNew}>
+					<Plus /> Write your own
+				</Button>
 			</div>
-			<Button size="sm" onClick={onNew}>
-				<Plus /> New command
-			</Button>
 		</div>
 	);
 }
 
-function CommandEditor({ form, setForm, tools, projects, original, error }: {
+function CommandEditor({ form, setForm, tools, projects, original, onPending, recipes }: {
 	form: CommandForm;
 	setForm: (form: CommandForm) => void;
 	tools: ToolInfo[];
 	projects: string[];
 	original: string | null;
-	error: string | null;
+	onPending: (pending: boolean) => void;
+	recipes: React.ReactNode;
 }) {
-	const [phrase, setPhrase] = useState("");
 	const [otherProject, setOtherProject] = useState("");
-	const [showYaml, setShowYaml] = useState(false);
 	const promptRef = useRef<HTMLTextAreaElement>(null);
-	const errorRef = useRef<HTMLDivElement>(null);
 	const set = (patch: Partial<CommandForm>) => setForm({ ...form, ...patch });
 	const tool = tools.find((t) => t.name === form.tool);
+	// A command can't run another command. The saved tool stays listed when the server can't be asked.
 	const pickable = tools.filter((t) => t.name !== original);
+	const unlisted = form.tool && !pickable.some((t) => t.name === form.tool) ? form.tool : null;
 	const mentioned = useMemo(() => tools.filter((t) => new RegExp(`\\b${t.name}\\b`).test(form.prompt)), [tools, form.prompt]);
 	const issues = placeholderIssues(form);
 	const chosen = cleanProjects(form);
 	const declared = [...(chosen.length ? ["project"] : []), ...form.params.map((param) => param.name).filter((name) => name && !(chosen.length && name === "project"))];
 	const projectOptions = [...new Set([...projects.map((p) => p.trim()).filter(Boolean), ...chosen])];
-	const presetsProject = Boolean(chosen.length && tool?.params.includes("project"));
 	const toggleProject = (name: string) =>
 		set({ projects: chosen.includes(name) ? chosen.filter((p) => p !== name) : [...chosen, name] });
 	function addOtherProject() {
@@ -249,21 +293,15 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 	}
 	const yaml = useMemo(() => stringify({ [form.name || "new-command"]: formToCommand(form) }, { lineWidth: 88 }), [form]);
 
-	useEffect(() => {
-		if (error) errorRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-	}, [error]);
-
 	function pickTool(name: string) {
 		const next = tools.find((t) => t.name === name);
-		const keep = new Map(form.args.map((arg) => [arg.key, arg.value]));
-		set({ tool: name, args: (next?.params ?? []).filter((key) => key !== "confirmed").map((key) => ({ key, value: keep.get(key) ?? "" })) });
+		// Arguments both tools take carry over.
+		set({ tool: name, args: form.args.filter((arg) => next?.params.includes(arg.key)).map((arg) => ({ ...arg, type: next?.info[arg.key]?.type ?? arg.type })) });
 	}
 
-	function addPhrase() {
-		const value = phrase.trim();
-		if (value && !form.triggers.includes(value)) set({ triggers: [...form.triggers, value] });
-		setPhrase("");
-	}
+	// A new command takes its name from the first phrase.
+	const setTriggers = (triggers: string[]) => set({ triggers, ...(!original && !form.name && triggers[0] ? { name: commandName(triggers[0]) } : {}) });
+	const addParams = (names: string[]) => set({ params: [...form.params, ...names.map((name) => ({ name, description: paramDescription(name), optional: false }))] });
 
 	function insert(text: string) {
 		const area = promptRef.current;
@@ -281,9 +319,15 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 
 	return (
 		<div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-5 @lg:px-8 @lg:py-6">
+			{recipes && (
+				<section className="flex flex-col gap-2">
+					<h2 className="px-1 text-[13px] font-semibold">Start from an example</h2>
+					{recipes}
+				</section>
+			)}
 			<Group title="Command">
-				<Row label="Name" htmlFor="cmd-name" hint="The tool name the assistant calls. Letters, digits, _ and -.">
-					<Input id="cmd-name" className="w-60 max-w-full font-mono" value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="standup" autoFocus={!original} />
+				<Row label="Name" htmlFor="cmd-name" hint={original ? "The tool name the assistant calls." : "Filled from the first phrase if you leave it blank."}>
+					<Input id="cmd-name" className="w-60 max-w-full font-mono" value={form.name} onChange={(e) => set({ name: e.target.value.replace(/\s+/g, "-") })} placeholder="standup" autoFocus={!original} />
 				</Row>
 				<Row label="Description" htmlFor="cmd-desc" hint="The assistant reads this to decide when to call the command." stacked>
 					<Input id="cmd-desc" value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="Summarize every running task." />
@@ -316,19 +360,14 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 								</button>
 							);
 						})}
-						<Input
+						<CommitInput
 							aria-label="Add another project"
-							className="h-7 w-64 max-w-full rounded-full px-3 font-mono text-[12.5px]"
+							className="h-7 w-60 max-w-full rounded-full px-3 text-[13px]"
 							placeholder={projectOptions.length ? "Another repo, then Return" : "Repo name, then Return"}
 							value={otherProject}
-							onChange={(e) => setOtherProject(e.target.value)}
-							onKeyDown={(e) => {
-								if (e.key === "Enter") {
-									e.preventDefault();
-									addOtherProject();
-								}
-							}}
-							onBlur={addOtherProject}
+							onChange={setOtherProject}
+							onCommit={addOtherProject}
+							onPending={onPending}
 						/>
 					</div>
 				</Row>
@@ -336,31 +375,21 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 
 			<Group title="Listen for">
 				<Row label="Trigger phrases" hint={<>Say any of these in voice mode. Write a spoken param as <code className="font-mono">&lt;name&gt;</code>.</>} stacked>
-					<div className="flex flex-wrap items-center gap-1.5">
-						{form.triggers.map((trigger) => (
-							<span key={trigger} className="inline-flex h-7 items-center gap-0.5 rounded-full bg-muted pr-1 pl-3 text-[13px]">
-								{trigger}
-								<Button variant="ghost" size="icon-xs" className="rounded-full" aria-label={`Remove ${trigger}`} onClick={() => set({ triggers: form.triggers.filter((t) => t !== trigger) })}>
-									<X />
-								</Button>
-							</span>
-						))}
-						<Input
-							aria-label="Add phrase"
-							className="h-7 w-56 max-w-full rounded-full px-3 text-[13px]"
-							placeholder={form.triggers.length ? "Add another, then Return" : "e.g. standup, then Return"}
-							value={phrase}
-							onChange={(e) => setPhrase(e.target.value)}
-							onKeyDown={(e) => {
-								if (e.key === "Enter") {
-									e.preventDefault();
-									addPhrase();
-								}
-								if (e.key === "Backspace" && !phrase && form.triggers.length) set({ triggers: form.triggers.slice(0, -1) });
-							}}
-							onBlur={addPhrase}
-						/>
-					</div>
+					<ChipInput
+						values={form.triggers}
+						onChange={setTriggers}
+						onPending={onPending}
+						label="Add phrase"
+						placeholder={form.triggers.length ? "Add another, then Return" : "e.g. standup, then Return"}
+					/>
+					{issues.spoken.length > 0 && (
+						<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+							{issues.spoken.map((name) => `<${name}>`).join(", ")} {issues.spoken.length === 1 ? "isn't" : "aren't"} passed on yet.
+							<Button size="xs" variant="outline" onClick={() => addParams(issues.spoken)}>
+								<Plus /> Add {issues.spoken.length === 1 ? "param" : "params"}
+							</Button>
+						</div>
+					)}
 				</Row>
 				<Row label="Params" hint={<>Filled from what you say. Reference one as <code className="font-mono">{"{name}"}</code> in the prompt or arguments.</>} stacked>
 					{form.params.length > 0 && (
@@ -421,31 +450,11 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 										</SelectItem>
 									);
 								})}
-								{pickable.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">Couldn't list tools. Check that Earpiece is registered.</p>}
+								{unlisted && <SelectItem value={unlisted} className="font-mono">{unlisted}</SelectItem>}
+								{pickable.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">Couldn't list the tools. Status shows why.</p>}
 							</SelectContent>
 						</Select>
-						{form.args.length > 0 && (
-							<div className="flex flex-col gap-2 rounded-lg bg-muted/40 p-3">
-								<p className="text-xs text-muted-foreground">
-									Arguments. Leave one blank to let the assistant fill it. <code className="font-mono">{"{param}"}</code> passes a param through.
-								</p>
-								{form.args.map((arg, index) => (
-									<div key={arg.key} className="grid grid-cols-1 items-center gap-1 @md:grid-cols-[9rem_minmax(0,1fr)] @md:gap-2">
-										<label htmlFor={`arg-${arg.key}`} className="truncate font-mono text-xs">
-											{arg.key}
-											{tool?.required.includes(arg.key) && !(arg.key === "project" && presetsProject) && <span className="text-destructive" aria-label="required"> *</span>}
-										</label>
-										<Input
-											id={`arg-${arg.key}`}
-											className="bg-background"
-											placeholder={arg.key === "project" && presetsProject ? (chosen.length === 1 ? `${chosen[0]} (from Projects)` : "one of Projects, picked by the assistant") : undefined}
-											value={arg.value}
-											onChange={(e) => set({ args: form.args.map((a, i) => (i === index ? { ...a, value: e.target.value } : a)) })}
-										/>
-									</div>
-								))}
-							</div>
-						)}
+						{form.tool && <ToolArgs key={form.tool} form={form} tool={tool} set={set} />}
 					</Row>
 				)}
 				<Row
@@ -497,7 +506,7 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 						size="xs"
 						variant="outline"
 						className="mt-2"
-						onClick={() => set({ params: [...form.params, ...issues.undeclared.map((name) => ({ name, description: "", optional: false }))] })}
+						onClick={() => addParams(issues.undeclared)}
 					>
 						<Plus /> Add {issues.undeclared.length === 1 ? "param" : "params"}
 					</Button>
@@ -509,20 +518,9 @@ function CommandEditor({ form, setForm, tools, projects, original, error }: {
 				</Callout>
 			)}
 
-			<section className="flex flex-col gap-2">
-				<button type="button" onClick={() => setShowYaml((v) => !v)} className="flex max-w-full flex-wrap items-baseline gap-x-1 self-start px-1 text-left text-[13px] font-semibold" aria-expanded={showYaml}>
-					<ChevronRight className={cn("size-3.5 self-center transition-transform", showYaml && "rotate-90")} />
-					YAML
-					<span className="ml-1 font-normal text-muted-foreground">what Save writes under commands</span>
-				</button>
-				{showYaml && <pre className="overflow-x-auto rounded-xl border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{yaml}</pre>}
-			</section>
-
-			{error && (
-				<div ref={errorRef}>
-					<Callout tone="fail">{error}</Callout>
-				</div>
-			)}
+			<Disclosure title="YAML" hint="what Save writes under commands">
+				<pre className="overflow-x-auto rounded-xl border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{yaml}</pre>
+			</Disclosure>
 		</div>
 	);
 }

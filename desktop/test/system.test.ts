@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseAssertions, parseBattery, parseClamshell, parseClaudeProcess } from "../src/bun/system";
+import { parseAssertions, parseBattery, parseClamshell, parseClaudeProcess, findPrograms, tilde } from "../src/bun/system";
 import { parseCheckOutput, parseRegistration } from "../src/bun/earpiece";
 
 describe("macOS probe parsers", () => {
@@ -51,4 +51,15 @@ describe("registration", () => {
 		const trace = 'Config check failed for /x/config.yaml\nfile:///e/dist/server.js:143\n    const invalid = ...\n\nError: Invalid command "bad" in config: orca_status does not accept nope.\n    at invalid (file:///e/dist/server.js:143:34)\n';
 		expect(parseCheckOutput(false, "", trace).error).toBe('Invalid command "bad" in config: orca_status does not accept nope.');
 	});
+});
+
+test("tilde shortens only paths inside home", () => {
+	expect(tilde("/Users/me/bin/x", "/Users/me")).toBe("~/bin/x");
+	expect(tilde("/Users/meg/bin/x", "/Users/me")).toBe("/Users/meg/bin/x");
+});
+
+test("findPrograms uses configured paths and reports what's missing", async () => {
+	const found = await findPrograms(["sh", "tool", "gone"], { sh: "/bin/sh", tool: "/nope/tool", gone: "/nope/gone" });
+	expect(found).toEqual({ sh: "/bin/sh", tool: null, gone: null });
+	expect((await findPrograms(["ls"])).ls).toStartWith("/");
 });

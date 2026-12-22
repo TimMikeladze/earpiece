@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { chmodSync, lstatSync, mkdtempSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { parseDocument } from "yaml";
-import { readCommands, setCommand, setProjects, setScalar } from "../src/bun/config-edit";
+import { editConfig, readCommands, readProjects, setCommand, setProjects, setScalar } from "../src/bun/config-edit";
 import { ICONS, encodePng, rasterize } from "../src/bun/icons";
 
 const source = `# my config
@@ -89,6 +92,64 @@ projects:
 		setScalar(document, "instructions", "Keep replies to one sentence.\n");
 		expect(document.toJS().projects).toEqual({ "my-app": { defaultAgent: "codex" } });
 		expect(document.toString()).toContain("instructions: |\n  Keep replies to one sentence.\n");
+	});
+});
+
+describe("projects someone else edits", () => {
+	const project = (key: string, original?: string) => ({ key, original, defaultAgent: "codex", launchCommand: "", worktreeRoot: "" });
+
+	test("one added since the form loaded stays, one the form removed goes", () => {
+		const document = parseDocument("projects:\n  a:\n    defaultAgent: codex\n  b:\n    defaultAgent: codex\n  added:\n    launchCommand: mine\n");
+		setProjects(document, [project("a", "a")], ["a", "b"]);
+		expect(document.toJS().projects).toEqual({ a: { defaultAgent: "codex" }, added: { launchCommand: "mine" } });
+	});
+
+	test("renaming keeps the project's place and comments", () => {
+		const document = parseDocument("projects:\n  a:\n    # work account\n    defaultAgent: codex\n  b:\n    defaultAgent: codex\n");
+		setProjects(document, [project("web", "a"), project("b", "b")], ["a", "b"]);
+		expect(document.toString()).toBe("projects:\n  web:\n    # work account\n    defaultAgent: codex\n  b:\n    defaultAgent: codex\n");
+	});
+
+	test("an entry with nothing under it reads as blank fields", () => {
+		expect(readProjects(parseDocument("projects:\n  a:\n"))).toEqual([{ key: "a", original: "a", defaultAgent: "", launchCommand: "", worktreeRoot: "" }]);
+	});
+});
+
+describe("saving", () => {
+	// Stands in for `node cli.js check <path>`.
+	function setup(script: string) {
+		const directory = mkdtempSync(join(tmpdir(), "earpiece-save-"));
+		const cliPath = join(directory, "cli.sh");
+		writeFileSync(cliPath, script);
+		const path = join(directory, "config.yaml");
+		return { directory, path, registration: { command: "/bin/sh", args: [], env: { DIR: directory }, serverPath: "", cliPath, configPath: path } };
+	}
+	const agent = (value: string) => (document: Parameters<typeof setScalar>[0]) => setScalar(document, "defaultAgent", value);
+
+	test("a symlinked config keeps its link and its mode", async () => {
+		const { directory, path, registration } = setup("exit 0");
+		const real = join(directory, "dotfiles.yaml");
+		writeFileSync(real, "# mine\ndefaultAgent: claude\n");
+		chmodSync(real, 0o644);
+		symlinkSync(real, path);
+		expect((await editConfig(path, registration, agent("codex"))).ok).toBe(true);
+		expect(lstatSync(path).isSymbolicLink()).toBe(true);
+		expect(readFileSync(real, "utf8")).toBe("# mine\ndefaultAgent: codex\n");
+		expect(statSync(real).mode & 0o777).toBe(0o644);
+	});
+
+	test("an edit made during the check is kept", async () => {
+		const { path, registration } = setup('[ -f "$DIR/once" ] || { touch "$DIR/once"; echo "projectsRoot: ~/code" >> "$DIR/config.yaml"; }');
+		writeFileSync(path, "defaultAgent: claude\n");
+		expect((await editConfig(path, registration, agent("codex"))).ok).toBe(true);
+		expect(readFileSync(path, "utf8")).toBe("defaultAgent: codex\nprojectsRoot: ~/code\n");
+	});
+
+	test("a failed check changes nothing", async () => {
+		const { path, registration } = setup("echo 'Error: no such agent' >&2; exit 1");
+		writeFileSync(path, "defaultAgent: claude\n");
+		expect(await editConfig(path, registration, agent("codex"))).toEqual({ ok: false, error: "no such agent" });
+		expect(readFileSync(path, "utf8")).toBe("defaultAgent: claude\n");
 	});
 });
 

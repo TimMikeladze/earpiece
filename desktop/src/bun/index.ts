@@ -1,11 +1,12 @@
 import { ApplicationMenu, BrowserView, BrowserWindow, Tray, Utils, app } from "electrobun/main";
 import { existsSync, watch } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import type { CheckActionId, EarpieceRPC, LiveTask, SaveResult, ShowIn, Snapshot, TrayState, View } from "../shared/types";
+import type { AdapterInfo, CheckActionId, EarpieceRPC, LiveTask, SaveResult, SettingsData, ShowIn, Snapshot, TaskRow, TrayState, View } from "../shared/types";
 import { readJournal, isScreen } from "./activity";
-import { buildChecks, summarize } from "./checks";
+import { buildChecks, configError, needsRestart, summarize } from "./checks";
 import {
-	readCommands, readDocument, readProjects, saveDocument, setCommand, deleteCommand as removeCommand, setProjects, setScalar, validateForm,
+	editConfig, readCommands, readDefaults, readDocument, readProjects, setCommand, deleteCommand as removeCommand, setProjects, setScalar, validateForm,
 } from "./config-edit";
 import {
 	activityPath, checkConfig, configModifiedAt, openClaude, readRegistration, restartClaude, tasksPath, writesJournal, type ConfigCheck, type RegistrationResult,
@@ -19,6 +20,7 @@ import { appVersion, fetchLatest, serverVersion, updateInfo } from "./updates";
 const POLL_MS = 5_000;
 const TASKS_MS = 30_000;
 const TEST_LINE_MS = 10 * 60_000;
+const PROGRAMS_MS = 60_000;
 const UPDATE_MS = 6 * 60 * 60_000;
 
 let registration: RegistrationResult = readRegistration();
@@ -30,6 +32,7 @@ let tasks: LiveTask[] = [];
 let tasksAt = 0;
 let snapshot: Snapshot | null = null;
 let latestVersion: string | null = null;
+let dirty = false;
 
 const icons = writeIcons(join(Utils.paths.userData, "icons"));
 
@@ -42,9 +45,16 @@ function journalPath() {
 }
 
 function serverClient() {
-	if (!registration.ok) return null;
+	if (!registration.ok || registration.registration.problem) return null;
 	client ??= new ServerClient(registration.registration);
 	return client;
+}
+
+// The app's server copy reads the config at startup, so a change needs a new one.
+function resetClient() {
+	client?.stop();
+	client = null;
+	tasksAt = 0;
 }
 
 // ---------- snapshot ----------
@@ -61,20 +71,17 @@ async function refreshTasks() {
 
 // Returns true when a new check ran, so the caller can refresh again.
 async function refreshConfigCheck(): Promise<boolean> {
-	if (!registration.ok) return false;
-	const path = registration.registration.configPath;
-	const key = `${registration.registration.serverPath}:${configModifiedAt(path)?.getTime() ?? 0}`;
+	if (!registration.ok || registration.registration.problem) return false;
+	const { serverPath, command, configPath: path } = registration.registration;
+	// An update replaces server.js in place, so its own time counts too.
+	const key = [command, serverPath, configModifiedAt(serverPath)?.getTime(), configModifiedAt(path)?.getTime()].join(":");
 	if (key === configCheckKey) return false;
-	const changed = configCheckKey !== "";
+	if (configCheckKey !== "") resetClient();
 	configCheckKey = key;
-	configCheck = null;
-	configCheck = await checkConfig(registration.registration);
-	if (changed) {
-		// The app's server copy reads the config at startup.
-		client?.stop();
-		client = null;
-		tasksAt = 0;
-	}
+	const result = await checkConfig(registration.registration);
+	// A newer edit started its own check while this one ran.
+	if (key !== configCheckKey) return true;
+	configCheck = result;
 	return true;
 }
 
@@ -87,6 +94,11 @@ function trayState(ready: boolean, journal: ReturnType<typeof readJournal>, now:
 	return "idle";
 }
 
+const taskRows = (): TaskRow[] => tasks
+	.filter((task) => isWaiting(task) || isRunning(task))
+	.map((task) => ({ id: task.id, name: task.name, project: task.project, agent: task.agent, waiting: isWaiting(task), startedAt: task.startedAt }))
+	.sort((a, b) => Number(b.waiting) - Number(a.waiting) || b.startedAt.localeCompare(a.startedAt));
+
 async function buildSnapshot(): Promise<Snapshot> {
 	registration = readRegistration();
 	const now = new Date();
@@ -95,6 +107,7 @@ async function buildSnapshot(): Promise<Snapshot> {
 	]);
 	const file = journalPath();
 	const journal = readJournal(file);
+	const configModified = registration.ok ? configModifiedAt(registration.registration.configPath) : null;
 	const checks = buildChecks({
 		assertions,
 		power,
@@ -103,23 +116,31 @@ async function buildSnapshot(): Promise<Snapshot> {
 		claude,
 		registration,
 		configCheck,
-		configModified: registration.ok ? configModifiedAt(registration.registration.configPath) : null,
+		configModified,
 		lastCall: journal.at(-1) ?? null,
 		journal: file,
 		journalSupported: registration.ok && writesJournal(registration.registration),
 		now,
 	});
 	const { ready, summary } = summarize(checks);
-	const testLineSince = state.testLineSince && now.getTime() - Date.parse(state.testLineSince) < TEST_LINE_MS ? state.testLineSince : null;
+	const testLineSince = state.testLineSince;
+	const heard = testLineSince ? journal.find((entry) => entry.at >= testLineSince) ?? null : null;
+	const waited = testLineSince ? now.getTime() - Date.parse(testLineSince) : 0;
+	const rows = taskRows();
 	return {
 		checks,
 		summary,
 		ready,
 		tray: trayState(ready, journal, now.getTime()),
-		waiting: tasks.filter(isWaiting).length,
-		running: tasks.filter(isRunning).length,
+		waiting: rows.filter((row) => row.waiting).length,
+		running: rows.filter((row) => !row.waiting).length,
+		tasks: rows,
 		lastCall: journal.at(-1)?.at ?? null,
-		testLine: testLineSince ? { since: testLineSince, heard: journal.find((entry) => entry.at >= testLineSince) ?? null } : null,
+		// A result stays for ten minutes and a missed one for an hour, so it's still there when you come back.
+		testLine: testLineSince && waited < (heard ? 1 : 6) * TEST_LINE_MS ? { since: testLineSince, heard, expired: !heard && waited >= TEST_LINE_MS } : null,
+		testable: file !== null && (!registration.ok || writesJournal(registration.registration)),
+		restartFor: needsRestart({ claude, configModified, configCheck }) ? configModified!.toISOString() : null,
+		configStamp: [configPath(), configModifiedAt(configPath())?.getTime() ?? 0, registration.ok ? registration.registration.problem ?? "" : registration.reason].join("|"),
 		update: currentUpdate(),
 		checkedAt: now.toISOString(),
 	};
@@ -148,10 +169,12 @@ function currentUpdate() {
 	return updateInfo(latestVersion, registration.ok ? serverVersion(registration.registration.serverPath) : null, appVersion());
 }
 
+// Returns false when npm didn't answer.
 async function checkForUpdate() {
-	latestVersion = (await fetchLatest()) ?? latestVersion;
+	const latest = await fetchLatest();
+	latestVersion = latest ?? latestVersion;
 	const update = currentUpdate();
-	if (!update || update.latest === state.notifiedVersion) return;
+	if (!update || update.latest === state.notifiedVersion) return latest !== null;
 	state = { ...state, notifiedVersion: update.latest };
 	saveState(state);
 	try {
@@ -160,6 +183,7 @@ async function checkForUpdate() {
 		console.error("update notification failed:", error);
 	}
 	void refresh();
+	return latest !== null;
 }
 
 app.on("notification-clicked", () => openWindow("app"));
@@ -261,7 +285,16 @@ function openWindow(view: View) {
 		// Centered before it's shown, so it doesn't appear at x/y and then jump.
 		hidden: true,
 	});
-	window.on("close", () => views.delete(view));
+	window.on("close", () => {
+		views.delete(view);
+		dirty = false;
+	});
+	// Closing would drop unsaved drafts with the webview. Hidden, they're there on the next open.
+	window.on("will-close", (event) => {
+		if (!dirty) return;
+		(event as { response?: { allow: boolean } }).response = { allow: false };
+		window.hide();
+	});
 	views.set(view, { window, rpc });
 	window.center();
 	window.show();
@@ -302,17 +335,53 @@ async function setLaunchAtLogin(enabled: boolean) {
 	return system.run("osascript", ["-e", script]);
 }
 
-async function withConfig(mutate: (document: ReturnType<typeof readDocument>) => void): Promise<SaveResult> {
-	if (!registration.ok) return { ok: false, error: registration.reason };
-	try {
-		const document = readDocument(registration.registration.configPath);
-		mutate(document);
-		const result = await saveDocument(registration.registration.configPath, document, registration.registration);
-		if (result.ok) void refresh();
-		return result;
-	} catch (error) {
-		return { ok: false, error: error instanceof Error ? error.message : String(error) };
-	}
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+// Saves run one at a time, so two panes saving at once can't drop each other's edit.
+let saving: Promise<unknown> = Promise.resolve();
+function withConfig(mutate: (document: ReturnType<typeof readDocument>) => void): Promise<SaveResult> {
+	const save = saving.then(async (): Promise<SaveResult> => {
+		if (!registration.ok) return { ok: false, error: `${registration.reason} Run setup from Status first.` };
+		const target = registration.registration;
+		if (target.problem) return { ok: false, error: `${target.problem} Run setup from Status first.` };
+		try {
+			const result = await editConfig(target.configPath, target, mutate);
+			if (result.ok) {
+				// The window reloads its settings right after this, before the next check runs.
+				resetClient();
+				void refresh();
+			}
+			return result;
+		} catch (error) {
+			return { ok: false, error: message(error) };
+		}
+	});
+	saving = save;
+	return save;
+}
+
+// ---------- programs the adapters run ----------
+// Starting a Claude Code or Codex task needs tmux as well as the agent.
+const PROGRAMS: Record<string, string[]> = { claude: ["claude", "tmux"], codex: ["codex", "tmux"] };
+let programs: { at: number; key: string; found: Promise<Record<string, string | null>> } | null = null;
+
+async function withPrograms(adapters: Omit<AdapterInfo, "programs">[], binaries: Record<string, unknown>): Promise<AdapterInfo[]> {
+	const env = registration.ok ? registration.registration.env : {};
+	const needs = (adapter: Omit<AdapterInfo, "programs">) => PROGRAMS[adapter.name] ?? (adapter.bin ? [adapter.bin] : []);
+	const names = [...new Set(adapters.flatMap(needs))];
+	const directory = dirname(configPath());
+	const expand = (path: string) => (!path.includes("/") ? path : path.startsWith("~/") ? join(homedir(), path.slice(2)) : resolve(directory, path));
+	const configured = Object.fromEntries(names.flatMap((name) => {
+		const path = env[`${name.toUpperCase()}_BIN`]?.trim() || binaries[name];
+		return typeof path === "string" && path ? [[name, expand(path)]] : [];
+	}));
+	const key = JSON.stringify([names, configured]);
+	// A missing program is looked up in the login shell, which can take seconds. After the
+	// first time the last answer is used while a new one loads.
+	const last = programs?.key === key ? programs : null;
+	if (!last || Date.now() - last.at > PROGRAMS_MS) programs = { at: Date.now(), key, found: system.findPrograms(names, configured) };
+	const found = await (last ?? programs!).found;
+	return adapters.map((adapter) => ({ ...adapter, programs: needs(adapter).map((name) => ({ name, path: found[name] ? system.tilde(found[name]) : null })) }));
 }
 
 const handlers = {
@@ -338,10 +407,6 @@ const handlers = {
 					const result = await system.run("open", ["-R", configPath()]);
 					return { ok: result.ok, message: result.ok ? "Showing config.yaml in Finder." : result.stderr.trim() };
 				}
-				case "test-line":
-					state = { ...state, testLineSince: new Date().toISOString() };
-					saveState(state);
-					return { ok: true, message: "Waiting for a call from your phone." };
 			}
 		})();
 		await refresh();
@@ -356,33 +421,55 @@ const handlers = {
 		const task = tasks.find((t) => t.id === id);
 		return task ? openTask(task) : { ok: false, message: "That task isn't in the registry anymore." };
 	},
-	openView: async ({ view }: { view: View }) => {
-		openWindow(view);
+	stopTestLine: async () => {
+		state = { ...state, testLineSince: null };
+		saveState(state);
+		return refresh();
 	},
-	settings: async () => {
+	pickFolder: async ({ from }: { from: string }) => {
+		const start = from.startsWith("~/") ? join(homedir(), from.slice(2)) : from;
+		const [picked] = await Utils.openFileDialog({ startingFolder: start && existsSync(start) ? start : homedir(), canChooseFiles: false, canChooseDirectory: true, allowsMultipleSelection: false });
+		if (!picked) return null;
+		return system.tilde(picked);
+	},
+	checkForUpdate: async () => {
+		if (!(await checkForUpdate())) return { ok: false, message: "Couldn't reach npm. Try again later." };
+		await refresh();
+		const update = currentUpdate();
+		return { ok: true, message: update ? `Earpiece ${update.latest} is out.` : "Earpiece is up to date." };
+	},
+	setDirty: async (params: { dirty: boolean }) => {
+		dirty = params.dirty;
+	},
+	settings: async (): Promise<SettingsData> => {
 		const server = serverClient();
 		const [tools, adapters] = server ? await Promise.all([server.tools().catch(() => []), server.adapters().catch(() => [])]) : [[], []];
+		const instructions = (value: unknown) => (typeof value === "string" ? value.trimEnd() : "");
 		let document;
 		let error: string | null = registration.ok ? null : registration.reason;
 		try {
 			document = readDocument(configPath());
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
+			error = configError(message(e), configPath());
 		}
-		const config = (document?.toJS() ?? {}) as { freefall?: boolean; instructions?: string; instructionsMode?: "append" | "replace" };
+		const config = (document?.toJS() ?? {}) as { freefall?: unknown; instructions?: unknown; instructionsMode?: unknown; binaries?: Record<string, unknown> | null };
 		return {
-			configPath: configPath(),
+			configPath: system.tilde(configPath()),
 			commands: document ? readCommands(document) : [],
 			tools,
-			adapters,
+			adapters: await withPrograms(adapters, config.binaries ?? {}),
 			freefall: Boolean(config.freefall),
+			defaults: document ? readDefaults(document) : { defaultAgent: "", projectsRoot: "" },
 			projects: document ? readProjects(document) : [],
-			instructions: config.instructions ?? "",
-			instructionsMode: config.instructionsMode ?? "append",
+			instructions: instructions(config.instructions),
+			instructionsMode: config.instructionsMode === "replace" ? "replace" : "append",
 			launchAtLogin: state.launchAtLogin,
 			showIn: state.showIn,
 			section: state.section,
+			assistantText: server?.instructions ?? null,
+			version: appVersion() ?? (registration.ok ? serverVersion(registration.registration.serverPath) : null),
 			error,
+			readable: document !== undefined,
 		};
 	},
 	saveCommand: async ({ original, form }: { original: string | null; form: Parameters<typeof setCommand>[2] }) => {
@@ -405,16 +492,24 @@ const handlers = {
 			state = { ...state, section: params.section };
 			saveState(state);
 		}
-		const touchesConfig = ["freefall", "instructions", "instructionsMode", "projects"].some((key) => key in params);
+		const touchesConfig = ["freefall", "instructions", "instructionsMode", "projects", "defaults"].some((key) => key in params);
 		if (!touchesConfig) return { ok: true, message: "Saved.", restartNeeded: false } satisfies SaveResult;
 		return withConfig((document) => {
 			if (params.freefall !== undefined) setScalar(document, "freefall", params.freefall, (v) => v === false);
 			if (params.instructions !== undefined) setScalar(document, "instructions", params.instructions.trim());
 			if (params.instructionsMode !== undefined) setScalar(document, "instructionsMode", params.instructionsMode, (v) => v === "append");
-			if (params.projects !== undefined) setProjects(document, params.projects);
+			if (params.projects !== undefined) setProjects(document, params.projects, params.knownProjects);
+			if (params.defaults) for (const key of ["defaultAgent", "projectsRoot"] as const) setScalar(document, key, params.defaults[key].trim());
 		});
 	},
 	quit: async () => {
+		if (dirty) {
+			const { response } = await Utils.showMessageBox({
+				type: "warning", title: "Quit Earpiece?", message: "You have unsaved changes.", detail: "Quitting drops them.",
+				buttons: ["Quit", "Cancel"], defaultId: 1, cancelId: 1,
+			});
+			if (response !== 0) return openWindow("app");
+		}
 		client?.stop();
 		tray?.remove();
 		setTimeout(() => process.exit(0), 50);
@@ -429,6 +524,8 @@ trayIconState = "idle";
 applyShowIn(state.showIn);
 void refresh();
 setInterval(() => void refresh(), POLL_MS);
+// Starts the server copy and finds the programs now, so the first window opens without the wait.
+void handlers.settings();
 void checkForUpdate();
 setInterval(() => void checkForUpdate(), UPDATE_MS);
 

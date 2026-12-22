@@ -1,40 +1,36 @@
 // Reads and writes ~/.earpiece/config.yaml with comments kept. Every save is
 // checked with `earpiece check` on a temporary copy before it replaces the file.
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Document, isCollection, isMap, isNode, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
-import { formToCommand, type CommandValue } from "../shared/command";
-import type { CommandForm, ProjectForm, SaveResult } from "../shared/types";
+import { commandToForm, formToCommand } from "../shared/command";
+import type { CommandForm, DefaultsForm, ProjectForm, SaveResult } from "../shared/types";
 import { checkConfig, type Registration } from "./earpiece";
 
-export { argValue, formToCommand, validateForm } from "../shared/command";
+export { argValue, commandToForm, formToCommand, validateForm } from "../shared/command";
 
 export function readDocument(path: string): Document {
 	if (!existsSync(path)) return new Document({});
-	const document = parseDocument(readFileSync(path, "utf8"));
+	return parseConfig(path, readFileSync(path, "utf8"));
+}
+
+function parseConfig(path: string, text: string): Document {
+	const document = parseDocument(text);
 	if (document.errors.length) throw new Error(`Invalid YAML in ${path}: ${document.errors[0].message}`);
 	return document;
 }
 
-export function commandToForm(name: string, value: CommandValue): CommandForm {
-	return {
-		name,
-		description: value.description ?? "",
-		triggers: value.triggers ?? [],
-		projects: value.projects ?? [],
-		params: Object.entries(value.params ?? {}).map(([key, param]) =>
-			typeof param === "string" ? { name: key, description: param, optional: false } : { name: key, description: param.description, optional: Boolean(param.optional) }),
-		mode: value.tool ? "tool" : "prompt",
-		prompt: value.prompt ?? "",
-		tool: value.tool ?? "",
-		args: Object.entries(value.args ?? {}).map(([key, arg]) => ({ key, value: typeof arg === "string" ? arg : JSON.stringify(arg) })),
-	};
-}
+const record = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
+const text = (value: unknown) => (typeof value === "string" || typeof value === "number" ? String(value) : "");
 
 export function readCommands(document: Document): CommandForm[] {
-	const commands = (document.toJS() as { commands?: Record<string, CommandValue> } | null)?.commands ?? {};
-	return Object.entries(commands).map(([name, value]) => commandToForm(name, value));
+	return Object.entries(record(record(document.toJS()).commands)).map(([name, value]) => commandToForm(name, value));
+}
+
+export function readDefaults(document: Document): DefaultsForm {
+	const config = record(document.toJS());
+	return { defaultAgent: text(config.defaultAgent), projectsRoot: text(config.projectsRoot) };
 }
 
 function commandsMap(document: Document): YAMLMap {
@@ -111,24 +107,47 @@ export function deleteCommand(document: Document, name: string) {
 }
 
 export function readProjects(document: Document): ProjectForm[] {
-	const projects = (document.toJS() as { projects?: Record<string, Partial<ProjectForm>> } | null)?.projects ?? {};
-	return Object.entries(projects).map(([key, value]) => ({
-		key,
-		original: key,
-		defaultAgent: value.defaultAgent ?? "",
-		launchCommand: value.launchCommand ?? "",
-		worktreeRoot: value.worktreeRoot ?? "",
-	}));
+	// `my-app:` with nothing under it is valid YAML and reads as null.
+	return Object.entries(record(record(document.toJS()).projects)).map(([key, raw]) => {
+		const value = record(raw);
+		return {
+			key,
+			original: key,
+			defaultAgent: text(value.defaultAgent),
+			launchCommand: text(value.launchCommand),
+			worktreeRoot: text(value.worktreeRoot),
+		};
+	});
 }
 
-export function setProjects(document: Document, projects: ProjectForm[]) {
-	const entries = projects.filter((project) => project.key.trim()).map((project) => [project.key.trim(), Object.fromEntries(
+// `known` is the keys the form was loaded with. A project in the file that isn't
+// among them was added by someone else since, and stays.
+export function setProjects(document: Document, projects: ProjectForm[], known?: string[]) {
+	const named = projects.filter((project) => project.key.trim());
+	const next: Record<string, unknown> = Object.fromEntries(named.map((project) => [project.key.trim(), Object.fromEntries(
 		(["defaultAgent", "launchCommand", "worktreeRoot"] as const).flatMap((key) => (project[key].trim() ? [[key, project[key].trim()]] : [])),
-	)] as const);
+	)]));
 	const existing = document.get("projects", true);
-	if (!entries.length) document.delete("projects");
-	else if (isMap(existing)) mergeInto(document, existing, Object.fromEntries(entries));
-	else document.set("projects", document.createNode(Object.fromEntries(entries)));
+	const map = isMap(existing) ? existing : undefined;
+	if (map) {
+		// Renamed in place first, so the project keeps its position and comments.
+		for (const project of named) {
+			const key = project.key.trim();
+			const pair = project.original && project.original !== key ? map.items.find((item) => scalarKey(item.key) === project.original) : undefined;
+			if (pair && !map.has(key) && !named.some((other) => other.key.trim() === project.original)) {
+				if (isScalar(pair.key)) pair.key.value = key;
+				else pair.key = document.createNode(key);
+			}
+		}
+		const listed = new Set([...(known ?? []), ...projects.flatMap((project) => project.original ?? [])]);
+		if (known) for (const pair of map.items) {
+			const key = scalarKey(pair.key);
+			if (!(key in next) && !listed.has(key)) next[key] = toJS(pair.value);
+		}
+	}
+	if (!Object.keys(next).length) document.delete("projects");
+	else if (map) mergeInto(document, map, next);
+	else document.set("projects", document.createNode(next));
 	for (const project of projects) {
 		const key = project.key.trim();
 		if (project.original && key && project.original !== key) renameProjectInCommands(document, project.original, key);
@@ -140,12 +159,14 @@ export function renameProjectInCommands(document: Document, from: string, to: st
 	const commands = document.get("commands");
 	if (!isMap(commands)) return 0;
 	let renamed = 0;
+	// The server matches project names without case, and so does the Projects pane.
+	const is = (item: unknown, name: string) => isScalar(item) && String(item.value).trim().toLowerCase() === name.toLowerCase();
 	for (const pair of commands.items) {
 		const list = isMap(pair.value) ? pair.value.get("projects", true) : undefined;
 		if (!isSeq(list)) continue;
-		const index = list.items.findIndex((item) => isScalar(item) && item.value === from);
+		const index = list.items.findIndex((item) => is(item, from));
 		if (index === -1) continue;
-		const taken = list.items.some((item) => isScalar(item) && item.value === to);
+		const taken = list.items.some((item, i) => i !== index && is(item, to));
 		if (taken) list.items.splice(index, 1);
 		else (list.items[index] as { value: unknown }).value = to;
 		renamed++;
@@ -160,17 +181,39 @@ export function setScalar(document: Document, key: string, value: unknown, empty
 	else document.set(key, value);
 }
 
-// Writes next to the real file so relative paths in it resolve the same way.
-export async function saveDocument(path: string, document: Document, registration: Registration): Promise<SaveResult> {
-	const temp = join(dirname(path), `.config.desktop-${process.pid}-${Date.now()}.yaml`);
-	writeFileSync(temp, document.toString(), { mode: 0o600 });
+const CHANGED = "config.yaml changed while it was being saved. Save again.";
+
+// Reads the file, applies the edit and saves it. When someone else writes the file
+// during the check, the edit is applied again to what they wrote.
+export async function editConfig(path: string, registration: Registration, mutate: (document: Document) => void): Promise<SaveResult> {
+	for (let attempt = 0; attempt < 3; attempt++) {
+		const before = existsSync(path) ? readFileSync(path, "utf8") : null;
+		const document = before === null ? new Document({}) : parseConfig(path, before);
+		mutate(document);
+		const result = await saveDocument(path, document, registration, before);
+		if (result !== "changed") return result;
+	}
+	return { ok: false, error: CHANGED };
+}
+
+// The copy that gets checked sits next to config.yaml, so relative paths in it resolve
+// the same way. A symlinked config.yaml keeps its link: the file behind it is replaced.
+async function saveDocument(path: string, document: Document, registration: Registration, before: string | null): Promise<SaveResult | "changed"> {
+	const stamp = `${process.pid}-${Date.now()}`;
+	const temp = join(dirname(path), `.config.desktop-${stamp}.yaml`);
+	const target = before === null ? path : realpathSync(path);
+	const staged = join(dirname(target), `.config.desktop-${stamp}.new`);
+	const contents = document.toString();
 	try {
+		writeFileSync(temp, contents, { mode: 0o600 });
 		const check = await checkConfig(registration, temp);
 		if (!check.ok) return { ok: false, error: check.error.replaceAll(temp, "config.yaml") || "earpiece check failed." };
-		renameSync(temp, path);
-		const tools = check.tools === null ? "" : ` ${check.tools} tools.`;
-		return { ok: true, message: `Saved to config.yaml. earpiece check passed.${tools}`, restartNeeded: true };
+		if ((existsSync(path) ? readFileSync(path, "utf8") : null) !== before) return "changed";
+		writeFileSync(staged, contents, { mode: before === null ? 0o600 : statSync(target).mode & 0o777 });
+		renameSync(staged, target);
+		return { ok: true, message: "Saved. earpiece check passed.", restartNeeded: true };
 	} finally {
 		rmSync(temp, { force: true });
+		rmSync(staged, { force: true });
 	}
 }

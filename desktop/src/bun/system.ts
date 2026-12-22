@@ -1,6 +1,9 @@
 // macOS probes. Each one shells out to a system tool and has a pure parser
 // next to it, so the parsers are tested against captured output.
 import { spawn } from "node:child_process";
+import { accessSync, constants, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 export interface RunResult {
 	ok: boolean;
@@ -112,4 +115,42 @@ export async function online(): Promise<{ online: boolean; interface: string | n
 	const result = await run("route", ["-n", "get", "default"], { timeoutMs: 3000 });
 	const name = /interface: (\S+)/.exec(result.stdout);
 	return { online: result.ok && Boolean(name), interface: name?.[1] ?? null };
+}
+
+// "/Users/me/x" as "~/x", for showing.
+export function tilde(path: string, home = homedir()) {
+	return path.startsWith(`${home}/`) ? `~/${path.slice(home.length + 1)}` : path;
+}
+
+function executable(path: string) {
+	try {
+		accessSync(path, constants.X_OK);
+		return statSync(path).isFile();
+	} catch {
+		return false;
+	}
+}
+
+// Looks where the server looks (resolveBin in server.ts): PATH, the usual folders, then
+// the login shell. `configured` holds paths from config.yaml and *_BIN variables.
+export async function findPrograms(names: string[], configured: Record<string, string> = {}): Promise<Record<string, string | null>> {
+	const home = homedir();
+	const found: Record<string, string | null> = {};
+	const unresolved: string[] = [];
+	for (const name of new Set(names)) {
+		const wanted = configured[name] ?? name;
+		if (wanted.includes("/")) {
+			found[name] = executable(wanted) ? wanted : null;
+			continue;
+		}
+		const directories = [...(process.env.PATH ?? "").split(":").filter(Boolean), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", `${home}/.local/bin`, `${home}/bin`, `${home}/.${wanted}/bin`, `${home}/.bun/bin`, `${home}/.cargo/bin`];
+		found[name] = directories.map((directory) => join(directory, wanted)).find(executable) ?? null;
+		if (!found[name] && /^[\w.+][\w.+-]*$/.test(wanted)) unresolved.push(name);
+	}
+	if (unresolved.length) {
+		const script = unresolved.map((name) => `printf 'earpiece:%s:%s\\n' ${name} "$(command -v -- ${configured[name] ?? name})"`).join("; ");
+		const result = await run(process.env.SHELL || "/bin/zsh", ["-lic", script], { timeoutMs: 5_000 });
+		for (const match of result.stdout.matchAll(/^earpiece:([^:\n]+):(\/.*)$/gm)) found[match[1]] = match[2];
+	}
+	return found;
 }

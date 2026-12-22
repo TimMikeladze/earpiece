@@ -23,6 +23,8 @@ export interface Registration {
 	serverPath: string;
 	cliPath: string;
 	configPath: string;
+	// Set when a file the registration points at is gone, for example after a Node upgrade.
+	problem?: string;
 }
 
 export type RegistrationResult =
@@ -62,7 +64,15 @@ export function parseRegistration(text: string, home: string): RegistrationResul
 export function readRegistration(): RegistrationResult {
 	const path = claudeConfigPath();
 	if (!existsSync(path)) return { ok: false, reason: "Claude Desktop has no config file yet." };
-	return parseRegistration(readFileSync(path, "utf8"), earpieceHome());
+	const result = parseRegistration(readFileSync(path, "utf8"), earpieceHome());
+	if (result.ok) result.registration.problem = missingFile(result.registration);
+	return result;
+}
+
+export function missingFile({ command, serverPath }: Pick<Registration, "command" | "serverPath">, exists: (path: string) => boolean = existsSync) {
+	if (command.startsWith("/") && !exists(command)) return `Node isn't at ${command} anymore.`;
+	if (!exists(serverPath)) return `The Earpiece server isn't at ${serverPath} anymore.`;
+	return undefined;
 }
 
 // Mirrors config.ts in the server: activityFile, then EARPIECE_ACTIVITY_FILE, then the default.
@@ -150,6 +160,6 @@ export async function restartClaude(): Promise<{ ok: boolean; message: string }>
 	}
 	const opened = await openClaude();
 	return opened.ok
-		? { ok: true, message: "Claude Desktop restarted. It loads the new config now." }
+		? { ok: true, message: "Claude Desktop restarted with the current config." }
 		: { ok: false, message: `Couldn't open Claude Desktop: ${opened.stderr.trim()}` };
 }

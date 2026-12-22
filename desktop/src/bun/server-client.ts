@@ -4,8 +4,11 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
 import { parse } from "yaml";
-import type { LiveTask, ToolInfo } from "../shared/types";
+import type { AdapterInfo, LiveTask, ParamInfo, ToolInfo } from "../shared/types";
 import type { Registration } from "./earpiece";
+
+// The window waits on these, so they give up well before its own request limit.
+const START_MS = 10_000;
 
 const READ_ONLY_TOOLS = new Set(["tasks", "bridge_adapters"]);
 
@@ -20,6 +23,8 @@ export class ServerClient {
 	private pending = new Map<number, Pending>();
 	private nextId = 1;
 	private ready: Promise<void> | null = null;
+	// The instructions text from initialize, as the assistant receives it.
+	instructions: string | null = null;
 
 	constructor(private registration: Registration) {}
 
@@ -45,16 +50,24 @@ export class ServerClient {
 			else pending.resolve(message.result);
 		});
 		child.stderr.resume();
-		child.on("exit", () => {
+		const ended = (reason: string) => {
+			// A stopped child can exit after its replacement has started.
+			if (this.child !== child) return;
 			for (const pending of this.pending.values()) {
 				clearTimeout(pending.timer);
-				pending.reject(new Error("Earpiece server exited."));
+				pending.reject(new Error(reason));
 			}
 			this.pending.clear();
 			this.child = null;
 			this.ready = null;
+		};
+		// Without these listeners a missing Node binary or a closed pipe ends the whole app.
+		child.on("error", (error) => ended(`Earpiece server didn't start: ${error.message}`));
+		child.stdin.on("error", () => ended("Earpiece server closed its input."));
+		child.on("exit", () => ended("Earpiece server exited."));
+		this.ready = this.request("initialize", { protocolVersion: "2025-06-18" }, START_MS).then((result) => {
+			this.instructions = (result as { instructions?: string }).instructions ?? null;
 		});
-		this.ready = this.request("initialize", { protocolVersion: "2025-06-18" }).then(() => undefined);
 		return this.ready;
 	}
 
@@ -83,8 +96,8 @@ export class ServerClient {
 
 	async tools(): Promise<ToolInfo[]> {
 		await this.start();
-		const result = (await this.request("tools/list", {})) as {
-			tools: { name: string; description: string; inputSchema: { properties: Record<string, unknown>; required?: string[] } }[];
+		const result = (await this.request("tools/list", {}, START_MS)) as {
+			tools: { name: string; description: string; inputSchema: { properties: Record<string, ParamInfo>; required?: string[] } }[];
 		};
 		return result.tools.map((tool) => ({
 			name: tool.name,
@@ -93,6 +106,7 @@ export class ServerClient {
 			needsApproval: tool.description.startsWith("[needs user approval]"),
 			params: Object.keys(tool.inputSchema.properties).filter((key) => key !== "confirmed"),
 			required: (tool.inputSchema.required ?? []).filter((key) => key !== "confirmed"),
+			info: Object.fromEntries(Object.entries(tool.inputSchema.properties).map(([key, { type, description, enum: values }]) => [key, { type, description, enum: values }])),
 		}));
 	}
 
@@ -100,13 +114,18 @@ export class ServerClient {
 		return parseTasks(await this.call("tasks"));
 	}
 
-	async adapters(): Promise<{ name: string; label: string; bin: string; actions: string[] }[]> {
+	async adapters(): Promise<Omit<AdapterInfo, "programs">[]> {
 		const parsed = parse(await this.call("bridge_adapters")) as { adapter: string; label?: string; bin: string; actions: string[] }[] | null;
 		return (parsed ?? []).map((entry) => ({ name: entry.adapter, label: entry.label ?? entry.adapter, bin: entry.bin, actions: entry.actions }));
 	}
 
 	stop() {
 		this.child?.kill();
+		for (const pending of this.pending.values()) {
+			clearTimeout(pending.timer);
+			pending.reject(new Error("Earpiece server stopped."));
+		}
+		this.pending.clear();
 		this.child = null;
 		this.ready = null;
 	}

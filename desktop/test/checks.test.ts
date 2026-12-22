@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { awakeHolders, buildChecks, summarize, type Probes } from "../src/bun/checks";
+import { awakeHolders, buildChecks, needsRestart, summarize, type Probes } from "../src/bun/checks";
 
 const now = new Date("2026-12-19T20:00:00Z");
 const probes = (patch: Partial<Probes> = {}): Probes => ({
@@ -23,7 +23,7 @@ describe("checks", () => {
 	test("Claude Desktop not running blocks calls", () => {
 		const checks = buildChecks(probes({ claude: null }));
 		expect(checks.find((c) => c.id === "claude")).toMatchObject({ state: "fail", action: { id: "open-claude" } });
-		expect(summarize(checks)).toEqual({ ready: false, summary: "Calls won't get through: Claude Desktop" });
+		expect(summarize(checks)).toEqual({ ready: false, summary: "Claude Desktop isn't running" });
 	});
 
 	test("a config edited after Claude started offers a restart with a confirm", () => {
@@ -44,5 +44,23 @@ describe("checks", () => {
 	test("awakeHolders names apps, not system daemons", () => {
 		const a = (process: string) => ({ pid: 1, process, type: "PreventUserIdleSystemSleep", name: "" });
 		expect(awakeHolders([a("sharingd"), a("powerd"), a("Claude"), a("Hammerspoon"), a("Claude")])).toEqual(["Claude Desktop", "Hammerspoon"]);
+	});
+
+	test("a missing Node binary or server points at setup, not at config.yaml", () => {
+		const registration = probes().registration;
+		if (!registration.ok) throw new Error("expected a registration");
+		const broken = probes({ registration: { ok: true, registration: { ...registration.registration, problem: "Node isn't at /old/node anymore." } } });
+		expect(byId(broken).registered).toMatchObject({ state: "fail", problem: "Earpiece can't start", action: { id: "run-setup" } });
+		expect(byId(broken).config.state).toBe("warn");
+	});
+
+	test("no restart is offered into a config with an error", () => {
+		const edited = { configModified: new Date("2026-12-19T19:30:00Z") };
+		const bad = probes({ ...edited, configCheck: { ok: false, tools: null, commands: [], error: "Invalid YAML in /e/config.yaml: Bad indent at line 3:\n  code" } });
+		expect(needsRestart(bad)).toBe(false);
+		expect(byId(bad).applied).toMatchObject({ state: "warn" });
+		expect(byId(bad).applied.action).toBeUndefined();
+		expect(byId(bad).config.detail).toBe("Invalid YAML in config.yaml: Bad indent at line 3.");
+		expect(needsRestart(probes(edited))).toBe(true);
 	});
 });

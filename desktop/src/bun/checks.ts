@@ -2,7 +2,7 @@
 import type { ActivityEntry, Check } from "../shared/types";
 import { ago, clock, plural } from "../shared/format";
 import type { ConfigCheck, RegistrationResult } from "./earpiece";
-import type { Power, SleepAssertion } from "./system";
+import { tilde, type Power, type SleepAssertion } from "./system";
 
 export interface Probes {
 	assertions: SleepAssertion[];
@@ -53,37 +53,53 @@ function lidAndPower(p: Probes): Check {
 function network(p: Probes): Check {
 	return p.network.online
 		? { id: "online", label: "Online", state: "ok", detail: `Network through ${p.network.interface}.` }
-		: { id: "online", label: "Online", state: "fail", detail: "No network route. Your phone can't reach this Mac." };
+		: { id: "online", label: "Online", state: "fail", problem: "This Mac is offline", detail: "No network route. Your phone can't reach this Mac." };
 }
 
 function claude(p: Probes): Check {
 	return p.claude
 		? { id: "claude", label: "Claude Desktop", state: "ok", detail: `Running since ${clock(p.claude.startedAt)}.` }
-		: { id: "claude", label: "Claude Desktop", state: "fail", detail: "Not running. Earpiece only answers while it's open.", action: { id: "open-claude", label: "Open Claude Desktop" } };
+		: { id: "claude", label: "Claude Desktop", state: "fail", problem: "Claude Desktop isn't running", detail: "Earpiece only answers while it's open.", action: { id: "open-claude", label: "Open Claude Desktop" } };
 }
 
 function registration(p: Probes): Check {
-	if (!p.registration.ok) {
-		return { id: "registered", label: "Earpiece registered", state: "fail", detail: `${p.registration.reason} Run setup to register it.`, action: { id: "run-setup", label: "Run setup in Terminal" } };
+	const problem = p.registration.ok ? p.registration.registration.problem : p.registration.reason;
+	if (!p.registration.ok || problem) {
+		return { id: "registered", label: "Earpiece registered", state: "fail", problem: p.registration.ok ? "Earpiece can't start" : "Earpiece isn't set up", detail: `${problem} Run setup to register it${p.registration.ok ? " again" : ""}.`, action: { id: "run-setup", label: "Run setup in Terminal" } };
 	}
-	return { id: "registered", label: "Earpiece registered", state: "ok", detail: p.registration.registration.serverPath };
+	return { id: "registered", label: "Earpiece registered", state: "ok", detail: tilde(p.registration.registration.serverPath) };
+}
+
+// The first line, without the long path and the colon that leads into a code frame.
+export function configError(error: string, path: string) {
+	return error.split("\n")[0].replaceAll(path, "config.yaml").replace(/:\s*$/, ".");
 }
 
 function configValid(p: Probes): Check {
 	const base = { id: "config", label: "Config valid" };
-	if (!p.registration.ok) return { ...base, state: "warn", detail: "Waiting for a registration to check against." };
+	if (!p.registration.ok || p.registration.registration.problem) return { ...base, state: "warn", detail: "Waiting for a registration to check against." };
 	if (!p.configCheck) return { ...base, state: "warn", detail: "Checking…" };
 	if (!p.configCheck.ok) {
-		return { ...base, state: "fail", detail: p.configCheck.error.split("\n")[0] || "earpiece check failed.", action: { id: "open-config", label: "Open config.yaml" } };
+		return { ...base, state: "fail", problem: "config.yaml has an error", detail: configError(p.configCheck.error, p.registration.registration.configPath) || "earpiece check failed.", action: { id: "open-config", label: "Open config.yaml" } };
 	}
 	const tools = p.configCheck.tools === null ? "" : `${plural(p.configCheck.tools, "tool")}, `;
 	return { ...base, state: "ok", detail: `${tools}${plural(p.configCheck.commands.length, "voice command")}.` };
 }
 
+// Not while the config has an error: Claude Desktop would restart into an Earpiece that can't start.
+export function needsRestart({ claude, configModified, configCheck }: Pick<Probes, "claude" | "configModified" | "configCheck">) {
+	return Boolean(claude && configModified && configModified > claude.startedAt && configCheck?.ok);
+}
+
 function configApplied(p: Probes): Check {
 	const base = { id: "applied", label: "Config applied" };
 	if (!p.claude || !p.configModified) return { ...base, state: "ok", detail: "Claude Desktop loads the config when it starts." };
-	if (p.configModified > p.claude.startedAt) {
+	const changed = p.configModified > p.claude.startedAt;
+	if (changed && !p.configCheck) return { ...base, state: "warn", detail: "config.yaml changed. Checking it…" };
+	if (changed && !p.configCheck?.ok) {
+		return { ...base, state: "warn", detail: "Claude Desktop still runs with the earlier config. Fix config.yaml before you restart it." };
+	}
+	if (needsRestart(p)) {
 		return {
 			...base,
 			state: "warn",
@@ -100,7 +116,7 @@ function lastCall(p: Probes): Check {
 		return { ...base, state: "warn", detail: "Can't check yet: your copy of Earpiece is out of date. Update it, then restart Claude Desktop.", action: { id: "run-setup", label: "Update Earpiece" } };
 	}
 	if (!p.journal) return { ...base, state: "warn", detail: "Can't check: activity logging is turned off in config.yaml (activityFile: false)." };
-	if (!p.lastCall) return { ...base, state: "warn", detail: "Not checked yet. Try it once from your phone.", action: { id: "test-line", label: "Test from your phone" } };
+	if (!p.lastCall) return { ...base, state: "warn", detail: "Not checked yet. Run the phone test below once." };
 	return { ...base, state: "ok", detail: `Yes. Your phone last used Earpiece ${ago(p.lastCall.at, p.now)} (${p.lastCall.tool}).` };
 }
 
@@ -110,7 +126,7 @@ export function buildChecks(p: Probes): Check[] {
 
 export function summarize(checks: Check[]): { ready: boolean; summary: string } {
 	const failed = checks.filter((check) => check.state === "fail");
-	if (failed.length) return { ready: false, summary: `Calls won't get through: ${failed[0].label}` };
+	if (failed.length) return { ready: false, summary: `${failed[0].problem ?? failed[0].label}${failed.length > 1 ? `, and ${plural(failed.length - 1, "more problem")}` : ""}` };
 	const warned = checks.filter((check) => check.state === "warn").length;
 	return { ready: true, summary: warned ? `Calls get through, ${plural(warned, "thing")} to check` : "Calls get through" };
 }

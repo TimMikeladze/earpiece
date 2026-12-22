@@ -7,10 +7,22 @@ export interface Check {
 	label: string;
 	state: CheckState;
 	detail: string;
+	// What's wrong in a few words, for the header and the banner. Set when state is "fail".
+	problem?: string;
 	action?: { id: CheckActionId; label: string; confirm?: string };
 }
 
-export type CheckActionId = "open-claude" | "restart-claude" | "run-setup" | "test-line" | "open-config" | "reveal-config";
+export type CheckActionId = "open-claude" | "restart-claude" | "run-setup" | "open-config" | "reveal-config";
+
+// A task the server reports as waiting or running.
+export interface TaskRow {
+	id: string;
+	name: string;
+	project: string;
+	agent: string;
+	waiting: boolean;
+	startedAt: string;
+}
 
 export type TrayState = "idle" | "acting" | "screen" | "problem";
 
@@ -58,8 +70,16 @@ export interface Snapshot {
 	tray: TrayState;
 	waiting: number;
 	running: number;
+	tasks: TaskRow[];
 	lastCall: string | null;
-	testLine: { since: string; heard: ActivityEntry | null } | null;
+	// expired: ten minutes went by without a call.
+	testLine: { since: string; heard: ActivityEntry | null; expired: boolean } | null;
+	// False when activity logging is off or the installed server is too old to log calls.
+	testable: boolean;
+	// When config.yaml changed, if Claude Desktop still runs with an older one.
+	restartFor: string | null;
+	// Changes when config.yaml or the registration does, so the window reloads its settings.
+	configStamp: string;
 	update: UpdateInfo | null;
 	checkedAt: string;
 }
@@ -81,7 +101,20 @@ export interface CommandForm {
 	mode: "prompt" | "tool";
 	prompt: string;
 	tool: string;
-	args: { key: string; value: string }[];
+	args: CommandArg[];
+}
+
+// type is the YAML value's type or the tool's schema type, so "5" for a string arg stays a string.
+export interface CommandArg {
+	key: string;
+	value: string;
+	type?: string;
+}
+
+export interface ParamInfo {
+	type?: string;
+	description?: string;
+	enum?: string[];
 }
 
 export interface ToolInfo {
@@ -91,6 +124,7 @@ export interface ToolInfo {
 	needsApproval: boolean;
 	params: string[];
 	required: string[];
+	info: Record<string, ParamInfo>;
 }
 
 export interface ProjectForm {
@@ -100,6 +134,21 @@ export interface ProjectForm {
 	defaultAgent: string;
 	launchCommand: string;
 	worktreeRoot: string;
+}
+
+// Used by every project that doesn't set its own.
+export interface DefaultsForm {
+	defaultAgent: string;
+	projectsRoot: string;
+}
+
+export interface AdapterInfo {
+	name: string;
+	label: string;
+	bin: string;
+	actions: string[];
+	// Programs the adapter runs. path is null when none was found.
+	programs: { name: string; path: string | null }[];
 }
 
 // The app window's sidebar sections.
@@ -113,15 +162,21 @@ export interface SettingsData {
 	configPath: string;
 	commands: CommandForm[];
 	tools: ToolInfo[];
-	adapters: { name: string; label: string; bin: string; actions: string[] }[];
+	adapters: AdapterInfo[];
 	freefall: boolean;
+	defaults: DefaultsForm;
 	projects: ProjectForm[];
 	instructions: string;
 	instructionsMode: "append" | "replace";
 	launchAtLogin: boolean;
 	showIn: ShowIn;
 	section: SectionId;
+	// The full text the server gives the assistant, or null when it isn't running.
+	assistantText: string | null;
+	version: string | null;
 	error: string | null;
+	// False when config.yaml can't be read, so the panes don't offer to edit an empty config.
+	readable: boolean;
 }
 
 export type SaveResult =
@@ -138,7 +193,11 @@ export type EarpieceRPC = {
 			runAction: { params: { id: CheckActionId }; response: { ok: boolean; message: string } };
 			startTestLine: { params: {}; response: Snapshot };
 			openTask: { params: { id: string }; response: { ok: boolean; message: string } };
-			openView: { params: { view: View }; response: void };
+			stopTestLine: { params: {}; response: Snapshot };
+			pickFolder: { params: { from: string }; response: string | null };
+			checkForUpdate: { params: {}; response: { ok: boolean; message: string } };
+			// The window hides instead of closing while it has unsaved drafts.
+			setDirty: { params: { dirty: boolean }; response: void };
 			settings: { params: {}; response: SettingsData };
 			saveCommand: { params: { original: string | null; form: CommandForm }; response: SaveResult };
 			deleteCommand: { params: { name: string }; response: SaveResult };
@@ -147,7 +206,10 @@ export type EarpieceRPC = {
 					freefall?: boolean;
 					instructions?: string;
 					instructionsMode?: "append" | "replace";
+					defaults?: DefaultsForm;
 					projects?: ProjectForm[];
+					// Keys the form was loaded with. Projects added to the file since are kept.
+					knownProjects?: string[];
 					launchAtLogin?: boolean;
 					showIn?: ShowIn;
 					section?: SectionId;
