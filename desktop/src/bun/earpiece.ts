@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { parse } from "yaml";
-import { claudeProcess, run } from "./system";
+import { launchable, run } from "./system";
 
 const expandHome = (path: string) => (path.startsWith("~/") ? join(homedir(), path.slice(2)) : path);
 
@@ -20,8 +20,10 @@ export interface Registration {
 	command: string;
 	args: string[];
 	env: Record<string, string>;
-	serverPath: string;
-	cliPath: string;
+	// null when the host runs a launcher such as `npx -y earpiece serve`.
+	serverPath: string | null;
+	// Arguments for `earpiece check`, before the config path.
+	checkArgs: string[];
 	configPath: string;
 	// Set when a file the registration points at is gone, for example after a Node upgrade.
 	problem?: string;
@@ -39,14 +41,20 @@ export function parseRegistration(text: string, home: string): RegistrationResul
 		return { ok: false, reason: "claude_desktop_config.json isn't valid JSON." };
 	}
 	const servers = (parsed as { mcpServers?: Record<string, unknown> }).mcpServers ?? {};
-	const entry = servers.earpiece as { command?: unknown; args?: unknown; env?: unknown } | undefined;
-	if (!entry) return { ok: false, reason: "Claude Desktop has no earpiece entry." };
+	if (!servers.earpiece) return { ok: false, reason: "Claude Desktop has no earpiece entry." };
+	return parseEntry(servers.earpiece, home);
+}
+
+// Setup registers `node <install>/dist/server.js`. By hand it's usually `npx -y earpiece serve`.
+export function parseEntry(raw: unknown, home: string): RegistrationResult {
+	const entry = raw as { command?: unknown; args?: unknown; env?: unknown };
 	if (typeof entry.command !== "string" || !Array.isArray(entry.args)) {
 		return { ok: false, reason: "The earpiece entry has no command or args." };
 	}
 	const args = entry.args.map(String);
-	const serverPath = args.find((arg) => arg.endsWith("server.js"));
-	if (!serverPath) return { ok: false, reason: "The earpiece entry doesn't point at server.js." };
+	const script = args.find((arg) => arg.endsWith("server.js"));
+	const serve = args.lastIndexOf("serve");
+	if (!script && serve === -1) return { ok: false, reason: "The earpiece entry doesn't run server.js or earpiece serve." };
 	const env = Object.fromEntries(Object.entries((entry.env ?? {}) as Record<string, unknown>).map(([key, value]) => [key, String(value)]));
 	return {
 		ok: true,
@@ -54,12 +62,15 @@ export function parseRegistration(text: string, home: string): RegistrationResul
 			command: entry.command,
 			args,
 			env,
-			serverPath,
-			cliPath: join(dirname(serverPath), "cli.js"),
-			configPath: resolve(expandHome(env.EARPIECE_CONFIG || join(home, "config.yaml"))),
+			serverPath: script ?? null,
+			checkArgs: script ? [join(dirname(script), "cli.js"), "check"] : [...args.slice(0, serve), "check"],
+			configPath: resolve(expandHome(env.EARPIECE_CONFIG || join(expandHome(env.EARPIECE_HOME || home), "config.yaml"))),
 		},
 	};
 }
+
+// How the entry starts Earpiece, for showing.
+export const launchLine = ({ command, args, serverPath }: Registration) => serverPath ?? [command, ...args].join(" ");
 
 export function readRegistration(): RegistrationResult {
 	const path = claudeConfigPath();
@@ -71,7 +82,7 @@ export function readRegistration(): RegistrationResult {
 
 export function missingFile({ command, serverPath }: Pick<Registration, "command" | "serverPath">, exists: (path: string) => boolean = existsSync) {
 	if (command.startsWith("/") && !exists(command)) return `Node isn't at ${command} anymore.`;
-	if (!exists(serverPath)) return `The Earpiece server isn't at ${serverPath} anymore.`;
+	if (serverPath && !exists(serverPath)) return `The Earpiece server isn't at ${serverPath} anymore.`;
 	return undefined;
 }
 
@@ -91,7 +102,7 @@ export function activityPath(configPath: string, env: Record<string, string> = {
 
 // Servers from before the journal have no activity.js next to server.js.
 export function writesJournal(registration: Registration) {
-	return existsSync(join(dirname(registration.serverPath), "activity.js"));
+	return registration.serverPath === null || existsSync(join(dirname(registration.serverPath), "activity.js"));
 }
 
 export function tasksPath(configPath: string): string {
@@ -130,11 +141,25 @@ export function parseCheckOutput(ok: boolean, stdout: string, stderr: string): C
 }
 
 export async function checkConfig(registration: Registration, configPath = registration.configPath): Promise<ConfigCheck> {
-	const result = await run(registration.command, [registration.cliPath, "check", configPath], {
-		timeoutMs: 20_000,
-		env: { ...process.env, ...registration.env, EARPIECE_CONFIG: configPath, EARPIECE_ACTIVITY_FILE: "off" },
-	});
-	return parseCheckOutput(result.ok, result.stdout, result.stderr);
+	try {
+		const { command, env } = await launchable(registration.command, { ...process.env, ...registration.env, EARPIECE_CONFIG: configPath, EARPIECE_ACTIVITY_FILE: "off" });
+		// npx may download the package the first time.
+		const result = await run(command, [...registration.checkArgs, configPath], { timeoutMs: registration.serverPath ? 20_000 : 45_000, env });
+		return parseCheckOutput(result.ok, result.stdout, result.stderr);
+	} catch (error) {
+		return { ok: false, tools: null, commands: [], error: error instanceof Error ? error.message : String(error) };
+	}
+}
+
+// The version behind a launcher such as `npx -y earpiece serve`, which has no installed package to read.
+export async function launcherVersion(registration: Registration): Promise<string | null> {
+	try {
+		const { command, env } = await launchable(registration.command, { ...process.env, ...registration.env });
+		const result = await run(command, [...registration.checkArgs.slice(0, -1), "--version"], { timeoutMs: 45_000, env });
+		return result.ok ? /^\d+\.\d+\.\d+\S*$/m.exec(result.stdout)?.[0] ?? null : null;
+	} catch {
+		return null;
+	}
 }
 
 export function configModifiedAt(configPath: string): Date | null {
@@ -143,23 +168,4 @@ export function configModifiedAt(configPath: string): Date | null {
 	} catch {
 		return null;
 	}
-}
-
-export const CLAUDE_BUNDLE_ID = "com.anthropic.claudefordesktop";
-
-export async function openClaude() {
-	return run("open", ["-b", CLAUDE_BUNDLE_ID]);
-}
-
-export async function restartClaude(): Promise<{ ok: boolean; message: string }> {
-	if (await claudeProcess()) {
-		await run("osascript", ["-e", `tell application id "${CLAUDE_BUNDLE_ID}" to quit`], { timeoutMs: 15_000 });
-		const deadline = Date.now() + 20_000;
-		while (Date.now() < deadline && (await claudeProcess())) await Bun.sleep(500);
-		if (await claudeProcess()) return { ok: false, message: "Claude Desktop didn't quit. Quit it yourself and open it again." };
-	}
-	const opened = await openClaude();
-	return opened.ok
-		? { ok: true, message: "Claude Desktop restarted with the current config." }
-		: { ok: false, message: `Couldn't open Claude Desktop: ${opened.stderr.trim()}` };
 }

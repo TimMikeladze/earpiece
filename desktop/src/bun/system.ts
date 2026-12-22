@@ -3,7 +3,7 @@
 import { spawn } from "node:child_process";
 import { accessSync, constants, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 export interface RunResult {
 	ok: boolean;
@@ -77,15 +77,21 @@ export function parseClamshell(text: string): { closed: boolean; causesSleep: bo
 	return { closed: state?.[1] === "Yes", causesSleep: causes[1] === "Yes" };
 }
 
-export const CLAUDE_EXECUTABLE = "/Contents/MacOS/Claude";
+export interface AppProcess {
+	pid: number;
+	startedAt: Date;
+	// The executable inside the bundle.
+	path: string;
+}
 
 // `ps -axo pid=,lstart=,comm=`. lstart is "Fri Dec 18 16:58:11 2026" in local time.
-export function parseClaudeProcess(text: string): { pid: number; startedAt: Date } | null {
+export function parseAppProcess(text: string, apps: string[]): AppProcess | null {
 	for (const line of text.split("\n")) {
 		const match = /^\s*(\d+)\s+(\w{3} \w{3}\s+\d+ [\d:]{8} \d{4})\s+(.+)$/.exec(line);
-		if (!match || !match[3].trim().endsWith(`Claude.app${CLAUDE_EXECUTABLE}`)) continue;
+		const path = match?.[3].trim() ?? "";
+		if (!match || !apps.some((app) => path.endsWith(`/${app}.app/Contents/MacOS/${app}`))) continue;
 		const startedAt = new Date(match[2].replace(/\s+/g, " "));
-		if (!Number.isNaN(startedAt.getTime())) return { pid: Number(match[1]), startedAt };
+		if (!Number.isNaN(startedAt.getTime())) return { pid: Number(match[1]), startedAt, path };
 	}
 	return null;
 }
@@ -103,11 +109,6 @@ export async function power() {
 export async function clamshell() {
 	const result = await run("ioreg", ["-r", "-k", "AppleClamshellState", "-d", "4"]);
 	return result.ok ? parseClamshell(result.stdout) : null;
-}
-
-export async function claudeProcess() {
-	const result = await run("ps", ["-axo", "pid=,lstart=,comm="]);
-	return result.ok ? parseClaudeProcess(result.stdout) : null;
 }
 
 // A default route means the Mac has a network path. It sends nothing.
@@ -153,4 +154,20 @@ export async function findPrograms(names: string[], configured: Record<string, s
 		for (const match of result.stdout.matchAll(/^earpiece:([^:\n]+):(\/.*)$/gm)) found[match[1]] = match[2];
 	}
 	return found;
+}
+
+const commands = new Map<string, Promise<string | null>>();
+
+// An app opened from Finder has a bare PATH. A command such as npx is found the way the
+// login shell finds it, and its folder joins PATH so `#!/usr/bin/env node` works too.
+export async function launchable(command: string, env: NodeJS.ProcessEnv): Promise<{ command: string; env: NodeJS.ProcessEnv }> {
+	if (command.includes("/")) return { command, env };
+	if (!commands.has(command)) commands.set(command, findPrograms([command]).then((found) => found[command]));
+	const path = await commands.get(command)!;
+	if (!path) {
+		// Looked up again next time, in case it gets installed.
+		commands.delete(command);
+		throw new Error(`${command} isn't installed or isn't on your PATH.`);
+	}
+	return { command: path, env: { ...env, PATH: `${dirname(path)}:${env.PATH ?? ""}` } };
 }

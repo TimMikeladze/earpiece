@@ -122,7 +122,7 @@ describe("saving", () => {
 		const cliPath = join(directory, "cli.sh");
 		writeFileSync(cliPath, script);
 		const path = join(directory, "config.yaml");
-		return { directory, path, registration: { command: "/bin/sh", args: [], env: { DIR: directory }, serverPath: "", cliPath, configPath: path } };
+		return { directory, path, registration: { command: "/bin/sh", args: [], env: { DIR: directory }, serverPath: "", checkArgs: [cliPath, "check"], configPath: path } };
 	}
 	const agent = (value: string) => (document: Parameters<typeof setScalar>[0]) => setScalar(document, "defaultAgent", value);
 

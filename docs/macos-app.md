@@ -45,15 +45,21 @@ The menu bar icon shows whether a call would get through; a red dot means a chec
 | Mac stays awake | `pmset -g assertions`, apps only (system daemons are left out) | Warn when nothing holds an idle-sleep assertion |
 | Lid and power | `pmset -g batt`, and `AppleClamshellCausesSleep` from `ioreg`, which says exactly whether closing the lid sleeps this Mac right now | Warn under 30% on battery, and when the lid would sleep it |
 | Online | `route -n get default`, no traffic sent | None |
-| Claude Desktop running | `ps`, `/Applications/Claude.app/Contents/MacOS/Claude` and its start time | Open Claude |
-| Earpiece registered | `claude_desktop_config.json` entry, same parser as setup, and the Node binary and `server.js` it points at exist (a Node upgrade can remove one) | Run setup |
+| Claude Desktop or Codex running | `ps` for the app and its start time. Of the ones Earpiece is registered with, one is enough | Open the app |
+| Earpiece registered | The `earpiece` entry in `claude_desktop_config.json` or in Codex's `~/.codex/config.toml`, and the Node binary and `server.js` it points at exist (a Node upgrade can remove one) | Run setup |
 | Config valid | `node ~/.earpiece/app/dist/cli.js check` | Show the error with the YAML line |
-| Config applied | Config mtime newer than Claude Desktop's launch time | Restart Claude Desktop (asks first; open conversations reload). Not offered while the config has an error |
+| Config applied | Config mtime newer than the app's launch time | Restart Claude Desktop or Codex (asks first and says what it interrupts). Not offered while the config has an error |
 | Phone reaches this Mac | Newest entry in the activity journal. An installed server without the journal asks for an update instead | Test from your phone |
 
 Tasks that are waiting on you or running are listed under the checks. **Open** shows one in Orca or attaches to its tmux session in Terminal.
 
 **Test from your phone** says to ask “Which Earpiece adapters are available?” in voice mode and waits up to 10 minutes for the next entry in the journal. If none comes it says so and offers another try. The test is off while a check fails or activity logging is off. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "It works" means the whole path works.
+
+### Claude Desktop and Codex
+
+Earpiece can be registered in either or both. The app uses the one that's registered and running, and Claude Desktop when both are. Checks, config edits and restart prompts follow that choice. The Codex app also ships as `ChatGPT.app` with the bundle ID `com.openai.codex`; an older ChatGPT app at the same path has another ID and is ignored.
+
+A Codex entry usually runs `npx -y earpiece@latest serve`, so there's no installed `server.js`. The app then runs the same command with `check` in place of `serve`, and `serve` for its own copy, finding `npx` through the login shell because an app opened from Finder has a bare `PATH`. With only Codex registered, **Update** runs `npx -y earpiece@latest app`, which leaves Claude Desktop's config alone. An entry without `@latest` keeps running the version `npx` downloaded first. When npm has a newer one, **Earpiece registered** warns and says what to change. Other MCP hosts aren't detected.
 
 ### The menu bar icon
 

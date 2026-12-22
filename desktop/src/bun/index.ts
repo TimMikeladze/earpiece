@@ -4,13 +4,14 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { AdapterInfo, CheckActionId, EarpieceRPC, LiveTask, SaveResult, SettingsData, ShowIn, Snapshot, TaskRow, TrayState, View } from "../shared/types";
 import { readJournal, isScreen } from "./activity";
-import { buildChecks, configError, needsRestart, summarize } from "./checks";
+import { buildChecks, configError, hostToRestart, summarize } from "./checks";
 import {
 	editConfig, readCommands, readDefaults, readDocument, readProjects, setCommand, deleteCommand as removeCommand, setProjects, setScalar, validateForm,
 } from "./config-edit";
 import {
-	activityPath, checkConfig, configModifiedAt, openClaude, readRegistration, restartClaude, tasksPath, writesJournal, type ConfigCheck, type RegistrationResult,
+	activityPath, checkConfig, configModifiedAt, launcherVersion, tasksPath, writesJournal, type ConfigCheck, type RegistrationResult,
 } from "./earpiece";
+import { hostProcesses, openHost, pickHost, readHosts, restartHost, type HostState } from "./hosts";
 import { writeIcons } from "./icons";
 import { isRunning, isWaiting, ServerClient } from "./server-client";
 import { loadState, saveState, type DesktopState } from "./state";
@@ -23,7 +24,9 @@ const TEST_LINE_MS = 10 * 60_000;
 const PROGRAMS_MS = 60_000;
 const UPDATE_MS = 6 * 60 * 60_000;
 
-let registration: RegistrationResult = readRegistration();
+let hosts: HostState[] = readHosts();
+// The entry of the host calls go through. The app checks, reads and edits that host's config.
+let registration: RegistrationResult = pickHost(hosts).registration;
 let client: ServerClient | null = null;
 let state: DesktopState = loadState();
 let configCheck: ConfigCheck | null = null;
@@ -33,6 +36,7 @@ let tasksAt = 0;
 let snapshot: Snapshot | null = null;
 let latestVersion: string | null = null;
 let dirty = false;
+let hostVersion: { key: string; version: string | null } | null = null;
 
 const icons = writeIcons(join(Utils.paths.userData, "icons"));
 
@@ -72,9 +76,10 @@ async function refreshTasks() {
 // Returns true when a new check ran, so the caller can refresh again.
 async function refreshConfigCheck(): Promise<boolean> {
 	if (!registration.ok || registration.registration.problem) return false;
-	const { serverPath, command, configPath: path } = registration.registration;
+	const { serverPath, command, args, configPath: path } = registration.registration;
 	// An update replaces server.js in place, so its own time counts too.
-	const key = [command, serverPath, configModifiedAt(serverPath)?.getTime(), configModifiedAt(path)?.getTime()].join(":");
+	void refreshHostVersion();
+	const key = [command, ...args, serverPath, serverPath && configModifiedAt(serverPath)?.getTime(), configModifiedAt(path)?.getTime()].join(":");
 	if (key === configCheckKey) return false;
 	if (configCheckKey !== "") resetClient();
 	configCheckKey = key;
@@ -83,6 +88,18 @@ async function refreshConfigCheck(): Promise<boolean> {
 	if (key !== configCheckKey) return true;
 	configCheck = result;
 	return true;
+}
+
+// Asked once per entry and host start, since an npx entry can pick up a new version then.
+async function refreshHostVersion() {
+	if (!registration.ok || registration.registration.serverPath) return void (hostVersion = null);
+	const key = [registration.registration.command, ...registration.registration.args, pickHost(hosts).process?.pid].join(" ");
+	if (hostVersion?.key === key) return;
+	hostVersion = { key, version: null };
+	const version = await launcherVersion(registration.registration);
+	if (hostVersion?.key !== key) return;
+	hostVersion = { key, version };
+	void refresh();
 }
 
 function trayState(ready: boolean, journal: ReturnType<typeof readJournal>, now: number): TrayState {
@@ -99,12 +116,17 @@ const taskRows = (): TaskRow[] => tasks
 	.map((task) => ({ id: task.id, name: task.name, project: task.project, agent: task.agent, waiting: isWaiting(task), startedAt: task.startedAt }))
 	.sort((a, b) => Number(b.waiting) - Number(a.waiting) || b.startedAt.localeCompare(a.startedAt));
 
+const hostRef = ({ id, name, restart, restartNote }: HostState) => ({ id, name, restart, restartNote });
+
 async function buildSnapshot(): Promise<Snapshot> {
-	registration = readRegistration();
 	const now = new Date();
-	const [assertions, power, clamshell, network, claude] = await Promise.all([
-		system.sleepAssertions(), system.power(), system.clamshell(), system.online(), system.claudeProcess(),
+	const [assertions, power, clamshell, network, processes] = await Promise.all([
+		system.sleepAssertions(), system.power(), system.clamshell(), system.online(), hostProcesses(),
 	]);
+	hosts = readHosts(processes);
+	const host = pickHost(hosts);
+	registration = host.registration;
+	const restart = hostToRestart({ hosts, configModified: registration.ok ? configModifiedAt(registration.registration.configPath) : null, configCheck });
 	const file = journalPath();
 	const journal = readJournal(file);
 	const configModified = registration.ok ? configModifiedAt(registration.registration.configPath) : null;
@@ -113,9 +135,10 @@ async function buildSnapshot(): Promise<Snapshot> {
 		power,
 		clamshell,
 		network,
-		claude,
-		registration,
+		hosts,
 		configCheck,
+		launcherVersion: hostVersion?.version ?? null,
+		latestVersion,
 		configModified,
 		lastCall: journal.at(-1) ?? null,
 		journal: file,
@@ -139,7 +162,8 @@ async function buildSnapshot(): Promise<Snapshot> {
 		// A result stays for ten minutes and a missed one for an hour, so it's still there when you come back.
 		testLine: testLineSince && waited < (heard ? 1 : 6) * TEST_LINE_MS ? { since: testLineSince, heard, expired: !heard && waited >= TEST_LINE_MS } : null,
 		testable: file !== null && (!registration.ok || writesJournal(registration.registration)),
-		restartFor: needsRestart({ claude, configModified, configCheck }) ? configModified!.toISOString() : null,
+		host: hostRef(host),
+		restartFor: restart ? { at: configModified!.toISOString(), host: hostRef(restart) } : null,
 		configStamp: [configPath(), configModifiedAt(configPath())?.getTime() ?? 0, registration.ok ? registration.registration.problem ?? "" : registration.reason].join("|"),
 		update: currentUpdate(),
 		checkedAt: now.toISOString(),
@@ -165,8 +189,13 @@ function refresh(): Promise<Snapshot> {
 
 // ---------- updates ----------
 // Read on every snapshot, so a finished update clears the sidebar card without a new npm request.
+// Unknown for npx, which keeps its own copy.
+function installedServer() {
+	return registration.ok && registration.registration.serverPath ? serverVersion(registration.registration.serverPath) : null;
+}
+
 function currentUpdate() {
-	return updateInfo(latestVersion, registration.ok ? serverVersion(registration.registration.serverPath) : null, appVersion());
+	return updateInfo(latestVersion, installedServer(), appVersion());
 }
 
 // Returns false when npm didn't answer.
@@ -304,7 +333,9 @@ function openWindow(view: View) {
 // ---------- actions ----------
 async function runSetup() {
 	// @latest, or npx reuses whatever version it cached last time.
-	const script = 'tell application "Terminal" to do script "npx -y earpiece@latest"\ntell application "Terminal" to activate';
+	// Setup registers Claude Desktop, so someone who only uses Codex gets just the app.
+	const codexOnly = hosts.some((host) => host.id === "codex" && host.registration.ok) && !hosts.some((host) => host.id === "claude" && host.registration.ok);
+	const script = `tell application "Terminal" to do script "npx -y earpiece@latest${codexOnly ? " app" : ""}"\ntell application "Terminal" to activate`;
 	return system.run("osascript", ["-e", script]);
 }
 
@@ -389,12 +420,14 @@ const handlers = {
 	runAction: async ({ id }: { id: CheckActionId }) => {
 		const result = await (async () => {
 			switch (id) {
-				case "open-claude": {
-					const opened = await openClaude();
-					return { ok: opened.ok, message: opened.ok ? "Opening Claude Desktop." : opened.stderr.trim() };
-				}
+				case "open-claude":
+					return openHost("claude");
+				case "open-codex":
+					return openHost("codex");
 				case "restart-claude":
-					return restartClaude();
+					return restartHost("claude");
+				case "restart-codex":
+					return restartHost("codex");
 				case "run-setup": {
 					const result = await runSetup();
 					return { ok: result.ok, message: result.ok ? "Setup is running in Terminal." : result.stderr.trim() };
@@ -467,7 +500,7 @@ const handlers = {
 			showIn: state.showIn,
 			section: state.section,
 			assistantText: server?.instructions ?? null,
-			version: appVersion() ?? (registration.ok ? serverVersion(registration.registration.serverPath) : null),
+			version: appVersion() ?? installedServer(),
 			error,
 			readable: document !== undefined,
 		};

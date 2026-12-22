@@ -177,7 +177,9 @@ function PhoneTest({ snapshot }: { snapshot: Snapshot }) {
 					<p className="text-xs leading-snug text-muted-foreground">
 						{test?.heard ? `Your phone reached this Mac ${ago(test.heard.at)} (${test.heard.tool}).`
 							: test?.expired ? "Open the conversation that's connected to this Mac on your phone, then try again."
-							: waiting ? <>Open Claude on your phone, start voice mode and ask {PHRASE}</>
+							: waiting ? snapshot.host.id === "claude"
+								? <>Open Claude on your phone, start voice mode and ask {PHRASE}</>
+								: <>On your phone, open the {snapshot.host.name} conversation connected to this Mac and ask {PHRASE}</>
 							: blocked ?? "Ask one question in voice mode to check the whole path."}
 					</p>
 				</div>

@@ -22,11 +22,13 @@ const blankCommand = (projects: string[] = []): CommandForm => ({ name: "", desc
 // Sent by the Projects pane: open a command, or start one for a project.
 export type CommandRequest = { name: string } | { project: string };
 
-export function CommandsPane({ data, active, onSaved, onDirty, request }: {
+export function CommandsPane({ data, active, onSaved, onDirty, host, request }: {
 	data: SettingsData;
 	active: boolean;
 	onSaved: (result: SaveResult) => boolean;
 	onDirty: (dirty: boolean) => void;
+	// Has to restart before a saved command works.
+	host: string;
 	request?: CommandRequest | null;
 }) {
 	// Drafts are kept per command, so switching commands never drops an edit.
@@ -127,7 +129,7 @@ export function CommandsPane({ data, active, onSaved, onDirty, request }: {
 		});
 		setSelected((current) => (current === selected ? form.name : current));
 		const phrase = form.triggers[0];
-		onSaved({ ...result, message: phrase ? `Saved ${form.name}. After Claude Desktop restarts, say “${phrase}”.` : `Saved ${form.name}.` });
+		onSaved({ ...result, message: phrase ? `Saved ${form.name}. After ${host} restarts, say “${phrase}”.` : `Saved ${form.name}.` });
 	}
 
 	async function remove() {

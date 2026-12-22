@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownToLine, AudioLines, Blocks, FileWarning, FolderGit2, Loader2, Phone, RotateCw, ScrollText, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import type { SaveResult, SectionId, SettingsData, UpdateInfo } from "../../shared/types";
+import type { HostRef, SaveResult, SectionId, SettingsData, UpdateInfo } from "../../shared/types";
 import { Button } from "@/components/ui/button";
 import { StateIcon } from "@/components/status";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ export default function Settings() {
 	const failing = snapshot?.checks.find((check) => check.state === "fail");
 	const update = snapshot?.update && snapshot.update.latest !== laterUpdate ? snapshot.update : null;
 	// Status has its own row with the same button.
-	const restart = section !== "status" && snapshot?.restartFor && snapshot.restartFor !== laterRestart ? snapshot.restartFor : null;
+	const restart = section !== "status" && snapshot?.restartFor && snapshot.restartFor.at !== laterRestart ? snapshot.restartFor : null;
 
 	const loads = useRef(0);
 	const reload = () => {
@@ -118,7 +118,7 @@ export default function Settings() {
 	const notices = (
 		<>
 			{update && <UpdateCard update={update} onLater={() => setLaterUpdate(update.latest)} />}
-			{restart && <RestartCard onLater={() => setLaterRestart(restart)} />}
+			{restart && <RestartCard host={restart.host} onLater={() => setLaterRestart(restart.at)} />}
 		</>
 	);
 	const unreadable = data && !data.readable && NEEDS_CONFIG.includes(section);
@@ -220,10 +220,10 @@ export default function Settings() {
 						)}
 						{/* Panes stay mounted so a draft survives switching sections. */}
 						<div className={cn("min-h-0 flex-1", section !== "general" && "hidden")}>
-							<GeneralPane {...paneProps("general", data)} update={snapshot?.update ?? null} />
+							<GeneralPane {...paneProps("general", data)} snapshot={snapshot} />
 						</div>
 						<div className={cn("min-h-0 flex-1", (section !== "commands" || unreadable) && "hidden")}>
-							<CommandsPane {...paneProps("commands", data)} request={commandRequest} />
+							<CommandsPane {...paneProps("commands", data)} host={snapshot?.host.name ?? "Claude Desktop"} request={commandRequest} />
 						</div>
 						<div className={cn("min-h-0 flex-1", section !== "adapters" && "hidden")}>
 							<AdaptersPane {...paneProps("adapters", data)} />
@@ -270,14 +270,14 @@ function UpdateCard({ update, onLater }: { update: UpdateInfo; onLater: () => vo
 	);
 }
 
-// Shown while Claude Desktop runs with an older config.yaml, whoever changed it.
-function RestartCard({ onLater }: { onLater: () => void }) {
+// Shown while the desktop app runs with an older config.yaml, whoever changed it.
+function RestartCard({ host, onLater }: { host: HostRef; onLater: () => void }) {
 	return (
 		<Card
 			className="border-warn/25 bg-warn-surface"
 			icon={<StateIcon state="warn" className="mt-px size-3.5" />}
-			title="Restart Claude Desktop to use your changes"
-			action={<ActionButton id="restart-claude" label="Restart…" icon={<RotateCw />} size="xs" confirm="Open conversations reload." />}
+			title={`Restart ${host.name} to use your changes`}
+			action={<ActionButton key={host.id} id={host.restart} label="Restart…" icon={<RotateCw />} size="xs" confirm={host.restartNote} />}
 			onLater={onLater}
 			later="Later"
 		/>

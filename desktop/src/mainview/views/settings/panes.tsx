@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDownToLine, AudioLines, ChevronRight, FileCog, FolderGit2, FolderOpen, Loader2, Plus, RotateCw, Settings2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import type { AdapterInfo, CommandForm, DefaultsForm, ProjectForm, SaveResult, SettingsData, ShowIn, UpdateInfo } from "../../../shared/types";
+import type { AdapterInfo, CommandForm, DefaultsForm, ProjectForm, SaveResult, SettingsData, ShowIn, Snapshot, UpdateInfo } from "../../../shared/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +23,7 @@ const SHOW_IN: { value: ShowIn; label: string; saved: string }[] = [
 	{ value: "both", label: "Both", saved: "Earpiece shows in the menu bar and the Dock." },
 ];
 
-export function GeneralPane({ data, onSaved, update }: PaneProps & { update: UpdateInfo | null }) {
+export function GeneralPane({ data, onSaved, snapshot }: PaneProps & { snapshot: Snapshot | null }) {
 	const [login, setLogin] = useState(data.launchAtLogin);
 	const [savingLogin, setSavingLogin] = useState(false);
 	const [showIn, setShowIn] = useState(data.showIn);
@@ -71,12 +71,14 @@ export function GeneralPane({ data, onSaved, update }: PaneProps & { update: Upd
 							<ActionButton quiet id="open-config" icon={<FileCog />} label="Open" />
 							<ActionButton quiet id="reveal-config" icon={<FolderOpen />} label="Show in Finder" />
 						</Row>
-						<Row label="Claude Desktop" hint="Reads config.yaml when it starts Earpiece. Restart it to load a change.">
-							<ActionButton id="restart-claude" label="Restart…" icon={<RotateCw />} confirm="Open conversations reload." />
-						</Row>
+						{snapshot && (
+							<Row label={snapshot.host.name} hint="Reads config.yaml when it starts Earpiece. Restart it to load a change.">
+								<ActionButton key={snapshot.host.id} id={snapshot.host.restart} label="Restart…" icon={<RotateCw />} confirm={snapshot.host.restartNote} />
+							</Row>
+						)}
 					</Group>
 					<Group title="About">
-						<UpdateRow version={data.version} update={update} />
+						<UpdateRow version={data.version} update={snapshot?.update ?? null} />
 					</Group>
 				</div>
 			</div>

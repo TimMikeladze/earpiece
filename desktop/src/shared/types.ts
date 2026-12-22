@@ -12,7 +12,9 @@ export interface Check {
 	action?: { id: CheckActionId; label: string; confirm?: string };
 }
 
-export type CheckActionId = "open-claude" | "restart-claude" | "run-setup" | "open-config" | "reveal-config";
+export type HostId = "claude" | "codex";
+
+export type CheckActionId = "open-claude" | "restart-claude" | "open-codex" | "restart-codex" | "run-setup" | "open-config" | "reveal-config";
 
 // A task the server reports as waiting or running.
 export interface TaskRow {
@@ -63,6 +65,13 @@ export interface LiveTask {
 	};
 }
 
+export interface HostRef {
+	id: HostId;
+	name: string;
+	restart: CheckActionId;
+	restartNote: string;
+}
+
 export interface Snapshot {
 	checks: Check[];
 	summary: string;
@@ -76,8 +85,10 @@ export interface Snapshot {
 	testLine: { since: string; heard: ActivityEntry | null; expired: boolean } | null;
 	// False when activity logging is off or the installed server is too old to log calls.
 	testable: boolean;
-	// When config.yaml changed, if Claude Desktop still runs with an older one.
-	restartFor: string | null;
+	// The app calls go through, or Claude Desktop when none is set up.
+	host: HostRef;
+	// Set while a running host still has an older config.yaml. at is when the file changed.
+	restartFor: { at: string; host: HostRef } | null;
 	// Changes when config.yaml or the registration does, so the window reloads its settings.
 	configStamp: string;
 	update: UpdateInfo | null;

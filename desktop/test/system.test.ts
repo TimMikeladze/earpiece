@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { parseAssertions, parseBattery, parseClamshell, parseClaudeProcess, findPrograms, tilde } from "../src/bun/system";
+import { parseAssertions, parseBattery, parseClamshell, parseAppProcess, findPrograms, tilde } from "../src/bun/system";
+import { parseCodexRegistration } from "../src/bun/hosts";
 import { parseCheckOutput, parseRegistration } from "../src/bun/earpiece";
 
 describe("macOS probe parsers", () => {
@@ -24,10 +25,10 @@ describe("macOS probe parsers", () => {
 		expect(parseClamshell("")).toBeNull();
 	});
 
-	test("parseClaudeProcess finds Claude Desktop, not its helpers", () => {
+	test("parseAppProcess finds Claude Desktop, not its helpers", () => {
 		const text = ` 501 Fri Dec 18 16:58:11 2026     /Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper
  412 Fri Dec 18 16:58:10 2026     /Applications/Claude.app/Contents/MacOS/Claude`;
-		const found = parseClaudeProcess(text);
+		const found = parseAppProcess(text, ["Claude"]);
 		expect(found?.pid).toBe(412);
 		expect(found?.startedAt.getFullYear()).toBe(2026);
 	});
@@ -37,7 +38,16 @@ describe("registration", () => {
 	test("derives cli.js and the config path from the Claude Desktop entry", () => {
 		const text = JSON.stringify({ mcpServers: { earpiece: { command: "/usr/bin/node", args: ["/opt/earpiece/dist/server.js"], env: { EARPIECE_CONFIG: "/tmp/e/config.yaml" } } } });
 		const result = parseRegistration(text, "/home/x/.earpiece");
-		expect(result.ok && result.registration).toMatchObject({ cliPath: "/opt/earpiece/dist/cli.js", configPath: "/tmp/e/config.yaml" });
+		expect(result.ok && result.registration).toMatchObject({ checkArgs: ["/opt/earpiece/dist/cli.js", "check"], configPath: "/tmp/e/config.yaml" });
+	});
+
+	test("reads Codex's config.toml, with the README's npx entry", () => {
+		const toml = `model = "x"\n[mcp_servers.other]\nurl = "https://example.com"\n[mcp_servers.earpiece]\ncommand = "npx"\nargs = ["-y", "earpiece", "serve"]\n[mcp_servers.earpiece.env]\nEARPIECE_HOME = "/tmp/e"\n`;
+		const result = parseCodexRegistration(toml, "/home/x/.earpiece");
+		expect(result.ok && result.registration).toMatchObject({ command: "npx", serverPath: null, checkArgs: ["-y", "earpiece", "check"], configPath: "/tmp/e/config.yaml" });
+		expect(parseCodexRegistration(toml.replace("[mcp_servers.earpiece]", "[mcp_servers.earpiece]\nenabled = false"), "/h")).toEqual({ ok: false, reason: "The earpiece server is turned off in Codex." });
+		expect(parseCodexRegistration('model = "x"', "/h")).toEqual({ ok: false, reason: "Codex has no earpiece server." });
+		expect(parseCodexRegistration("[", "/h").ok).toBe(false);
 	});
 
 	test("explains a missing entry", () => {

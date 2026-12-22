@@ -6,9 +6,12 @@ import { createInterface } from "node:readline";
 import { parse } from "yaml";
 import type { AdapterInfo, LiveTask, ParamInfo, ToolInfo } from "../shared/types";
 import type { Registration } from "./earpiece";
+import { launchable } from "./system";
 
 // The window waits on these, so they give up well before its own request limit.
 const START_MS = 10_000;
+// npx looks the package up, and downloads it the first time.
+const NPX_START_MS = 25_000;
 
 const READ_ONLY_TOOLS = new Set(["tasks", "bridge_adapters"]);
 
@@ -23,17 +26,25 @@ export class ServerClient {
 	private pending = new Map<number, Pending>();
 	private nextId = 1;
 	private ready: Promise<void> | null = null;
+	private stopped = false;
 	// The instructions text from initialize, as the assistant receives it.
 	instructions: string | null = null;
 
 	constructor(private registration: Registration) {}
 
 	private start(): Promise<void> {
-		if (this.ready) return this.ready;
-		const child = spawn(this.registration.command, [this.registration.serverPath], {
-			env: { ...process.env, ...this.registration.env, EARPIECE_ACTIVITY_FILE: "off" },
-			stdio: ["pipe", "pipe", "pipe"],
+		this.ready ??= this.launch().catch((error) => {
+			this.ready = null;
+			throw error;
 		});
+		return this.ready;
+	}
+
+	private async launch(): Promise<void> {
+		const { command, args, serverPath } = this.registration;
+		const target = await launchable(command, { ...process.env, ...this.registration.env, EARPIECE_ACTIVITY_FILE: "off" });
+		if (this.stopped) throw new Error("Earpiece server stopped.");
+		const child = spawn(target.command, args, { env: target.env, stdio: ["pipe", "pipe", "pipe"] });
 		this.child = child;
 		createInterface({ input: child.stdout }).on("line", (line) => {
 			let message: { id?: number; result?: unknown; error?: { message: string } };
@@ -65,10 +76,8 @@ export class ServerClient {
 		child.on("error", (error) => ended(`Earpiece server didn't start: ${error.message}`));
 		child.stdin.on("error", () => ended("Earpiece server closed its input."));
 		child.on("exit", () => ended("Earpiece server exited."));
-		this.ready = this.request("initialize", { protocolVersion: "2025-06-18" }, START_MS).then((result) => {
-			this.instructions = (result as { instructions?: string }).instructions ?? null;
-		});
-		return this.ready;
+		const result = await this.request("initialize", { protocolVersion: "2025-06-18" }, serverPath ? START_MS : NPX_START_MS);
+		this.instructions = (result as { instructions?: string }).instructions ?? null;
 	}
 
 	private request(method: string, params: object, timeoutMs = 30_000): Promise<unknown> {
@@ -120,6 +129,7 @@ export class ServerClient {
 	}
 
 	stop() {
+		this.stopped = true;
 		this.child?.kill();
 		for (const pending of this.pending.values()) {
 			clearTimeout(pending.timer);
