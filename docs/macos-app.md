@@ -30,7 +30,7 @@ Earpiece is a stdio MCP server. Claude Desktop starts it. You talk to your phone
 
 ## What the app does
 
-![Status: Ready for calls, one check left and seven passing](../assets/screenshots/app-status.png)
+![Status: Ready for calls, one thing to check, the phone test and seven passing checks](../assets/screenshots/app-status.png)
 
 ![Adapters: each app Earpiece drives and its tools, tagged read-only, needs approval or changes things](../assets/screenshots/app-adapters.png)
 
@@ -38,7 +38,7 @@ The screenshots come from the built app pointed at a demo config: `EARPIECE_HOME
 
 ### Status: would a call get through
 
-The menu bar icon shows whether a call would get through; a red dot means a check fails. Clicking it opens the Earpiece window on the section you picked last, General the first time. While a check fails, every other section shows a red banner ("Earpiece isn't set up. Calls won't get through: Claude Desktop.") with **Open Status**, and the Status item in the sidebar gets a red mark. The Status section is one checklist. Failing and warning checks come first with their fixes; passing checks collapse to one line each, and a click shows the full detail.
+The menu bar icon shows whether a call would get through; a red dot means a check fails. Clicking it opens the Earpiece window on the section you picked last, General the first time. While a check fails, every other section shows a red banner that names the problem ("Calls won't get through. Claude Desktop isn't running.") with the button that fixes it, and the Status item in the sidebar gets a red mark. The Status section is one checklist. Failing and warning checks come first with their fixes; passing checks collapse to one line each, and a click shows the full detail.
 
 | Check | Source | Fix offered |
 |---|---|---|
@@ -46,12 +46,14 @@ The menu bar icon shows whether a call would get through; a red dot means a chec
 | Lid and power | `pmset -g batt`, and `AppleClamshellCausesSleep` from `ioreg`, which says exactly whether closing the lid sleeps this Mac right now | Warn under 30% on battery, and when the lid would sleep it |
 | Online | `route -n get default`, no traffic sent | None |
 | Claude Desktop running | `ps`, `/Applications/Claude.app/Contents/MacOS/Claude` and its start time | Open Claude |
-| Earpiece registered | `claude_desktop_config.json` entry, same parser as setup | Run setup |
+| Earpiece registered | `claude_desktop_config.json` entry, same parser as setup, and the Node binary and `server.js` it points at exist (a Node upgrade can remove one) | Run setup |
 | Config valid | `node ~/.earpiece/app/dist/cli.js check` | Show the error with the YAML line |
-| Config applied | Config mtime newer than Claude Desktop's launch time | Restart Claude Desktop (asks first; open conversations reload) |
+| Config applied | Config mtime newer than Claude Desktop's launch time | Restart Claude Desktop (asks first; open conversations reload). Not offered while the config has an error |
 | Phone reaches this Mac | Newest entry in the activity journal. An installed server without the journal asks for an update instead | Test from your phone |
 
-**Test from your phone** shows "On your phone, open Claude in voice mode and ask: “Which Earpiece adapters are available?”" and waits up to 10 minutes for the next entry in the journal. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "It works. Your phone reached this Mac 12 s ago" means the whole path works.
+Tasks that are waiting on you or running are listed under the checks. **Open** shows one in Orca or attaches to its tmux session in Terminal.
+
+**Test from your phone** says to ask “Which Earpiece adapters are available?” in voice mode and waits up to 10 minutes for the next entry in the journal. If none comes it says so and offers another try. The test is off while a check fails or activity logging is off. That's the only end-to-end check, because the app can't see which conversation is connected to this Mac. A green "It works" means the whole path works.
 
 ### The menu bar icon
 
@@ -59,13 +61,13 @@ The icon is a pair of earbuds with three states: idle, acting (two waves; a tool
 
 ### Settings: shaping what voice can do
 
-A sidebar in the style of System Settings picks the section; a dot marks a pane with unsaved changes, and drafts survive switching panes. Under 1024px the sidebar shrinks to an icon rail and the update and restart cards move to a banner over the pane. Form rows stack once their group is narrower than 32rem, and the Voice commands and Projects lists move above the editor when the pane is narrower than 42rem.
+A sidebar in the style of System Settings picks the section; a dot marks a pane with unsaved changes, and drafts survive switching panes. Closing the window with unsaved drafts hides it, so they're there when you open it again; quitting asks first. Cmd+1 to Cmd+6 switch sections, Cmd+N starts a command or project, Cmd+S saves and Cmd+F filters commands. When something else edits `config.yaml`, such as an agent using the Earpiece skill, the window reloads it and keeps your drafts. Under 1024px the sidebar shrinks to an icon rail and the update and restart cards move to a banner over the pane. Form rows stack once their group is narrower than 32rem, and the Voice commands and Projects lists move above the editor when the pane is narrower than 42rem.
 
-- **Voice commands.** A list (filterable past six commands) and a form per command, grouped as Command, Listen for and Then: description, triggers, params, and either a prompt or a tool with args. The tool picker lists real tools from the app's own server with their read-only and needs-approval tags. Declared params show as insert buttons over the prompt, and a `{name}` with no matching param is flagged before Save. The YAML section shows what Save writes. Drafts are kept per command while you switch. Save (or Cmd+S) writes a temp copy next to `config.yaml`, runs `earpiece check` on it, and only then renames it over the real file. A failed check shows the error and changes nothing. Only changed fields are rewritten, so comments, folded prompts and inline lists stay as they were. Then the sidebar offers the restart.
-- **Adapters.** Each adapter with its binary path and its tools as chips coloured by tag; hover one for its description. Freefall's switch saves right away, after a confirm that repeats the screen-access warning from [freefall.md](freefall.md).
-- **Projects.** A list and a form for `defaultAgent`, `launchCommand` and `worktreeRoot` per project. Blank and duplicate project keys block Save.
-- **Instructions.** The `instructions` text and `instructionsMode` as Append / Replace, with a warning when Replace is picked.
-- **General.** Where the app shows itself (menu bar, Dock or both) and launch at login (a login item through System Events; macOS asks once for permission). Both live in `desktop.json` and apply on change. Open or Show in Finder for `config.yaml`, and a Claude Desktop restart.
+- **Voice commands.** A new command can start from one of the recipes in [config.example.yaml](../config.example.yaml) or from a copy of another command, and takes its name from the first phrase. A list (filterable past six commands) and a form per command, grouped as Command, Listen for and Then: description, triggers, params, and either a prompt or a tool with args. The tool picker lists real tools from the app's own server with their read-only and needs-approval tags, and then every argument the tool takes. An argument gets a fixed value or, with the microphone button, a param filled from what you say. Save names a required one that's still blank. Declared params show as insert buttons over the prompt, and a `{name}` with no matching param is flagged before Save. The YAML section shows what Save writes. Drafts are kept per command while you switch. Save (or Cmd+S) writes a temp copy next to `config.yaml`, runs `earpiece check` on it, and only then renames it over the real file, or over the file a symlinked `config.yaml` points at. If the file changed during the check, the edit is applied again to the new version. A failed check shows the error and changes nothing. Only changed fields are rewritten, so comments, folded prompts and inline lists stay as they were. Then the sidebar offers the restart.
+- **Adapters.** Each adapter with the programs it runs, a warning for one that isn't installed, and its tools as chips coloured by tag; hover one for its description. Freefall's switch saves right away, after a confirm that repeats the screen-access warning from [freefall.md](freefall.md).
+- **Projects.** **All projects** sets the global `defaultAgent` and `projectsRoot`. Below it, a list and a form for `defaultAgent`, `launchCommand` and `worktreeRoot` per project. A project added to the file while you edit is kept. Blank and duplicate project keys block Save.
+- **Instructions.** The `instructions` text and `instructionsMode` as Append / Replace, with a warning when Replace is picked. **What the assistant gets** shows the whole text the server sends, built-in rules included.
+- **General.** Where the app shows itself (menu bar, Dock or both) and launch at login (a login item through System Events; macOS asks once for permission). Both live in `desktop.json` and apply on change. Open or Show in Finder for `config.yaml`, a Claude Desktop restart, and the installed version with **Check for updates**.
 
 ### Updates
 
@@ -78,7 +80,7 @@ Each new version also posts one macOS notification; `notifiedVersion` in `deskto
 ## What it doesn't do
 
 - No voice. The phone and the assistant handle speech.
-- No terminal or agent viewer, and no follow-up box. Orca does that, and you're at the desk anyway.
+- No terminal or agent viewer, and no follow-up box. Status only lists tasks and opens them where they run. Orca does that, and you're at the desk anyway.
 - No approvals from the Mac. See the facts above.
 - No second MCP registration. The app's own server copy only answers read-only calls.
 - No screen capture of its own, and it never calls `freefall_observe`.
