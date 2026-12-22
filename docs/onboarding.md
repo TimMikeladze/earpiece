@@ -23,7 +23,7 @@ ChatGPT only connects to remote MCP servers over SSE or streamable HTTP ([OpenAI
 
 ## Distribution
 
-- The package has an `earpiece` bin with `setup` (default), `check`, and `serve`. `prepare` builds with `tsc` and `node`, so a git install works without Bun.
+- The package has an `earpiece` bin with `setup` (default), `check`, `serve`, `app` and `uninstall`. `prepare` builds with `tsc` and `node`, so a git install works without Bun.
 - Published to npm as `earpiece` under the MIT license. `bun run release` bumps the version, commits, tags and pushes; `npm publish` then runs the typecheck and tests (`prepublishOnly`), builds (`prepare`) and uploads. See [Release](desktop-distribution.md#release).
 - One skill, `skills/earpiece`, covers setup, config edits and troubleshooting. It ships inside the package, the wizard links it for Claude Code, and `npx skills add TimMikeladze/earpiece` installs it for any agent the skills CLI supports. An agent shell has no TTY, so the skill runs setup with `--no-install` and asks the user before each install command.
 - A Claude Desktop extension bundle (`.mcpb`) is a possible later one-click option. Not built.
@@ -67,3 +67,15 @@ The old files stay in place, including the app copied to `~/.agentic-voice-relay
 - `--no-install`: never run installers.
 - No TTY and no `--yes`: no prompts, installs, restarts, or new config keys. Same result as the old `install:desktop`.
 - Re-running is safe: user edits in `config.yaml` are kept, and unchanged steps report "ok".
+
+## Uninstall
+
+`earpiece uninstall` lists what it found and asks once before removing it.
+
+- The `earpiece` entry in `claude_desktop_config.json`, and one under an earlier name, after a timestamped backup. Other servers stay. A file it can't parse stops the command before anything is removed.
+- The `earpiece` server in Codex's `config.toml`, through `codex mcp remove`. Without the `codex` command it says where to remove it.
+- The skill link in `~/.claude/skills`, only if it's a link to a `skills/earpiece` folder.
+- `Earpiece.app` in `/Applications` or `~/Applications`, checked by bundle ID, and the login item if the app added one.
+- `~/.earpiece/app`. A git checkout is never touched.
+
+A second question, defaulting to no, covers the config, task records and logs. `--yes` skips the questions and keeps them; `--purge` deletes them. Only files Earpiece writes are deleted, so anything else in the folder stays. A config registered from another folder with `EARPIECE_CONFIG` is kept. With no terminal and no `--yes` the command only prints the list. Agents it started keep running in tmux or Orca.

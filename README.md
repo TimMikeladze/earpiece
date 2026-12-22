@@ -34,7 +34,9 @@ In the [Codex app](https://developers.openai.com/codex/mcp/), open **Settings �
 | Field | Value |
 | --- | --- |
 | Command | `npx` |
-| Arguments | `-y`, `earpiece`, `serve` |
+| Arguments | `-y`, `earpiece@latest`, `serve` |
+
+Keep `@latest`. Without it, `npx` keeps running the version it downloaded first.
 
 Save it and ask “Which Earpiece adapters are available?” The same command works in [other desktop agents](docs/onboarding.md#which-assistants-work) that run local MCP servers.
 
@@ -89,7 +91,7 @@ The app goes in `~/Applications`. Open **Voice commands** to edit a phrase and c
 
 [![The ship-check command with my-app, site and api selected and two trigger phrases](assets/screenshots/app-voice-commands.png)](assets/screenshots/app-voice-commands.png)
 
-Open [Status](assets/screenshots/app-status.png) to check the connection or [Projects](assets/screenshots/app-projects.png) to set a repo's default agent.
+Open [Status](assets/screenshots/app-status.png) to check the connection to Claude Desktop or Codex or [Projects](assets/screenshots/app-projects.png) to set a repo's default agent.
 
 ## Let an agent edit the config
 
@@ -115,6 +117,7 @@ npx earpiece --freefall       # Enable the installed Freefall CLI for screen acc
 npx earpiece check [path]     # Start Earpiece against a config file and report errors
 npx earpiece serve            # Run the MCP server on stdio (what the MCP host runs)
 npx earpiece app              # Install the menu bar app and open it (Apple Silicon Macs)
+npx earpiece uninstall        # List what goes, then remove Earpiece
 npx earpiece --help           # List all commands
 ```
 
@@ -158,19 +161,17 @@ See [Build the menu bar app](docs/macos-app.md#build-from-source) and [Release](
 npx earpiece@latest
 ```
 
-Setup keeps your config edits. Rerun `npx earpiece app` to update the menu bar app. See [Onboarding](docs/onboarding.md) for install paths, setup flags and migrating from `agentic-voice-relay`.
+Setup keeps your config edits. Rerun `npx earpiece@latest app` to update the menu bar app. A Codex entry with `earpiece@latest` updates when Codex restarts. See [Onboarding](docs/onboarding.md) for install paths, setup flags and migrating from `agentic-voice-relay`.
 
 ## Uninstall
 
-Remove the `earpiece` entry under `mcpServers` in Claude Desktop's `claude_desktop_config.json` (`~/Library/Application Support/Claude/` on macOS, `~/.config/Claude/` on Linux), or delete the server in your other MCP host. Then delete the files Earpiece created.
-
 ```sh
-rm -rf ~/.earpiece                  # Config, task records, activity log and the installed copy
-rm ~/.claude/skills/earpiece        # Skill link, if setup created it
-rm -rf ~/Applications/Earpiece.app  # Menu bar app
+npx earpiece@latest uninstall
 ```
 
-Setup's backups of the Claude Desktop config sit next to it as `claude_desktop_config.json.bak.<timestamp>`.
+It lists what it removes and asks first: the Claude Desktop and Codex registrations, the skill link, the menu bar app and the installed copy. It keeps your config, voice commands and logs in `~/.earpiece` unless you say yes to deleting them or pass `--purge`. In another MCP host, delete the server yourself.
+
+Backups of the Claude Desktop config stay next to it as `claude_desktop_config.json.bak.<timestamp>`.
 
 ## License
 

@@ -5,6 +5,7 @@ import { bridgeConfigPath, readBridgeConfig } from "./config.js";
 import { probeServer, serverPath } from "./check-config.js";
 import { downloadMessage, installMenuBarApp } from "./menu-bar-app.js";
 import { packageRoot, setup } from "./setup.js";
+import { uninstall } from "./uninstall.js";
 
 const usage = `Usage: earpiece [command] [options]
 
@@ -13,11 +14,16 @@ Commands:
   check [path]   Start Earpiece against a config file and report errors
   serve          Run the MCP server on stdio (what the MCP host runs)
   app            Install the menu bar app to ~/Applications and open it (Apple Silicon Macs)
+  uninstall      Remove Earpiece and its registrations, after listing what goes
 
 Setup options:
   --yes          Accept every default and install missing tools without asking
   --no-install   Never run installers
   --freefall     Enable the installed Freefall CLI for screen access and desktop tasks
+
+Uninstall options:
+  --yes          Remove without asking and keep your settings
+  --purge        Delete your config, voice commands and logs too
 `;
 
 const argv = process.argv.slice(2);
@@ -38,7 +44,7 @@ function check(path: string) {
 }
 
 // A typo such as --hlep would otherwise start setup. `serve` ignores what its host passes.
-const known = new Set(["--help", "-h", "--version", "-v", "--yes", "-y", "--no-install", "--freefall"]);
+const known = new Set(["--help", "-h", "--version", "-v", "--yes", "-y", "--no-install", "--freefall", "--purge"]);
 const unknown = command === "serve" ? undefined : [...flags].find((flag) => !known.has(flag));
 
 if (unknown) {
@@ -61,6 +67,18 @@ if (unknown) {
     const cancelled = error instanceof Error && (error.name === "AbortError" || /aborted/i.test(error.message));
     console.error(cancelled ? "\nSetup cancelled. Steps already shown as ok were applied; run setup again to continue."
       : `\n${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  }
+} else if (command === "uninstall") {
+  try {
+    const done = await uninstall({
+      yes: flags.has("--yes") || flags.has("-y"),
+      purge: flags.has("--purge"),
+      interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+    });
+    if (!done) process.exitCode = 1;
+  } catch (error) {
+    console.error(`\n${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;
   }
 } else if (command === "check") {

@@ -66,9 +66,18 @@ export async function downloadApp(manifest: AppManifest, directory: string): Pro
 }
 
 // An existing copy in /Applications (from the DMG) is replaced in place; otherwise ~/Applications.
-export function appTarget() {
-  const system = "/Applications/Earpiece.app";
-  return existsSync(system) ? system : join(homedir(), "Applications", "Earpiece.app");
+// EARPIECE_APPLICATIONS replaces /Applications, so tests never touch an installed app.
+const systemApp = join(process.env.EARPIECE_APPLICATIONS || "/Applications", "Earpiece.app");
+const userApp = () => join(homedir(), "Applications", "Earpiece.app");
+export const appTarget = () => existsSync(systemApp) ? systemApp : userApp();
+export const appTargets = () => [systemApp, userApp()];
+
+export function appBundleId(app: string) {
+  try {
+    return /<key>CFBundleIdentifier<\/key>\s*<string>([^<]*)<\/string>/.exec(readFileSync(join(app, "Contents", "Info.plist"), "utf8"))?.[1];
+  } catch {
+    return undefined;
+  }
 }
 
 export function appVersion(app: string) {
@@ -93,7 +102,7 @@ export function identity(app: string) {
 const running = (app: string) => spawnSync("pgrep", ["-f", join(app, "Contents", "MacOS") + "/"]).status === 0;
 
 // The app refuses the AppleScript quit event (error -128), so signal its processes directly.
-async function quit(app: string) {
+export async function quitApp(app: string) {
   const pattern = join(app, "Contents", "MacOS") + "/";
   if (!running(app)) return;
   spawnSync("pkill", ["-TERM", "-f", pattern]);
@@ -119,7 +128,7 @@ export interface InstallOptions {
 async function place(source: string, target: string): Promise<InstallResult["status"]> {
   const existed = existsSync(target);
   if (existed && identity(source) === identity(target)) return "unchanged";
-  await quit(target);
+  await quitApp(target);
   mkdirSync(dirname(target), { recursive: true });
   const stage = `${target}.new-${process.pid}`;
   rmSync(stage, { recursive: true, force: true });

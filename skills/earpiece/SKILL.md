@@ -7,7 +7,7 @@ description: Set up, configure and troubleshoot Earpiece, the local MCP server t
 
 Earpiece runs anywhere with Node.js 18+ and an MCP host that runs local servers. Setup runs on macOS and Linux and registers Claude Desktop. On Windows, register `dist/server.js` with the MCP host by hand. An MCP host starts it; nothing else needs to stay running.
 
-The CLI is `npx earpiece <command>` with `setup` (default), `check [path]` and `serve`. Once installed, `node <install>/dist/cli.js` is the same CLI without a download. The install is the directory named by the `# yaml-language-server: $schema=` line at the top of the config, minus `config.schema.json`: `~/.earpiece/app`, or a git checkout for a development install.
+The CLI is `npx earpiece <command>` with `setup` (default), `check [path]`, `serve`, `app` and `uninstall`. Once installed, `node <install>/dist/cli.js` is the same CLI without a download. The install is the directory named by the `# yaml-language-server: $schema=` line at the top of the config, minus `config.schema.json`: `~/.earpiece/app`, or a git checkout for a development install.
 
 The config is `~/.earpiece/config.yaml` (or `$EARPIECE_HOME/config.yaml`). An `EARPIECE_CONFIG` in the `earpiece` entry of Claude Desktop's `claude_desktop_config.json` overrides that path. That file is in `~/Library/Application Support/Claude/` on macOS and `~/.config/Claude/` on Linux.
 
@@ -19,6 +19,10 @@ Your shell has no TTY, so setup asks nothing; the user answers through you.
 2. For each tool the output lists as `missing` with an install command, ask the user whether to install it, quoting the command. Run the ones they approve, then run step 1 again.
 3. Ask which agent Orca should start by default and where their projects live if the config has no `defaultAgent` or `projectsRoot`. Apply the answers with the config steps below.
 4. Tell the user to quit and reopen Claude Desktop, then say "What's running?". If they ask you to restart it on macOS: `osascript -e 'quit app "Claude"'`, wait for it to exit, `open -a Claude`. Elsewhere, ask them to restart it.
+
+## Uninstall
+
+Run `npx earpiece uninstall`. Without a TTY it only prints what it would remove. Show the user that list, ask whether to delete their settings too, then run it with `--yes`, adding `--purge` only if they said yes to deleting settings.
 
 ## Enable Freefall
 

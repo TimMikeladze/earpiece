@@ -67,6 +67,7 @@ const desktopBridgeSchema = z.looseObject({
 const serverName = "earpiece";
 // Earlier names, newest first: agentic-voice-relay, and agent-bridge before that.
 const legacyNames = ["agentic-voice-relay", "agent-bridge"];
+export const serverNames = [serverName, ...legacyNames];
 const legacyConfigVariables = ["AGENTIC_VOICE_RELAY_CONFIG", "AGENT_BRIDGE_CONFIG"];
 
 // Claude Desktop's config folder: Application Support on macOS, XDG config elsewhere (Linux builds use ~/.config/Claude).
@@ -79,18 +80,26 @@ export function desktopConfigPath(platform: NodeJS.Platform = process.platform) 
 
 const isMac = () => process.platform === "darwin";
 
-function readDesktopConfig(path: string) {
+export function readDesktopConfig(path: string) {
   const original = existsSync(path) ? readFileSync(path, "utf8") : "{}\n";
   try {
     const config = desktopConfigSchema.parse(JSON.parse(original || "{}"));
     const servers = config.mcpServers ??= {};
     // Installs before a rename registered under an old name; carry that entry over.
-    const name = [serverName, ...legacyNames].find((key) => servers[key] !== undefined);
+    const name = serverNames.find((key) => servers[key] !== undefined);
     const existing = desktopBridgeSchema.parse(name ? servers[name] : undefined);
     return { original, config, servers, existing };
   } catch (error) {
     throw new Error(`Invalid Claude Desktop config at ${path}: ${error instanceof Error ? error.message : String(error)}`);
   }
+}
+
+// Keeps a timestamped backup next to the file.
+export function writeDesktopConfig(path: string, { original, config }: Pick<ReturnType<typeof readDesktopConfig>, "original" | "config">) {
+  mkdirSync(dirname(path), { recursive: true });
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+  writeFileSync(`${path}.bak.${timestamp}`, original, { flag: "wx", mode: 0o600 });
+  replaceFile(path, JSON.stringify(config, null, 2) + "\n");
 }
 
 // ---------- tools ----------
@@ -376,9 +385,9 @@ function claudeRunning() {
   return spawnSync("pgrep", ["-x", "Claude"]).status === 0;
 }
 
-async function restartClaude(prompt: Prompter) {
+export async function restartClaude(prompt: Prompter, question = "Restart Claude Desktop now to load Earpiece?") {
   if (!isMac() || !prompt.options.interactive || !claudeRunning()) return false;
-  if (!await prompt.confirm("Restart Claude Desktop now to load Earpiece?", { initial: true })) return false;
+  if (!await prompt.confirm(question, { initial: true })) return false;
   spawnSync("osascript", ["-e", 'quit app "Claude"']);
   for (let i = 0; i < 40 && claudeRunning(); i++) await new Promise((r) => setTimeout(r, 250));
   spawnSync("open", ["-a", "Claude"]);
@@ -432,10 +441,7 @@ export async function setup(options: SetupOptions) {
     if (canonical(desktop.servers[serverName]) !== canonical(registration) || legacyNames.some((name) => desktop.servers[name] !== undefined)) {
       desktop.servers[serverName] = registration;
       for (const name of legacyNames) delete desktop.servers[name];
-      mkdirSync(dirname(desktopPath), { recursive: true });
-      const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-      writeFileSync(`${desktopPath}.bak.${timestamp}`, desktop.original, { flag: "wx", mode: 0o600 });
-      replaceFile(desktopPath, JSON.stringify(desktop.config, null, 2) + "\n");
+      writeDesktopConfig(desktopPath, desktop);
       ok("Registered earpiece", desktopPath);
     } else {
       ok("Registered earpiece", "unchanged");
